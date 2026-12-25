@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.1
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.2
 
 ## What it does
 
@@ -161,6 +161,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.13.2 | Portfolio assistant: fewer false alarms in the answer check, reasons in the log |
 | 2.13.1 | The portfolio assistant is kept fully apart: every question and answer is checked, and it speaks only about the portfolio |
 | 2.13.0 | New layout with a side menu and separate chats, locked sections shown with a lock, misspelt and misheard questions understood, festival decorations once after sign-in |
 | 2.12.1 | Says plainly when pictures need the Cloudflare key |
