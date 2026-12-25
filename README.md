@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.1
 
 ## What it does
 
@@ -162,6 +162,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.15.1 | A slow Gemini no longer holds up an answer: about 5 seconds for a short one, 14 for a detailed one, then Groq answers |
 | 2.15.0 | Free Gemini answers (Gemini 4 Hydrogen first), moving to the next free model by itself when a limit is reached |
 | 2.14.0 | GPT Instant, the model ChatGPT uses now, as a paid choice that the super admin switches on per person. Hearing and lookups stay on the free service |
 | 2.13.2 | Portfolio assistant: fewer false alarms in the answer check, reasons in the log |
