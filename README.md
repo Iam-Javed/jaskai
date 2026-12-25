@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.14.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.0
 
 ## What it does
 
@@ -83,7 +83,7 @@ Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search, GPT
 | Screen | HTML, CSS and JavaScript. No framework, no build step |
 | Server | Node.js 24 on Vercel Functions |
 | Speech to text | Whisper on Groq, or OpenAI. Browser speech recognition as backup |
-| Answers | Groq, Claude or OpenAI, whichever key is set |
+| Answers | Gemini, Groq, Claude or OpenAI, whichever key is set |
 | Voice detector | Silero VAD with ONNX Runtime Web |
 | Practice voices | The browser's own voices |
 | Accounts and logs | MongoDB Atlas, Google OpenID Connect |
@@ -119,14 +119,15 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Turn on Google sign-in. Redirect URI: `https://jaskai.vercel.app/api/google` |
 | `MONGODB_DB`, `APP_URL` | No | Another database name or app address |
 | `APP_PASSCODE` | Yes | Setup code for creating the super admin with a password |
-| `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
-| `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
-| `OPENAI_API_KEY` | One of the three | Answers from GPT Instant (`chat-latest`), with web search. Paid. Recordings and captions too, when there is no Groq key |
+| `GROQ_API_KEY` | One of these | Answers, recordings and captions. Has a free plan with daily limits, no web search |
+| `GEMINI_API_KEY` | One of these | Free answers from Google Gemini, no card needed. Google may use text sent to its free plan, so recordings, Meeting and Practice go to another service when one is set up |
+| `ANTHROPIC_API_KEY` | One of these | Answers from Claude, with web search |
+| `OPENAI_API_KEY` | One of these | Answers from GPT Instant (`chat-latest`), with web search. Paid. Recordings and captions too, when there is no Groq key |
 | `TAVILY_API_KEY` | No, but recommended | Web search for live data. Free key from tavily.com, 1,000 searches a month. Without it, a small shared allowance is used |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | For pictures | Draws pictures with Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is tried, which often refuses hosted apps |
 | `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |
 | `PROFILE_ORIGINS`, `PROFILE_URL` | No | Which sites may use the portfolio assistant, and where its facts are |
-| `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
+| `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `GEMINI_MODELS`, `TRANSCRIBE_MODEL` | No | Change the models |
 
 ### Run locally
 
@@ -161,6 +162,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.15.0 | Free Gemini answers (Gemini 4 Hydrogen first), moving to the next free model by itself when a limit is reached |
 | 2.14.0 | GPT Instant, the model ChatGPT uses now, as a paid choice that the super admin switches on per person. Hearing and lookups stay on the free service |
 | 2.13.2 | Portfolio assistant: fewer false alarms in the answer check, reasons in the log |
 | 2.13.1 | The portfolio assistant is kept fully apart: every question and answer is checked, and it speaks only about the portfolio |

@@ -82,7 +82,7 @@
 <dialog id="set" aria-label="Settings">
   <div class="grab"></div>
   <div class="head"><h2>Settings</h2><button class="link" data-close>Done</button></div>
-  <div class="group" id="provBox" hidden><span>Answers from</span><div class="seg" id="prov" role="group"></div></div>
+  <div class="group" id="provBox" hidden><span>Answers from<small id="provNote" hidden>Google may use what you ask on its free plan. Leave out client data. Recordings, Meeting and Practice do not go to it</small></span><div class="seg" id="prov" role="group"></div></div>
   <div class="group"><span>Answer length</span><div class="seg" id="len" role="group"><button data-v="short">Short</button><button data-v="full">Detailed</button></div></div>
   <div class="group" id="hearBox" hidden><span>Hearing<small>Accurate uses your daily limit</small></span><div class="seg" id="hearBy" role="group"><button data-v="ai">Accurate</button><button data-v="browser">Browser</button></div></div>
   <label class="group col"><span>Words it should know<small>Names and project terms, separated by commas</small></span><input id="terms" maxlength="300" placeholder="Client, project and tool names"></label>
@@ -98,7 +98,7 @@
 </dialog>
 
 <dialog id="ok" aria-label="Before you start">
-  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to <span id="sttName">OpenAI</span> to become text, and the text goes to your chosen AI. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
+  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to <span id="sttName">OpenAI</span> to become text, and the text goes to an AI service. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
 </dialog>
 
 <dialog id="auth" class="full" aria-label="Sign in">
