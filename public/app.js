@@ -3,7 +3,7 @@ export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
-const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
+const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?', 'Explain https://github.com/Iam-Javed/Self-Healing-Infra'];
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
 const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
 
@@ -24,9 +24,15 @@ export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear'
 export async function api(path, init = {}) {
   const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
   if (r.ok) return r;
-  const e = Error((await r.json().catch(() => ({}))).error || 'The server returned ' + r.status);
+  const j = await r.json().catch(() => ({})), e = Error(j.error || 'The server returned ' + r.status); if (j.paused) pause(true);
   if (r.status === 401 && path !== 'auth') { if (cfg?.accounts) hooks.onOut?.(); else lock(code ? e.message : ''); }
   throw e;
+}
+// The owner turned AI answers off. Say so, and look every 30 s if they are back.
+let paused = false, look = 0;
+function pause(v) {
+  if (v === paused) return; paused = v; clearInterval(look); down = v ? 'The app owner has turned AI answers off. They will work again once they are turned on.' : ''; say(v ? '' : 'AI answers are back on.');
+  if (v) look = setInterval(async () => { if (document.hidden) return; try { const c = await (await api('config')).json(); if (c.user) pause(!!c.user.paused); } catch {} }, 30_000);
 }
 export const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
 function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
@@ -39,7 +45,7 @@ export async function connect() {
     if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe || !allowed('upload');
-    segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1); pump();
+    segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1); paused = false; clearInterval(look); if (cfg.user?.paused) pause(true); pump();
   } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
     down = e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message; say('');
@@ -56,7 +62,7 @@ async function answer(it, onText, signal) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Error('The connection dropped before the answer finished.');
@@ -71,7 +77,7 @@ function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let queued = false;
   try {
@@ -105,7 +111,7 @@ const near = () => out.scrollHeight - out.scrollTop - out.clientHeight < 90;
 const LABEL = { wait: 'waiting', run: 'answering', ok: 'answered', err: 'failed', none: 'no question heard' }, FROM = { mic: ' · mic', file: ' · recording', typed: '' };
 function fill(it) {
   const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); md(b, it.a);
-  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', 'cur')); }
+  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', 'cur')); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));

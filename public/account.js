@@ -7,7 +7,8 @@ const auth = async b => (await post('auth', b)).json(), adm = async b => (await 
 const btn = (t, f, c = 'btn') => { const b = el('button', c, t); b.type = 'button'; b.onclick = () => f(b); return b; };
 // A button that asks for a second tap before it does something that cannot be undone.
 const sure = (t, ask, f) => btn(t, b => { if (b.dataset.sure) return f(b); b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 4000); }, 'btn danger');
-const PERM = { ask: ['Ask', 'Voice and typed questions'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], web: ['Web search', 'Used only with Claude or ChatGPT answers'] };
+const PERM = { ask: ['Ask', 'Voice and typed questions'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], links: ['Links', 'Read web pages and public code links in questions'], live: ['Weather and trains', 'Live weather and Indian train status'], web: ['Web search', 'Used only with Claude or ChatGPT answers'] };
+const MAIN = ['ask', 'upload', 'meeting', 'practice']; // the other privileges only add to Ask
 const ROLE = { super: 'P1 · Super admin', admin: 'P2 · Admin', user: 'P3 · User' };
 const when = d => d ? new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
 
@@ -29,7 +30,7 @@ hooks.onConfig = c => {
   $('goog').hidden = $('orLine').hidden = !c.google; const u = c.user;
   if (!u) { if (c.blocked) $('aErr').textContent = 'Your account is blocked. Contact the app owner.'; showAuth('sign'); return false; }
   if (enter(u)) { location.reload(); return false; }
-  if (!u.perms.length) { $('waitText').textContent = `You are signed in as ${u.email}. The app owner needs to give you access. This page checks by itself.`; showAuth('wait'); clearInterval(poll); poll = setInterval(() => { if (!document.hidden) connect(); }, 30_000); return false; }
+  if (!u.perms.some(p => MAIN.includes(p))) { $('waitText').textContent = `You are signed in as ${u.email}. The app owner needs to give you access. This page checks by itself.`; showAuth('wait'); clearInterval(poll); poll = setInterval(() => { if (!document.hidden) connect(); }, 30_000); return false; }
   hideAuth(); setTimeout(ready); return true;
 };
 function ready() {
@@ -81,7 +82,7 @@ hooks.onMode = m => { if (m === 'admin') { show('list'); load(); } };
 const head = (t, sub) => { const h = el('div', 'ah'), b = btn('‹ Back', () => show('list'), 'link back'), d = el('div'); d.append(el('h2', '', t)); if (sub) d.append(el('p', 'dim', sub)); h.append(b, d); return h; };
 const fail = e => { A.replaceChildren(head('Something went wrong'), el('p', 'bad', e.message), btn('Try again', load)); };
 async function load() { try { data = await adm({ do: 'users' }); people(); await render(); } catch (e) { fail(e); } }
-const waiting = u => u.role === 'user' && !u.perms.length && !u.blocked;
+const waiting = u => u.role === 'user' && !u.perms.some(p => MAIN.includes(p)) && !u.blocked;
 function people() {
   const q = $('afind').value.trim().toLowerCase(), rank = u => waiting(u) ? 0 : { super: 1, admin: 2, user: 3 }[u.role];
   const list = data.users.filter(u => (u.name + ' ' + u.email).toLowerCase().includes(q)).sort((a, b) => rank(a) - rank(b));
@@ -102,7 +103,12 @@ const section = (t, ...c) => { const s = el('section', 'sec'); s.append(el('h3',
 async function overview() {
   const o = await adm({ do: 'overview' }); if (page !== 'overview') return; const cards = el('div', 'cards'), note = el('p', 'dim', ''); note.setAttribute('role', 'status');
   for (const [k, v] of [['People', o.users], ['Waiting for access', o.waiting], ['Blocked', o.blocked], ['AI requests today', o.used.ai], ['Voice requests today', o.used.voice], ['Database used', o.mb == null ? 'n/a' : (o.mb < 1 ? o.mb.toFixed(2) : o.mb.toFixed(1)) + ' MB']]) { const c = el('div', 'stat'); c.append(el('b', '', String(v)), el('span', '', k)); cards.append(c); }
-  A.replaceChildren(head('Overview', o.edit ? 'You are the super admin' : 'You can look, but only the super admin can change things'), cards,
+  const sw = []; if (o.edit) { // only the super admin gets this switch
+    const st = el('p', o.ai ? 'dim' : 'bad'); st.setAttribute('role', 'status'); const tell = on => { st.className = on ? 'dim' : 'bad'; st.textContent = on ? 'On. Everyone with access gets answers.' : 'Off. Users, admins and portfolio visitors get no AI answers and use no tokens. You can still ask.'; }; tell(o.ai);
+    const t = toggle('AI answers', 'Turn off to save tokens. It takes effect within a few seconds.', o.ai, true, async on => { const i = t.querySelector('input'); i.disabled = true; try { await adm({ do: 'ai', on }); tell(on); } catch (e) { i.checked = !on; st.className = 'bad'; st.textContent = e.message; } i.disabled = false; });
+    const s = section('AI', t, st); s.style.marginBottom = '20px'; sw.push(s);
+  }
+  A.replaceChildren(head('Overview', o.edit ? 'You are the super admin' : 'You can look, but only the super admin can change things'), ...sw, cards,
     section('Default daily limits', el('p', 'dim', 'For admins and users without their own limit. The super admin has none.'), numbers(o.defaults, o.edit, async l => { try { await adm({ do: 'defaults', limits: l }); note.className = 'dim'; note.textContent = 'Saved.'; data.defaults = l; } catch (e) { note.className = 'bad'; note.textContent = e.message; } }), note),
     section('Priorities', ...Object.entries({ super: 'Everything, no daily limit, the only one who can change people.', admin: 'All tabs with a daily limit. Can look at people, not change them.', user: 'Only the privileges you switch on. New accounts start with none.' }).map(([r, t]) => { const g = el('div', 'group'), s = el('span', '', t); g.append(s, el('span', 'badge ' + r, ROLE[r])); return g; })),
     el('p', 'dim', `Database reply time: ${o.ms} ms. Activity is deleted after 90 days.`));

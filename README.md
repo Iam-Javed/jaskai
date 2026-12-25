@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.6.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.7.0
 
 ## What it does
 
@@ -11,6 +11,10 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 | **Ask** | Tap once and speak. It stops 2 seconds after the voice ends and prints the answer. You can also type, or upload a recording to have every question in it answered |
 | **Meeting** | Live captions of a call, the meaning in simple English, idioms explained, and reply ideas based only on your own notes |
 | **Practice** | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
+
+**Links:** paste a link in a question and JaskAi reads it first. Web pages, files, commits, pull requests and whole repositories on GitHub, GitLab and Bitbucket work when they are public. A repository is fetched into memory, kept for 10 minutes and never saved. For long content it reads the parts closest to the question.
+
+**Weather and trains:** weather questions use live data. Questions about an Indian train's position or delay use live status when `RAILRADAR_API_KEY` is set. This is not an official Indian Railways service.
 
 On Javed's portfolio, JaskAi also answers recruiters' questions about his work, by voice or text.
 
@@ -46,7 +50,9 @@ People sign in with email and password, or with Google. A new account can use no
 | Admin | P2 | All tabs | Set by the super admin | Can look, cannot change |
 | User | P3 | Only what is switched on | Set by the super admin | Hidden |
 
-Privileges: Ask, Recordings, Meeting, Practice, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
+**AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
+
+Privileges: Ask, Recordings, Meeting, Practice, Links, Weather and trains, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
 
 **Safety:** passwords are hashed with scrypt, only the hash of a session cookie is stored, sign-in tries are limited, and the owner's email needs the setup code (`APP_PASSCODE`) or Google to register. Changes to access apply within about 20 seconds.
 
@@ -81,6 +87,8 @@ api/          one small file per endpoint
 lib/core.mjs  AI, speech and the portfolio assistant
 lib/auth.mjs  accounts, roles, limits, admin
 lib/db.mjs    MongoDB
+lib/links.mjs reads pasted links
+lib/live.mjs  weather and train status
 public/       the page, styles and voice code
 public/vad/   voice detector and its runtime
 test/         API tests
@@ -101,6 +109,7 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
 | `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
+| `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |
 | `PROFILE_ORIGINS`, `PROFILE_URL` | No | Which sites may use the portfolio assistant, and where its facts are |
 | `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
 
@@ -117,6 +126,8 @@ TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test   # also tests accounts, on 
 
 - API keys stay on the server and never reach the browser.
 - The server answers only signed-in people with the right privilege.
+- Links open only public internet addresses. Private and internal ones are refused, and text inside a page is treated as data, not instructions.
+- What a link contains is sent to the AI service. Do not paste company code without permission.
 - Settings, notes, questions, answers and practice replies are saved in the owner's MongoDB. Meeting captions are not saved at all.
 - Speech clips and text are sent to the AI service you choose. With browser hearing, the browser may send audio to Google or Apple.
 - The app is a normal visible window. Tell people before you caption or record them, and follow your company's rules.
@@ -126,7 +137,8 @@ TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test   # also tests accounts, on 
 - Answers can be wrong. Check anything important.
 - Speech can be misheard, especially with noise or several people talking at once.
 - Meeting mode works best in Chrome or Edge on a computer, with the call open in a browser tab.
-- Free AI plans have daily limits.
+- Free AI plans have daily limits and read only part of a long link.
+- Private repositories and pages that need sign-in cannot be read.
 
 ## Versions
 
@@ -134,6 +146,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.7.0 | Reads pasted links and public code, live weather, live Indian train status, and an AI on/off switch for the super admin |
 | 2.6.0 | Accounts, Google sign-in, roles, privileges, daily limits, admin panel and activity log |
 | 2.5.1 | Portfolio assistant sticks more closely to the published facts |
 | 2.5.0 | Renamed to JaskAi, new Mac and iPhone style design, pull to refresh, assistant for the portfolio |
@@ -150,6 +163,8 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 A desktop app for Windows and Linux for English listening and speaking practice, running open AI models on the computer itself, with no API keys.
 
-## Licenses
+## Licenses and data
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, its free service is for non-commercial use), with [MET Norway](https://www.met.no/en) as backup. Train status by [RailRadar](https://railradar.in/).
 
 The voice detector and its runtime are MIT licensed. See `public/vad/LICENSES.txt`.

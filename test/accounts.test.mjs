@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 const skip = !process.env.TEST_MONGODB_URI && 'set TEST_MONGODB_URI';
 const boss = 'owner@example.com', CODE = 'setup-code-123';
-let who; // what the pretend Google says
+let hits = 0, who; // what the pretend Google says
 const srv = http.createServer(async (q, r) => {
   let b = ''; for await (const c of q) b += c;
   if (q.url === '/token') { const p = new URLSearchParams(b); assert.ok(p.get('code_verifier')); return r.end(JSON.stringify({ id_token: 'h.' + Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'gid', exp: Date.now() / 1000 + 60, ...who })).toString('base64url') + '.s' })); }
-  if (q.url.includes('transcriptions')) return r.end(JSON.stringify({ text: 'hello there friend' }));
-  const t = b.includes('JSON object') ? '{"score":8,"points":[]}' : b.includes('JSON array') ? '["A?"]' : 'Answer text';
+  if (q.url.includes('transcriptions')) return hits++, r.end(JSON.stringify({ text: 'hello there friend' }));
+  hits++; const t = b.includes('JSON object') ? '{"score":8,"points":[]}' : b.includes('JSON array') ? '["A?"]' : 'Answer text';
   r.end(`data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n`);
 });
 if (!skip) {
@@ -69,6 +69,19 @@ test('accounts', { skip }, async t => {
     assert.equal((await adm({ do: 'save', id: { $ne: null }, perms: [] }, S.boss)).status, 404);
     assert.equal((await auth({ do: 'login', email: { $ne: null }, password: 'x' })).status, 400); assert.equal((await auth({ do: 'login', email: boss, password: { $ne: null } })).status, 400);
     assert.equal((await ask(S.boss, { headers: { origin: 'https://evil.example' } })).status, 403);
+  });
+  await t.test('the AI switch stops everyone except the super admin, and turns back on', async () => {
+    await adm({ do: 'save', id: S.id, perms: A.PERMS, limits: { ai: 50, voice: 50 } }, S.boss); await adm({ do: 'save', id: S.admId, limits: { ai: 50, voice: 50 } }, S.boss);
+    for (const c of [S.asha, S.adm]) assert.notEqual((await adm({ do: 'ai', on: false }, c)).status, 200); assert.equal((await adm({ do: 'overview' }, S.adm)).j.ai, undefined); assert.equal((await adm({ do: 'ai', on: 'no' }, S.boss)).status, 400);
+    const all = cookie => Promise.all([ask(cookie), call(C.coach, { kind: 'line', data: {} }, { cookie }), call(C.extract, { text: 'x' }, { cookie }), call(C.transcribe, 0, { cookie, raw: 'x', headers: { 'x-use': 'ask' } })]);
+    const visit = fn => call(fn, { messages: [{ role: 'user', content: 'Who is he?' }] }, { headers: { origin: 'https://javed-devops.vercel.app' } });
+    const before = (await me(S.asha)).user.usage; hits = 0; assert.equal((await adm({ do: 'ai', on: false }, S.boss)).j.ai, false);
+    for (const c of [S.asha, S.adm]) for (const r of await all(c)) { assert.equal(r.status, 503); assert.equal(r.j.paused, true); }
+    for (const f of [C.profileAsk, C.profileHear]) assert.equal((await visit(f)).status, 503);
+    assert.equal(hits, 0, 'no provider call while off'); assert.deepEqual((await me(S.asha)).user.usage, before); assert.equal((await me(S.asha)).user.paused, true);
+    assert.equal((await ask(S.boss)).status, 200); assert.equal((await me(S.boss)).user.paused, false); assert.equal((await adm({ do: 'overview' }, S.boss)).j.ai, false);
+    await adm({ do: 'defaults', limits: { ai: 30, voice: 30 } }, S.boss); assert.equal((await ask(S.asha)).status, 503, 'changing limits keeps it off');
+    await adm({ do: 'ai', on: true }, S.boss); assert.equal((await ask(S.asha)).status, 200); assert.equal((await me(S.asha)).user.paused, false);
   });
   await t.test('sign in, block, and too many tries', async () => {
     const l = (p, ip) => auth({ do: 'login', email: 'asha@example.com', password: p }, { ip });
