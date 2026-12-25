@@ -39,14 +39,27 @@ function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('loc
 $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
 export const allowed = p => !cfg?.user || cfg.user.perms.includes(p);
-export async function connect() {
-  try {
-    const c = await (await api('config')).json(); down = ''; if (c.accounts && hooks.onConfig?.(c) === false) return; cfg = c; save();
+// The last answer of the server is kept, so a signed-in person sees the app at once. The server is asked at the same
+// time, and it checks every request itself, so an old copy can never give more access.
+const LAST = 'jaskai-config';
+export const forget = () => { try { localStorage.removeItem(LAST); } catch {} };
+const shapeOf = c => JSON.stringify({ ...c, user: c.user && { ...c.user, usage: 0, limits: 0, prefs: 0, paused: 0 } });
+function use(c) {
+  if (cfg && shapeOf(cfg) === shapeOf(c)) cfg = c; // nothing on screen changes
+  else {
+    if (c.accounts && hooks.onConfig?.(c) === false) { forget(); return; } cfg = c; save();
     if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe || !allowed('upload');
-    segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1); paused = false; clearInterval(look); if (cfg.user?.paused) pause(true); pump();
-  } catch (e) {
+    segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
+  }
+  if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
+}
+export function boot() { // called once every part of the page is loaded
+  try { const c = JSON.parse(localStorage.getItem(LAST)); if (c?.user?.id && c.user.id === uid && !cfg) use(c); } catch { forget(); }
+}
+export async function connect() {
+  try { const c = await (await api('config')).json(); down = ''; use(c); if (cfg === c && c.user) try { localStorage.setItem(LAST, JSON.stringify(c)); } catch {} } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
     down = e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message; say('');
     for (const it of items) if (it.st === 'wait') { it.st = 'err'; it.err = down; } draw();
@@ -299,9 +312,16 @@ addEventListener('touchmove', e => {
 const pullEnd = e => {
   if (pullY == null) return; if (pulled < 64 || e.type === 'touchcancel') return pullBack();
   pullY = null; P.className = 'go'; P.firstElementChild.style.transform = ''; P.style.transform = 'translateY(40px)'; save(); try { sessionStorage.setItem('draft', $('text').value); } catch {}
-  setTimeout(() => location.reload(), 450);
+  const go = () => location.reload(), late = new Promise(f => setTimeout(f, 2500)); // also fetches a newer version, if there is one
+  Promise.race([late, (async () => { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); const n = r?.installing; if (n) await new Promise(f => n.addEventListener('statechange', () => ['activated', 'redundant'].includes(n.state) && f())); })().catch(() => {})]).then(() => setTimeout(go, 300));
 };
 addEventListener('touchend', pullEnd); addEventListener('touchcancel', pullEnd);
 try { $('text').value = sessionStorage.getItem('draft') || ''; sessionStorage.removeItem('draft'); grow(); } catch {}
 
-segs(); draw(true); connect().then(() => { if (cfg?.transcribe && opt.hear === 'ai') loadVoiceDetector().catch(() => {}); });
+segs(); draw(true); connect().then(() => { if (cfg?.transcribe && opt.hear === 'ai') setTimeout(() => loadVoiceDetector().catch(() => {}), 1500); }); // large, so after everything else
+// Opens from the device next time. A new version is loaded when the app is in the background and nothing is going on.
+if (navigator.serviceWorker && !/^(localhost|127\.)/.test(location.hostname) || navigator.serviceWorker && new URLSearchParams(location.search).has('sw')) {
+  let fresh = false; const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; });
+  addEventListener('visibilitychange', () => { if (document.hidden && fresh && !busy && !live && !hooks.status && !$('text').value && !document.querySelector('dialog[open]')) location.reload(); });
+}

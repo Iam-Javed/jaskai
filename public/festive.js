@@ -1,7 +1,7 @@
 // The festival look: colours, a garland under the title bar and a few slow falling shapes. Changes by itself with the date in India.
 // Everything that moves uses only transform and opacity, so the browser animates it apart from the page's own work.
 import { $, el, opt, save } from './app.js';
-import { FESTIVALS, festivalOn } from './festivals.js';
+import { byName, festivalOn } from './festivals.js';
 
 /* ---------- small drawings, 24 x 34, hanging from the top ---------- */
 const str = (y, c = '#fff6') => `<path d="M12 0v${y}" stroke="${c}"/>`;
@@ -33,6 +33,7 @@ const LOOK = {
   republic: TRI, independence: TRI,
   holi: { c: ['#b5179e', '#ff9be8', '#be185d', '#0891b2'], hang: [['drop', '#ff4d9d'], ['drop', '#ffd23f'], ['drop', '#3bceac'], ['drop', '#8a5cf6'], ['drop', '#ff8c42']], fall: [['drop', '#ff4d9d'], ['drop', '#ffd23f'], ['drop', '#3bceac'], ['drop', '#8a5cf6']] },
   ugadi: { c: ['#43700b', '#c5e86c', '#4d7c0f', '#b45309'], hang: [['leaf', '#4d9a2a'], ['leaf', '#6cb33f'], ['flower', '#ffa41b', '#e8590c']], fall: [['leaf', '#6cb33f'], ['flower', '#ffa41b', '#e8590c']] },
+  ramzan: { c: ['#24569c', '#ffe08a', '#1e3a8a', '#0f766e'], hang: [['moon', '#ffe9a8'], ['star', '#ffd76a'], ['lantern', '#2f6fc4', '#e0b13a'], ['star', '#f8fafc']], fall: [['star', '#ffe9a8'], ['star', '#bcd4ff']] },
   eid: MOON, bakrid: MOON,
   vishu: { c: ['#8f5905', '#ffe06b', '#a16207', '#3f7d20'], hang: [['flower', '#ffd43b', '#f08c00'], ['leaf', '#6cb33f'], ['flower', '#ffd43b', '#f08c00']], fall: [['flower', '#ffd43b', '#f08c00']] },
   rakhi: { c: ['#be185d', '#ffa3cf', '#be185d', '#a16207'], hang: [['rakhi', '#ff5c9e', '#ffd43b'], ['star', '#ffd76a'], ['rakhi', '#b06cff', '#ffa41b'], ['star', '#ffd76a']], fall: [['flower', '#ff8cc0', '#ffd43b']] },
@@ -74,8 +75,8 @@ function apply(f) {
   VARS.forEach((v, i) => l ? root.style.setProperty(v, l.c[i]) : root.style.removeProperty(v));
   if (l) { $('greet').textContent = f.hi; garland(); } else { bar.querySelectorAll('.swag').forEach(s => s.replaceChildren()); } falling(); dispatchEvent(new Event('festive'));
 }
-const asked = new URLSearchParams(location.search).get('festival'); // ?festival=diwali shows one early
-const wanted = () => opt.fest === false ? null : Object.hasOwn(FESTIVALS, asked || '') ? { id: asked, hi: FESTIVALS[asked].hi } : festivalOn();
+const asked = byName(new URLSearchParams(location.search).get('festival')); // ?festival=diwali shows one early
+const wanted = () => opt.fest === false ? null : asked || festivalOn();
 export function festive() {
   const f = wanted(); if (shown && shown.id === f?.id) return;
   if (shown && document.startViewTransition && !calm.matches && !document.hidden && !document.querySelector('dialog[open]')) document.startViewTransition(() => apply(f)); else apply(f);

@@ -12,6 +12,7 @@ const MOVING = {
   dussehra: '261020 271009 280927 291016 301006 311025 321014 331003 341022 351011 360929',
   diwali: '261108 271029 281017 291105 301026 311114 321102 331022 341110 351030 361018',
   gurpurab: '261124 271114 281102 291121 301110 311128 321117 331106 341125 351115 361103',
+  ramzan: '260219 270209 280129 290117 300106 301227 311217 321205 331124 341113 351102 361022',
   eid: '260321 270310 280227 290215 300205 310125 320115 330104 331224 341213 351202 361120',
   bakrid: '260528 270517 280506 290425 300414 310403 320323 330313 340302 350220 360209',
 };
@@ -22,6 +23,7 @@ export const FESTIVALS = {
   republic: { on: '0126', before: 2, after: 0, hi: 'Happy Republic Day' },
   holi: { before: 2, after: 1, hi: 'Happy Holi' },
   ugadi: { before: 2, after: 1, hi: 'Happy Ugadi & Gudi Padwa' },
+  ramzan: { before: 1, after: 29, hi: 'Ramzan Mubarak' }, // the whole month, until Eid. Other festivals inside it still get their days
   eid: { before: 1, after: 2, hi: 'Eid Mubarak' },
   vishu: { on: '0414', before: 1, after: 1, hi: 'Happy Baisakhi, Vishu & Puthandu' },
   bakrid: { before: 1, after: 1, hi: 'Eid al-Adha Mubarak' },
@@ -36,6 +38,9 @@ export const FESTIVALS = {
   gurpurab: { before: 1, after: 0, hi: 'Happy Gurpurab' },
   christmas: { on: '1225', before: 7, after: 1, hi: 'Merry Christmas' },
 };
+// Other names people use, for ?festival=
+const ALSO = { ramadan: 'ramzan', ramadhan: 'ramzan', ramjan: 'ramzan', eidulfitr: 'eid', eidalfitr: 'eid', idulfitr: 'eid', ramzaneid: 'eid', eidmubarak: 'eid', eidaladha: 'bakrid', eiduladha: 'bakrid', bakrideid: 'bakrid', bakraeid: 'bakrid', pongal: 'sankranti', makarsankranti: 'sankranti', lohri: 'sankranti', bihu: 'vishu', baisakhi: 'vishu', vaisakhi: 'vishu', puthandu: 'vishu', tamilnewyear: 'vishu', gudipadwa: 'ugadi', yugadi: 'ugadi', rakshabandhan: 'rakhi', krishnajanmashtami: 'janmashtami', krishnashtami: 'janmashtami', ganeshchaturthi: 'ganesh', vinayakachavithi: 'ganesh', vinayakachaturthi: 'ganesh', navaratri: 'navratri', durgapuja: 'navratri', dasara: 'dussehra', dasera: 'dussehra', vijayadashami: 'dussehra', deepavali: 'diwali', deepawali: 'diwali', dhanteras: 'diwali', gurunanakjayanti: 'gurpurab', xmas: 'christmas', newyears: 'newyear', republicday: 'republic', independenceday: 'independence' };
+export function byName(name) { const n = String(name || '').toLowerCase().replace(/[^a-z]/g, ''), id = Object.hasOwn(FESTIVALS, n) ? n : Object.hasOwn(ALSO, n) ? ALSO[n] : null; return id && { id, hi: FESTIVALS[id].hi }; }
 const DAY = 86_400_000, utc = s => Date.UTC(2000 + +s.slice(0, 2), +s.slice(2, 4) - 1, +s.slice(4, 6));
 // The day in India, wherever the phone is.
 export const indiaDay = (now = Date.now()) => Math.floor((+now + 19_800_000) / DAY) * DAY;

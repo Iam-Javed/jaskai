@@ -1,5 +1,5 @@
 // Sign-in, the waiting screen, account settings and the admin panel. The server checks everything again.
-import { $, el, hooks, opt, save, cfg, KEY, post, connect, say, thumb } from './app.js';
+import { $, el, hooks, opt, save, cfg, KEY, post, connect, boot, forget, say, thumb } from './app.js';
 import { mode, TABS } from './modes.js';
 import { festive } from './festive.js';
 
@@ -19,7 +19,7 @@ function showAuth(box) { open = true; $('signBox').hidden = box !== 'sign'; $('w
 $('auth').addEventListener('cancel', e => e.preventDefault());
 $('auth').addEventListener('close', () => { if (open) $('auth').showModal(); });
 const hideAuth = () => { open = false; clearInterval(poll); if ($('auth').open) $('auth').close(); };
-hooks.onOut = () => { $('aErr').textContent = 'Please sign in again.'; showAuth('sign'); };
+hooks.onOut = () => { forget(); $('aErr').textContent = 'Please sign in again.'; showAuth('sign'); };
 
 // Each person's history and settings are kept apart on this device.
 function enter(u) {
@@ -53,7 +53,7 @@ $('authForm').onsubmit = async e => {
 };
 const SAY = { setup: 'Google sign-in is not set up yet.', cancelled: 'Google sign-in was cancelled.', expired: 'That took too long. Please try again.', failed: 'Google sign-in did not work. Please try again.', unverified: 'Google has not verified that email.', blocked: 'Your account is blocked. Contact the app owner.', slow: 'Too many tries. Please wait a while.', database: 'The database cannot be reached right now.' };
 const back = new URLSearchParams(location.search).get('signin'); if (back) { history.replaceState(null, '', '/'); if (Object.hasOwn(SAY, back)) $('aErr').textContent = SAY[back]; }
-async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); location.reload(); }
+async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); forget(); location.reload(); }
 $('again').onclick = () => connect(); $('waitOut').onclick = leave;
 
 /* ---------- settings follow the account ---------- */
@@ -146,3 +146,4 @@ async function logs() {
     if (!box.children.length) box.append(el('p', 'dim', 'Nothing yet.')); if (r.more) box.append(btn('Show more', b => { b.remove(); more(r.logs.at(-1).at).catch(fail); }));
   }; await more();
 }
+boot();

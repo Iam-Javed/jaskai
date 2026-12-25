@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.8.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.9.0
 
 ## What it does
 
@@ -20,7 +20,7 @@ On Javed's portfolio, JaskAi also answers recruiters' questions about his work, 
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
-**Festival look:** the app changes its colours, garland and greeting by itself for 18 Indian festivals, by the date in India. Between festivals it returns to its normal look. It can be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Eid and Bakrid can shift by a day with the moon sighting.
+**Festival look:** the app changes its colours, garland and greeting by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. It can be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -40,6 +40,7 @@ The screen is 30% questions and 70% terminal-style answers. On phones the two ar
 - **Fast answers:** the answer is prepared during the 2-second pause, so it is ready when listening stops.
 - **Technical words:** speech to text gets a list of DevOps terms, plus your own words from Settings.
 - **Unclear speech:** if it is unsure what it heard, it puts the text in the box to check instead of answering.
+- **Opens at once:** a service worker keeps the app's files on the device, and the last sign-in state is shown while the server confirms it. The server runs in Mumbai (`bom1`), next to the database.
 - **Limits:** on Groq, if one model's limit is used up, a second model takes over.
 
 ## Accounts and access
@@ -148,6 +149,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.9.0 | Opens at once from the device, server moved to Mumbai next to the database, Ramzan look |
 | 2.8.0 | Festival looks that change by themselves, smoother answers and scrolling |
 | 2.7.2 | Train numbers and clear weather questions go straight to the live lookup, also when speech is misheard |
 | 2.7.1 | Fixed weather and train questions that were answered with "I cannot check" |
