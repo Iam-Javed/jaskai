@@ -1,0 +1,198 @@
+const $ = i => document.getElementById(i);
+const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+const KEY = 'voice-answers', EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
+const DEF = { prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
+
+/* ---------- saved on this device ---------- */
+let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const opt = { ...DEF, ...saved.opt };
+let code = saved.code || '';
+let items = (saved.items || []).map(x => ['run', 'wait'].includes(x.st) ? { ...x, st: 'err', err: 'Interrupted by a page reload.' } : x);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
+
+let cfg = null, busy = false, ctl = null, sel = 0, live = false;
+const pill = () => { const s = live ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = { live: 'listening', busy: 'answering', '': 'ready' }[s]; };
+const say = (t, bad) => { $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
+
+/* ---------- server ---------- */
+async function api(path, init = {}) {
+  const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
+  if (r.ok) return r;
+  const e = Error((await r.json().catch(() => ({}))).error || 'The server returned ' + r.status);
+  if (r.status === 401) lock(code ? e.message : '');
+  throw e;
+}
+const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
+$('lock').addEventListener('cancel', e => e.preventDefault());
+$('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
+async function connect() {
+  try {
+    cfg = await (await api('config')).json(); save();
+    if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
+    $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
+    $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe;
+    segs(); say(cfg.providers.length ? '' : 'Setup needed: add ANTHROPIC_API_KEY or OPENAI_API_KEY in Vercel, then redeploy.', 1); pump();
+  } catch (e) { if (!$('lock').open) say(e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message, 1); }
+}
+
+/* ---------- asking ---------- */
+async function answer(it, onText, signal) {
+  const past = items.slice(0, items.indexOf(it)).filter(x => x.st === 'ok').slice(-3).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }] }, signal);
+  let text = '', sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
+  for (;;) {
+    const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
+    while ((n = buf.indexOf('\n')) >= 0) {
+      const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
+      if (m.error) throw Error(m.error); if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
+    }
+  }
+  if (!done) throw Error('The connection dropped before the answer finished.');
+  return { text, sources, cut };
+}
+function add(q, src) { q = q.trim(); if (!q) return; const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
+async function pump() {
+  if (busy || !cfg) return; const it = items.find(x => x.st === 'wait'); if (!it) return;
+  busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const ac = ctl = new AbortController(); draw();
+  let queued = false;
+  try {
+    const r = await answer(it, t => {
+      if ('NO_QUESTION'.startsWith(t.trim())) return; it.a = t;
+      if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (it.st === 'run') paint(it); }); }
+    }, ac.signal);
+    if (r.text.trim() === 'NO_QUESTION') { it.st = 'none'; it.a = ''; }
+    else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
+    else Object.assign(it, { a: r.text.trim(), links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), cut: r.cut, st: 'ok' });
+  } catch (e) { it.st = 'err'; it.err = ac.signal.aborted ? 'Stopped.' : e.message || 'Something went wrong.'; }
+  busy = false; ctl = null; draw(); if (!$('lock').open) pump();
+}
+
+/* ---------- drawing (keyed, so only new items animate) ---------- */
+function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
+function md(box, src) {
+  let list = null, pre = null;
+  for (const l of src.split('\n')) {
+    if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = box.appendChild(el('pre')).appendChild(el('code')); } continue; }
+    if (pre) { pre.append((pre.textContent ? '\n' : '') + l); continue; }
+    const m = l.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/);
+    if (m) { const t = m[1] ? 'UL' : 'OL'; if (list?.tagName !== t) { list = box.appendChild(el(t)); if (m[2]) list.start = +m[2]; } inline(list.appendChild(el('li')), m[3]); continue; }
+    if (!l.trim()) continue; list = null; inline(box.appendChild(el('p')), l.replace(/^#+\s*/, ''));
+  }
+}
+const rows = new Map(), arts = new Map(), out = $('out');
+const near = () => out.scrollHeight - out.scrollTop - out.clientHeight < 90;
+const LABEL = { wait: 'waiting', run: 'answering', ok: 'answered', err: 'failed', none: 'no question heard' }, FROM = { mic: ' · mic', file: ' · recording', typed: '' };
+function fill(it) {
+  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); md(b, it.a);
+  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', 'cur')); }
+  if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
+  if (it.err) b.append(el('p', 'bad', it.err));
+  if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
+  if (it.links?.length) { const s = b.appendChild(el('div', 'src', 'Sources')); for (const x of it.links) { const k = el('a', '', x.title || x.url); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
+  const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
+  if (it.st === 'run') bt('Stop', () => ctl?.abort());
+  if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
+  if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = ''; it.links = []; draw(); pump(); });
+}
+function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) out.scrollTop = out.scrollHeight; }
+function draw(toEnd) {
+  const s = toEnd || near(), ids = new Set(items.map(x => x.id));
+  for (const [map] of [[rows], [arts]]) for (const [id, n] of map) if (!ids.has(id)) { n.remove(); map.delete(id); }
+  for (const it of items) {
+    let li = rows.get(it.id);
+    if (!li) {
+      li = el('li'); rows.set(it.id, li); const g = el('button', 'pick'), d = el('button', 'del', '×');
+      g.append(it.q, el('small')); g.onclick = () => { sel = it.id; draw(); arts.get(it.id)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+      d.setAttribute('aria-label', 'Delete question'); d.onclick = () => { if (it.st === 'run') ctl?.abort(); items = items.filter(x => x !== it); draw(); };
+      li.append(g, d); $('list').prepend(li);
+    }
+    li.dataset.st = it.st; li.classList.toggle('on', it.id === sel); li.querySelector('small').textContent = LABEL[it.st] + FROM[it.src];
+    if (it.st === 'none') { arts.get(it.id)?.remove(); arts.delete(it.id); continue; }
+    if (!arts.has(it.id)) { const a = el('article'); arts.set(it.id, a); out.append(a); }
+    const sig = it.st + it.a.length + it.err; const a = arts.get(it.id); if (a.dataset.sig !== sig) { a.dataset.sig = sig; fill(it); }
+  }
+  $('none').hidden = !!items.length; $('clear').hidden = !items.length; $('hello').hidden = !!arts.size;
+  if (s) out.scrollTop = out.scrollHeight; pill(); save();
+}
+
+/* ---------- live voice ---------- */
+let heard = '', timer = 0, stopFn = null;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function micUI(on) { live = on; $('mic').lastElementChild.textContent = on ? 'Stop listening' : 'Listen'; $('mic').classList.toggle('live', on); pill(); }
+function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); }
+const settle = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
+function speech() {
+  let on = true, fatal = ''; const r = new SR(); r.lang = opt.lang; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
+  r.onresult = e => {
+    let p = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) heard = (heard + ' ' + t).trim(); else p += t; }
+    say(heard + ' ' + p); settle(p ? 5000 : 1600);
+  };
+  r.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return; on = false;
+    if (e.error === 'service-not-allowed' && cfg?.transcribe) return fatal = 'clip';
+    fatal = { 'not-allowed': 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 'service-not-allowed': 'Speech recognition is off on this device. On iPhone, turn on Dictation in Settings.', 'audio-capture': 'No microphone was found.', network: 'Speech recognition needs an internet connection.' }[e.error] || 'Speech recognition stopped: ' + e.error;
+  };
+  r.onend = () => { if (on) return setTimeout(() => { if (on) try { r.start(); } catch {} }, 200); micUI(false); flush(); if (fatal === 'clip') return clip(); if (fatal) say(fatal, 1); };
+  r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
+}
+// Browsers without speech recognition: record a clip and transcribe it on the server.
+async function clip() {
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return say('Microphone is blocked or missing. Allow it, then try again.', 1); }
+  const m = new MediaRecorder(s), b = []; m.ondataavailable = e => b.push(e.data);
+  m.onstop = () => { s.getTracks().forEach(t => t.stop()); micUI(false); recording(new File(b, 'your clip', { type: m.mimeType }), 'mic'); };
+  m.start(); micUI(true); say('Recording. Press Stop listening to get the answer.'); stopFn = () => m.stop();
+}
+$('mic').onclick = () => { if (live) return stopFn?.(); if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
+
+/* ---------- recordings: converted to 16 kHz mono and sent in parts, so any length up to 2 hours fits ---------- */
+const RATE = 16000, PART = RATE * 120;
+function wav(pcm) {
+  const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF'); b.setUint32(4, 36 + pcm.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, pcm.length * 2, true);
+  for (let i = 0; i < pcm.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+  return b.buffer;
+}
+function parts(pcm) { // cut at the quietest moment in the last 10 s of each part, so words stay whole
+  const res = []; let at = 0; const w = RATE / 5;
+  while (pcm.length - at > PART) { let best = at + PART, low = Infinity; for (let i = at + PART - RATE * 10; i + w <= at + PART; i += w) { let e = 0; for (let j = i; j < i + w; j += 8) e += Math.abs(pcm[j]); if (e < low) { low = e; best = i + w / 2; } } res.push(pcm.subarray(at, best)); at = best; }
+  res.push(pcm.subarray(at)); return res;
+}
+async function recording(f, src) {
+  $('up').disabled = true; say('Reading the recording…');
+  try {
+    if (f.size > 200e6) throw Error('That file is over 200 MB. Split it first.');
+    let buf; const ac = new AudioContext({ sampleRate: RATE });
+    try { buf = await ac.decodeAudioData(await f.arrayBuffer()); } catch { throw Error('This browser cannot read that file. Try MP3, M4A or WAV.'); } finally { ac.close(); }
+    if (buf.duration > 7200) throw Error('That recording is over 2 hours. Split it first.');
+    const pcm = new Float32Array(buf.length); for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) pcm[i] += d[i] / buf.numberOfChannels; }
+    const ps = parts(pcm); let text = '';
+    for (let i = 0; i < ps.length; i++) {
+      if (ps.length > 1) say(`Transcribing part ${i + 1} of ${ps.length}…`); else say('Transcribing…');
+      text += ' ' + (await (await api('transcribe', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav' }, body: wav(ps[i]) })).json()).text;
+    }
+    text = text.trim(); if (!text) throw Error('No speech was found in that recording.');
+    if (src === 'mic') { say(''); return add(text, 'mic'); }
+    say('Finding the questions…'); const { questions } = await (await post('extract', { text, provider: opt.prov })).json();
+    if (!questions.length) return say('No questions found. It said: ' + text.slice(0, 300));
+    questions.forEach(q => add(q, 'file')); say(`${questions.length} question${questions.length > 1 ? 's' : ''} found in ${f.name}`);
+  } catch (e) { say(e.message || 'Could not read the recording.', 1); } finally { $('up').disabled = false; }
+}
+$('up').onclick = () => $('file').click();
+$('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recording(f, 'file'); };
+
+/* ---------- controls ---------- */
+function grow() { const t = $('text'); t.style.height = '44px'; t.style.height = Math.min(t.scrollHeight, 116) + 'px'; $('send').disabled = !t.value.trim(); }
+$('text').oninput = grow;
+$('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('comp').requestSubmit(); } };
+$('comp').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; grow(); add(t, 'typed'); };
+$('clear').onclick = () => { ctl?.abort(); items = []; say(''); draw(); };
+$('chips').append(...EXAMPLES.map(q => { const b = el('button', 'chip', q); b.onclick = () => add(q, 'typed'); return b; }));
+function segs() { for (const id of ['prov', 'len']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
+for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
+$('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };
+for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }
+$('openSet').onclick = () => $('set').showModal();
+$('set').onclick = e => { if (e.target === $('set') || e.target.closest('[data-close]')) $('set').close(); };
+
+segs(); draw(true); connect();
