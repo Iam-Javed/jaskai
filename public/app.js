@@ -126,6 +126,8 @@ function download(it) { const src = pics.get(it.id)?.src; if (!src) return; cons
 
 /* ---------- drawing (keyed, so only new items animate) ---------- */
 export function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
+// At most three small links, one for each site.
+function sites(links) { const m = new Map(); for (const x of links) try { const h = new URL(x.url).hostname.replace(/^(www|m|en)\./, ''); if (!m.has(h)) m.set(h, x); } catch {} return [...m].slice(0, 3); }
 function md(box, src) {
   let list = null, pre = null;
   for (const l of src.split('\n')) {
@@ -151,7 +153,7 @@ function fill(it) {
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
-  if (it.links?.length) { const s = b.appendChild(el('div', 'src', 'Sources')); for (const x of it.links) { const k = el('a', '', x.title || x.url); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
+  if (it.links?.length) { const s = b.appendChild(el('div', 'src cites')); s.setAttribute('aria-label', 'Sources'); for (const [site, x] of sites(it.links)) { const k = el('a', '', site); k.href = x.url; k.title = x.title || x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });

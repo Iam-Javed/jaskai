@@ -70,6 +70,7 @@ article ul,article ol{padding-left:3ch;margin-bottom:10px}article li{margin-bott
 article code{background:var(--card2);border-radius:6px;padding:1px 6px}
 article pre{background:var(--card);border-radius:12px;padding:14px 16px;overflow-x:auto;margin-bottom:12px}article pre code{background:none;padding:0}
 .src{font-size:13px;color:var(--muted)}.src a{display:block;color:var(--link);text-decoration:none;padding:4px 0;overflow-wrap:anywhere}.src a:hover{text-decoration:underline}
+.cites{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cites a{display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.4}.cites a:hover{color:var(--link);text-decoration:none}
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.act button{background:var(--card2);border:0;border-radius:99px;min-height:36px;padding:0 16px;font:550 13px var(--sans)}
 @media(pointer:coarse){.act button{min-height:44px}}
 
