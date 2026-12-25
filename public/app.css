@@ -168,3 +168,5 @@ body:not([data-mode=admin]) .m-admin,body[data-mode=admin] .comp{display:none!im
 #scene{position:absolute;right:max(14px,var(--r));bottom:calc(12px + var(--b));width:clamp(92px,11vw,150px);pointer-events:none;transition:opacity .5s}.term:has(article) #scene,body[data-mode=admin] #scene{opacity:.28}.out{position:relative}
 body:has(#mic.live) #fly{visibility:hidden}[data-still] #fly *,body:has(dialog[open]) #fly *{animation-play-state:paused!important}
 @media(max-width:700px){#fly{width:190px;top:31%}#fly.low{bottom:190px}#scene{width:88px;bottom:10px}}
+
+.pic{display:block;width:min(100%,440px);height:auto;border-radius:14px;margin:4px 0 12px;background:#fff1;animation:picIn .5s ease-out both}@keyframes picIn{from{opacity:0;transform:scale(.98)}}@media(prefers-reduced-motion:reduce){.pic{animation:none}}

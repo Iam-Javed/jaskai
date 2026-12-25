@@ -9,7 +9,7 @@ const srv = http.createServer(async (q, r) => {
   let b = ''; for await (const c of q) b += c;
   if (q.url === '/token') { const p = new URLSearchParams(b); assert.ok(p.get('code_verifier')); return r.end(JSON.stringify({ id_token: 'h.' + Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'gid', exp: Date.now() / 1000 + 60, ...who })).toString('base64url') + '.s' })); }
   if (q.url.includes('transcriptions')) return hits++, r.end(JSON.stringify({ text: 'hello there friend' }));
-  hits++; const t = b.includes('JSON object') ? '{"score":8,"points":[]}' : b.includes('JSON array') ? '["A?"]' : 'Answer text';
+  hits++; const t = b.includes('You prepare picture requests') ? (b.includes('forbidden') ? '{"kind":"no","why":"Not that one."}' : '{"kind":"picture","prompt":"a cat","alt":"A cat"}') : b.includes('JSON object') ? '{"score":8,"points":[]}' : b.includes('JSON array') ? '["A?"]' : 'Answer text';
   r.end(`data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n`);
 });
 if (!skip) {
@@ -42,6 +42,22 @@ test('accounts', { skip }, async t => {
     const r = await signup('asha@example.com', { role: 'super', perms: ['ask'] }); S.asha = r.cookie; S.id = r.j.user.id; assert.equal(r.j.user.role, 'user'); assert.deepEqual(r.j.user.perms, []);
     assert.equal((await ask(S.asha)).status, 403); assert.equal((await call(C.coach, { kind: 'line', data: {} }, { cookie: S.asha })).status, 403); assert.equal((await call(C.extract, { text: 'x' }, { cookie: S.asha })).status, 403); assert.equal((await call(C.transcribe, 0, { cookie: S.asha, raw: 'x' })).status, 403);
     assert.equal((await ask('')).status, 401); assert.equal((await ask('jaskai=made-up')).status, 401); assert.equal((await signup('asha@example.com')).status, 409);
+  });
+  await t.test('pictures need the privilege, stop at 3 a day, and failed ones do not count', async () => {
+    const real = globalThis.fetch, png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(3000)]); let ok = true, made = 0;
+    globalThis.fetch = (u, o) => String(u).includes('pollinations') ? (made++, Promise.resolve(ok ? new Response(png) : new Response('no', { status: 400 }))) : real(u, o);
+    const draw = (q, cookie) => call(C.ask, { messages: [{ role: 'user', content: q }] }, { cookie }), used = async () => { await new Promise(f => setTimeout(f, 150)); return (await adm({ do: 'users' }, S.boss)).j.users.find(x => x.id === S.id).used.image; };
+    try {
+      await adm({ do: 'save', id: S.id, perms: ['ask'], limits: null }, S.boss); let r = await draw('Draw a cat', S.asha); assert.match(r.t, /not switched on/); assert.equal(made, 0);
+      await adm({ do: 'save', id: S.id, perms: ['ask', 'image'], limits: { ai: 40, voice: 5 } }, S.boss); // limits saved before pictures existed get the default
+      r = await draw('Draw a forbidden thing', S.asha); assert.match(r.t, /Not that one/); assert.equal(made, 0); assert.equal(await used(), 0);
+      ok = false; r = await draw('Draw a cat', S.asha); assert.match(r.t, /does not count/); assert.equal(await used(), 0); ok = true;
+      for (let i = 0; i < 3; i++) { r = await draw('Draw a cat', S.asha); assert.match(r.t, /"image":\{"type":"image\/png"/); }
+      r = await draw('Draw a cat', S.asha); assert.match(r.t, /used your 3 pictures for today/); assert.equal(await used(), 3); assert.equal(made, 4);
+      assert.match((await ask(S.asha)).t, /Answer text/, 'other questions still work');
+      await adm({ do: 'save', id: S.id, limits: { ai: 40, voice: 5, image: 4 } }, S.boss); assert.match((await draw('Draw a cat', S.asha)).t, /"image"/);
+      for (let i = 0; i < 5; i++) assert.match((await draw('Draw a cat', S.boss)).t, /"image"/, 'no limit for the super admin');
+    } finally { globalThis.fetch = real; await (await D.db()).collection('counters').deleteMany({ uid: S.id }); await adm({ do: 'save', id: S.id, perms: [], limits: null }, S.boss); }
   });
   await t.test('users cannot see or change users', async () => { for (const b of [{ do: 'users' }, { do: 'overview' }, { do: 'logs' }, { do: 'save', id: S.id, perms: ['ask'] }]) { assert.equal((await adm(b, S.asha)).status, 404); assert.equal((await adm(b, '')).status, 401); } });
   await t.test('each privilege opens only its own part', async () => {

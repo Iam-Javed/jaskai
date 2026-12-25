@@ -8,7 +8,7 @@ const auth = async b => (await post('auth', b)).json(), adm = async b => (await 
 const btn = (t, f, c = 'btn') => { const b = el('button', c, t); b.type = 'button'; b.onclick = () => f(b); return b; };
 // A button that asks for a second tap before it does something that cannot be undone.
 const sure = (t, ask, f) => btn(t, b => { if (b.dataset.sure) return f(b); b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 4000); }, 'btn danger');
-const PERM = { ask: ['Ask', 'Voice and typed questions'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], links: ['Links', 'Read web pages and public code links in questions'], live: ['Weather and trains', 'Live weather and Indian train status'], web: ['Web search', 'Used only with Claude or ChatGPT answers'] };
+const PERM = { ask: ['Ask', 'Voice and typed questions'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], image: ['Pictures', 'Make pictures and show maps when asked'], links: ['Links', 'Read web pages and public code links in questions'], live: ['Weather and trains', 'Live weather and Indian train status'], web: ['Web search', 'Used only with Claude or ChatGPT answers'] };
 const MAIN = ['ask', 'upload', 'meeting', 'practice']; // the other privileges only add to Ask
 const ROLE = { super: 'P1 · Super admin', admin: 'P2 · Admin', user: 'P3 · User' };
 const when = d => d ? new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
@@ -67,7 +67,7 @@ function account() {
   const row = (a, b, small) => { const r = el('div', 'group'), s = el('span', '', a); if (small) s.append(el('small', '', small)); r.append(s); if (b) r.append(b); box.append(r); return r; };
   row(u.name, el('span', 'badge ' + u.role, ROLE[u.role]), u.email);
   const lim = k => u.limits ? `${Math.min(u.usage[k], u.limits[k])} of ${u.limits[k]}` : `${u.usage[k]}, no daily limit`;
-  row('Used today', el('span', 'dim num', `AI ${lim('ai')} · Voice ${lim('voice')}`));
+  row('Used today', el('span', 'dim num', `AI ${lim('ai')} · Voice ${lim('voice')} · Pictures ${lim('image')}`));
   const f = el('form', 'group col'), old = el('input'), nw = el('input'), msg = el('p', 'dim'), go = el('button', 'btn', u.hasPass ? 'Change password' : 'Set password');
   for (const [i, ph, ac] of [[old, 'Current password', 'current-password'], [nw, 'New password, at least 10 characters', 'new-password']]) { i.type = 'password'; i.placeholder = i.ariaLabel = ph; i.autocomplete = ac; i.required = true; i.maxLength = 200; }
   if (u.hasPass) f.append(old); f.append(nw, msg, go); msg.setAttribute('role', 'status'); f.prepend(el('span', '', 'Password'));
@@ -95,15 +95,15 @@ $('afind').oninput = () => data && people();
 $('anav').onclick = e => { const p = e.target.dataset.p; if (!p) return; page = p; if (data) people(); render(); show('detail'); };
 const render = () => ({ overview, logs, user })[page]().catch(fail);
 
-function numbers(v, edit, saveIt) { // two limit boxes
-  const w = el('div', 'nums'), ins = {}; for (const [k, t] of [['ai', 'AI requests a day'], ['voice', 'Voice requests a day']]) { const l = el('label', '', t), i = ins[k] = el('input'); i.type = 'number'; i.min = 0; i.max = 5000; i.step = 1; i.inputMode = 'numeric'; i.value = v[k]; i.disabled = !edit; i.onchange = () => { const n = { ai: +ins.ai.value, voice: +ins.voice.value }; if ([n.ai, n.voice].every(x => Number.isInteger(x) && x >= 0 && x <= 5000)) saveIt(n); }; l.append(i); w.append(l); } return w;
+function numbers(v, edit, saveIt) { // the limit boxes
+  const w = el('div', 'nums'), ins = {}; for (const [k, t] of [['ai', 'AI requests a day'], ['voice', 'Voice requests a day'], ['image', 'Pictures a day']]) { const l = el('label', '', t), i = ins[k] = el('input'); i.type = 'number'; i.min = 0; i.max = k === 'image' ? 200 : 5000; i.step = 1; i.inputMode = 'numeric'; i.value = v[k]; i.disabled = !edit; i.onchange = () => { const n = Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, +i.value])); if (Object.values(ins).every(i => i.value !== '' && i.checkValidity())) saveIt(n); }; l.append(i); w.append(l); } return w;
 }
 const toggle = (t, small, on, edit, f) => { const l = el('label', 'group'), s = el('span', '', t), i = el('input', 'sw'); if (small) s.append(el('small', '', small)); i.type = 'checkbox'; i.checked = on; i.disabled = !edit; i.onchange = () => f(i.checked); l.append(s, i); return l; };
 const section = (t, ...c) => { const s = el('section', 'sec'); s.append(el('h3', '', t), ...c); return s; };
 
 async function overview() {
   const o = await adm({ do: 'overview' }); if (page !== 'overview') return; const cards = el('div', 'cards'), note = el('p', 'dim', ''); note.setAttribute('role', 'status');
-  for (const [k, v] of [['People', o.users], ['Waiting for access', o.waiting], ['Blocked', o.blocked], ['AI requests today', o.used.ai], ['Voice requests today', o.used.voice], ['Database used', o.mb == null ? 'n/a' : (o.mb < 1 ? o.mb.toFixed(2) : o.mb.toFixed(1)) + ' MB']]) { const c = el('div', 'stat'); c.append(el('b', '', String(v)), el('span', '', k)); cards.append(c); }
+  for (const [k, v] of [['People', o.users], ['Waiting for access', o.waiting], ['Blocked', o.blocked], ['AI requests today', o.used.ai], ['Voice requests today', o.used.voice], ['Pictures today', o.used.image], ['Database used', o.mb == null ? 'n/a' : (o.mb < 1 ? o.mb.toFixed(2) : o.mb.toFixed(1)) + ' MB']]) { const c = el('div', 'stat'); c.append(el('b', '', String(v)), el('span', '', k)); cards.append(c); }
   const sw = []; if (o.edit) { // only the super admin gets this switch
     const st = el('p', o.ai ? 'dim' : 'bad'); st.setAttribute('role', 'status'); const tell = on => { st.className = on ? 'dim' : 'bad'; st.textContent = on ? 'On. Everyone with access gets answers.' : 'Off. Users, admins and portfolio visitors get no AI answers and use no tokens. You can still ask.'; }; tell(o.ai);
     const t = toggle('AI answers', 'Turn off to save tokens. It takes effect within a few seconds.', o.ai, true, async on => { const i = t.querySelector('input'); i.disabled = true; try { await adm({ do: 'ai', on }); tell(on); } catch (e) { i.checked = !on; st.className = 'bad'; st.textContent = e.message; } i.disabled = false; });
@@ -128,8 +128,8 @@ async function user() {
       const rr = el('div', 'group'), rs = el('span', '', 'Role'); rs.append(el('small', '', 'Admins get all tabs and can look at people')); rr.append(rs, seg); parts.push(section('Role', rr));
       const all = u.role === 'admin', ks = Object.keys(PERM), ps = ks.map(k => toggle(PERM[k][0], PERM[k][1], all || u.perms.includes(k), edit && !all, on => put({ perms: ks.filter(x => x === k ? on : u.perms.includes(x)) })));
       const sec = section('Privileges', ...ps); if (all) sec.append(el('p', 'dim', 'Admins have all of these.')); else if (edit) { const w = el('div', 'two2'); w.append(btn('Allow all', () => put({ perms: ks }, true)), btn('Remove all', () => put({ perms: [] }, true))); sec.append(w); } parts.push(sec);
-      const own = !!u.limits, lim = u.limits || data.defaults; parts.push(section('Daily limits', el('p', 'dim', `Used today: ${u.used.ai} AI, ${u.used.voice} voice.`), toggle('Use the default limits', `${data.defaults.ai} AI and ${data.defaults.voice} voice requests`, !own, edit, on => put({ limits: on ? null : { ...data.defaults } }, true)), numbers(lim, edit && own, l => put({ limits: l }))));
-    } else parts.push(section('Access', el('p', 'dim', `Everything, with no daily limit. Used today: ${u.used.ai} AI, ${u.used.voice} voice.`)));
+      const own = !!u.limits, lim = { ...data.defaults, ...u.limits }; parts.push(section('Daily limits', el('p', 'dim', `Used today: ${u.used.ai} AI, ${u.used.voice} voice, ${u.used.image} pictures.`), toggle('Use the default limits', `${data.defaults.ai} AI and ${data.defaults.voice} voice requests, ${data.defaults.image} pictures`, !own, edit, on => put({ limits: on ? null : { ...data.defaults } }, true)), numbers(lim, edit && own, l => put({ limits: l }))));
+    } else parts.push(section('Access', el('p', 'dim', `Everything, with no daily limit. Used today: ${u.used.ai} AI, ${u.used.voice} voice, ${u.used.image} pictures.`)));
     if (data.edit) { const w = el('div', 'two2'); w.append(btn('See activity', () => { page = 'logs'; filter = { uid: u.id, name: u.name, kind: '' }; people(); render(); })); if (edit) w.append(btn('Sign out everywhere', async b => { try { await adm({ do: 'signout', id: u.id }); b.textContent = 'Signed out'; } catch (e) { msg.className = 'bad note'; msg.textContent = e.message; } }), u.blocked ? btn('Unblock', () => put({ blocked: false }, true)) : sure('Block', 'Tap again to block', () => put({ blocked: true }, true)), sure('Delete account', 'Tap again to delete', async () => { try { await adm({ do: 'remove', id: u.id }); page = 'overview'; await load(); show('list'); } catch (e) { msg.className = 'bad note'; msg.textContent = e.message; } })); parts.push(section('Actions', w)); }
     A.replaceChildren(...parts); A.scrollTop = top; thumb();
   };

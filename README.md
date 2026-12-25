@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.10.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.11.0
 
 ## What it does
 
@@ -13,6 +13,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 | **Practice** | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
 
 **Links:** paste a link in a question and JaskAi reads it first. Web pages, files, commits, pull requests and whole repositories on GitHub, GitLab and Bitbucket work when they are public. A repository is fetched into memory, kept for 10 minutes and never saved. For long content it reads the parts closest to the question.
+
+**Pictures and maps:** ask for a picture, such as "Draw a peacock at sunrise", and it is made by AI. Each person gets 3 a day unless the super admin changes it; a failed one does not count. Maps are real ones from Wikimedia Commons, not AI drawings, and do not count. The description goes to the picture service (Cloudflare or Pollinations.ai); the picture is kept only in your browser. Pictures of real people, sexual or violent content and fake documents are refused.
 
 **Weather and trains:** weather questions use live data. Questions about an Indian train's position or delay use live status when `RAILRADAR_API_KEY` is set. This is not an official Indian Railways service.
 
@@ -55,7 +57,7 @@ People sign in with email and password, or with Google. A new account can use no
 
 **AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
 
-Privileges: Ask, Recordings, Meeting, Practice, Links, Weather and trains, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
+Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Weather and trains, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
 
 **Safety:** passwords are hashed with scrypt, only the hash of a session cookie is stored, sign-in tries are limited, and the owner's email needs the setup code (`APP_PASSCODE`) or Google to register. Changes to access apply within about 20 seconds.
 
@@ -91,6 +93,7 @@ lib/core.mjs  AI, speech and the portfolio assistant
 lib/auth.mjs  accounts, roles, limits, admin
 lib/db.mjs    MongoDB
 lib/links.mjs reads pasted links
+lib/pictures.mjs  pictures and maps
 lib/live.mjs  weather and train status
 public/       the page, styles and voice code
 public/vad/   voice detector and its runtime
@@ -112,6 +115,7 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
 | `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | No | Better pictures from Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is used |
 | `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |
 | `PROFILE_ORIGINS`, `PROFILE_URL` | No | Which sites may use the portfolio assistant, and where its facts are |
 | `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
@@ -149,6 +153,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.11.0 | Pictures on request (3 a day by default) and real maps |
 | 2.10.0 | Flying symbols, corner scenes and a short tune for every festival |
 | 2.9.0 | Opens at once from the device, server moved to Mumbai next to the database, Ramzan look |
 | 2.8.0 | Festival looks that change by themselves, smoother answers and scrolling |

@@ -3,7 +3,7 @@ export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
-const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?', 'Explain https://github.com/Iam-Javed/Self-Healing-Infra'];
+const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?', 'Draw a peacock at sunrise', 'Explain https://github.com/Iam-Javed/Self-Healing-Infra'];
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
 const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, fest: true, song: true };
 
@@ -67,19 +67,19 @@ export async function connect() {
 }
 
 /* ---------- asking ---------- */
-async function answer(it, onText, signal) {
+async function answer(it, onText, signal, onImage) {
   const at = items.indexOf(it), past = (at < 0 ? items : items.slice(0, at)).filter(x => x.st === 'ok').slice(-3).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
   const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }] }, signal);
-  let text = '', sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
+  let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Error('The connection dropped before the answer finished.');
-  return { text, sources, cut };
+  return { text, image, sources, cut };
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
@@ -90,7 +90,7 @@ function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -101,14 +101,27 @@ async function pump() {
       if (lessMotion.matches || document.hidden) { it.a = t; paint(it); } else if (!queued) { queued = true; requestAnimationFrame(flow); }
     };
     if (early) { early.show = onText; if (early.text) onText(early.text); }
-    const r = await (early ? early.done : answer(it, onText, ac.signal));
+    const r = await (early ? early.done : answer(it, onText, ac.signal, i => showPic(it, i)));
     for (let i = 0; i < 40 && queued && !document.hidden && !ac.signal.aborted; i++) await frame(); // let the last words flow in
+    if (r.image && !pics.has(it.id)) showPic(it, r.image);
     if (r.text.trim() === 'NO_QUESTION') { it.st = 'none'; it.a = ''; }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
     else Object.assign(it, { a: r.text.trim(), links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), cut: r.cut, st: 'ok' });
   } catch (e) { it.st = 'err'; it.err = ac.signal.aborted ? 'Stopped.' : e.message || 'Something went wrong.'; }
   busy = false; ctl = null; draw(); if (!$('lock').open) pump();
 }
+
+/* ---------- pictures: kept in this browser only (IndexedDB), next to the question they belong to ---------- */
+const pics = new Map(), pkey = id => uid + '/' + id; // question id -> <img>, reused so it never flickers
+let dbase; const shelf = () => dbase ??= new Promise((ok, no) => { const r = indexedDB.open('jaskai-pictures', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const onShelf = async (mode, f) => { try { const s = (await shelf()).transaction('p', mode).objectStore('p'), r = f(s); return await new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); } catch { return null; } };
+function hang(it, i) { const m = el('img', 'pic'); m.alt = i.alt; m.src = i.src; m.onload = () => { if (near()) toEnd(); }; pics.set(it.id, m); return m; }
+function showPic(it, i) { it.pic = i.alt; hang(it, i); paint(it); onShelf('readwrite', s => s.put(i, pkey(it.id))); }
+const unhang = id => { pics.delete(id); onShelf('readwrite', s => s.delete(pkey(id))); };
+async function fetchPic(it) { if (pics.has(it.id)) return; pics.set(it.id, null); const i = await onShelf('readonly', s => s.get(pkey(it.id))); if (i) hang(it, i); else it.pic = ''; paint(it); }
+// Pictures whose question is gone (only the last 60 are kept) are removed too.
+onShelf('readonly', s => s.getAllKeys()).then(ks => { const have = new Set(items.map(x => pkey(x.id))); for (const k of ks || []) if (k.startsWith(uid + '/') && !have.has(k)) onShelf('readwrite', s => s.delete(k)); });
+function download(it) { const src = pics.get(it.id)?.src; if (!src) return; const a = el('a'); a.href = src; a.download = (it.pic || 'picture').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50) + '.' + (src.match(/^data:image\/(\w+)/)?.[1] || 'png').replace('jpeg', 'jpg'); a.click(); }
 
 /* ---------- drawing (keyed, so only new items animate) ---------- */
 export function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
@@ -133,7 +146,7 @@ function toEnd(jump) {
 for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) out.addEventListener(e, () => { cancelAnimationFrame(gliding); gliding = 0; }, { passive: true });
 const LABEL = { wait: 'waiting', run: 'answering', ok: 'answered', err: 'failed', none: 'no question heard' }, FROM = { mic: ' · mic', file: ' · recording', typed: '' };
 function fill(it) {
-  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); md(b, it.a);
+  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } md(b, it.a);
   if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', 'cur')); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
@@ -142,13 +155,14 @@ function fill(it) {
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
-  if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = ''; it.links = []; draw(); pump(); });
+  if (it.st === 'ok' && pics.get(it.id)) bt('Save picture', () => download(it));
+  if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = it.pic = ''; pics.delete(it.id); it.links = []; draw(); pump(); });
 }
 function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }
 let first = true;
 function draw(newest) {
   const s = newest || near(), ids = new Set(items.map(x => x.id));
-  for (const [map] of [[rows], [arts]]) for (const [id, n] of map) if (!ids.has(id)) { n.remove(); map.delete(id); }
+  for (const [map] of [[rows], [arts]]) for (const [id, n] of map) if (!ids.has(id)) { n.remove(); map.delete(id); if (map === arts) unhang(id); }
   for (const it of items) {
     let li = rows.get(it.id);
     if (!li) {
