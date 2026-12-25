@@ -13,7 +13,8 @@ export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt
 
 export let cfg = null; let busy = false, ctl = null, sel = 0, live = false;
 export const pill = () => { const s = live || hooks.status ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; };
-export const say = (t, bad) => { $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
+let down = ''; // why the server cannot answer, if it cannot
+export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
 
 /* ---------- server ---------- */
 export async function api(path, init = {}) {
@@ -29,12 +30,16 @@ $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
 async function connect() {
   try {
-    cfg = await (await api('config')).json(); save();
+    cfg = await (await api('config')).json(); down = ''; save();
     if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe;
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add ANTHROPIC_API_KEY or OPENAI_API_KEY in Vercel, then redeploy.', 1); pump();
-  } catch (e) { if (!$('lock').open) say(e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message, 1); }
+  } catch (e) {
+    if ($('lock').open) return; // questions wait until the passcode is entered
+    down = e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message; say('');
+    for (const it of items) if (it.st === 'wait') { it.st = 'err'; it.err = down; } draw();
+  }
 }
 
 /* ---------- asking ---------- */
@@ -54,7 +59,7 @@ async function answer(it, onText, signal) {
 }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
-  if (busy || !cfg) return; const it = items.find(x => x.st === 'wait'); if (!it) return;
+  if (busy) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
   busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const ac = ctl = new AbortController(); draw();
   let queued = false;
   try {
