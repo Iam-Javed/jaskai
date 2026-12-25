@@ -34,7 +34,7 @@ async function connect() {
     if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe;
-    segs(); say(cfg.providers.length ? '' : 'Setup needed: add ANTHROPIC_API_KEY or OPENAI_API_KEY in Vercel, then redeploy.', 1); pump();
+    segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1); pump();
   } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
     down = e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message; say('');
@@ -195,7 +195,7 @@ $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 $('comp').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; grow(); add(t, 'typed'); };
 $('clear').onclick = () => { ctl?.abort(); items = []; say(''); draw(); };
 $('chips').append(...EXAMPLES.map(q => { const b = el('button', 'chip', q); b.onclick = () => add(q, 'typed'); return b; }));
-function segs() { for (const id of ['prov', 'len']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
+function segs() { $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
 for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };
 for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }

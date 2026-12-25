@@ -32,7 +32,7 @@ function stopCapture(msg) {
   if (!cap) return; const c = cap; cap = null; c.cut(); c.stream.getTracks().forEach(t => t.stop()); c.ac.close(); capUI(); say(msg || '');
 }
 async function start(src) {
-  if (!cfg?.transcribe) return say('Captions need OPENAI_API_KEY in Vercel.', 1);
+  if (!cfg?.transcribe) return say('Captions need GROQ_API_KEY or OPENAI_API_KEY in Vercel.', 1);
   let stream;
   try {
     stream = src === 'tab'
@@ -59,7 +59,7 @@ function segmenter() {
     floor = Math.min(.02, rms < floor ? rms : floor * 1.01 + 1e-6);
     const loud = rms > Math.max(.006, floor * 2.5); buf.push(b);
     if (loud) { voiced++; quiet = 0; } else quiet++;
-    if (!voiced) { if (buf.length > 3) buf.shift(); } else if (quiet >= 7 || buf.length >= 120) cut();
+    if (!voiced) { if (buf.length > 3) buf.shift(); } else if (cfg.slow ? (quiet >= 7 && buf.length >= 80) || quiet >= 20 || buf.length >= 200 : quiet >= 7 || buf.length >= 120) cut(); // free plans allow few requests
   } };
 }
 async function caption(pcm) {
@@ -76,7 +76,7 @@ async function caption(pcm) {
 
 /* ---------- meeting: meaning ---------- */
 let explaining = false, timer = 0;
-const plan = () => { clearTimeout(timer); timer = setTimeout(explain, 1200); };
+const plan = () => { clearTimeout(timer); timer = setTimeout(explain, cfg.slow ? 4000 : 1200); };
 async function explain() {
   if (explaining) return;
   const wait = lines.findIndex(x => !x.done), ready = wait < 0 ? lines : lines.slice(0, wait), fresh = ready.filter(x => !x.sent); if (!fresh.length) return;
@@ -95,7 +95,7 @@ async function explain() {
   explaining = false; if (lines.some(x => x.done && !x.sent)) plan();
 }
 let want = 'tab';
-const begin = src => { want = src; if (agreed) start(src); else $('ok').showModal(); };
+const begin = src => { want = src; if (agreed) start(src); else { $('sttName').textContent = cfg?.stt || 'the speech-to-text service'; $('ok').showModal(); } };
 $('okGo').onclick = () => { agreed = true; $('ok').close(); start(want); }; $('okNo').onclick = () => $('ok').close();
 $('tab').onclick = () => cap ? stopCapture() : begin('tab'); $('room').onclick = () => begin('mic');
 $('capCopy').onclick = e => copy(() => lines.map(x => x.text).join('\n'))(e.target);

@@ -69,11 +69,11 @@
   <label class="group col"><span>Your name<small>To spot questions meant for you</small></span><input id="name" autocomplete="given-name" maxlength="60"></label>
   <label class="group col"><span>Scrum notes<small>Yesterday, today, blockers. Replies use only these. Leave out passwords and client secrets.</small></span><textarea id="notes" rows="5" maxlength="6000" placeholder="Yesterday: fixed the staging pipeline&#10;Today: testing the prod release&#10;Blocker: waiting for DNS access"></textarea></label>
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
-  <label class="group"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
+  <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
 </dialog>
 
 <dialog id="ok" aria-label="Before you start">
-  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to OpenAI to become text, and the text goes to your chosen AI. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
+  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to <span id="sttName">OpenAI</span> to become text, and the text goes to your chosen AI. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">

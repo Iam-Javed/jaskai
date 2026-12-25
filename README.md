@@ -16,7 +16,7 @@ Ask by voice, recording or text and get a direct answer. Questions on the left 3
 | Meeting | Live captions of a call, the meaning in simple English, and replies drafted only from your own scrum notes |
 | Practice | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
 
-Meeting mode needs `OPENAI_API_KEY`. Use Chrome or Edge on Windows or Linux, with the meeting open in a browser tab. The app is a normal visible window. Tell people on the call that you use captions, and check your company's rules. Captions are never saved: they are gone when you close or reload the page.
+Meeting mode needs `GROQ_API_KEY` or `OPENAI_API_KEY`. Use Chrome or Edge on Windows or Linux, with the meeting open in a browser tab. The app is a normal visible window. Tell people on the call that you use captions, and check your company's rules. Captions are never saved: they are gone when you close or reload the page.
 
 Install it as an app: open the site in Chrome or Edge and press the install icon in the address bar.
 
@@ -29,9 +29,10 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy.
 | Name | Needed | What it does |
 |---|---|---|
 | `APP_PASSCODE` | Yes | Locks the app. Use a long one: whoever has it spends your API credit |
-| `ANTHROPIC_API_KEY` | One of the two | Answers from Claude |
-| `OPENAI_API_KEY` | One of the two | Answers from ChatGPT, and recording uploads |
-| `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
+| `GROQ_API_KEY` | One of the three | Free plan: answers, recordings and captions, with daily limits and no web search |
+| `ANTHROPIC_API_KEY` | One of the three | Answers from Claude |
+| `OPENAI_API_KEY` | One of the three | Answers from ChatGPT, and recording uploads |
+| `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
 
 ## Run locally
 
