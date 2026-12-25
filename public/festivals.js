@@ -54,3 +54,8 @@ export function festivalOn(now) {
   }
   const f = best[Math.floor((+(now ?? Date.now()) + 19_800_000) / 10_800_000) % best.length]; return f ? { id: f.id, hi: f.hi } : null;
 }
+// Names of the festivals whose main day is today in India, without the days around them.
+export function festivalsToday(now) {
+  const today = indiaDay(now), y = String(new Date(today).getUTCFullYear() % 100).padStart(2, '0');
+  return Object.entries(FESTIVALS).filter(([id, f]) => (f.on ? [y + f.on] : MOVING[id].split(' ')).some(d => utc(d) === today)).map(([, f]) => f.hi.replace(/^(Happy|Merry) | Mubarak$/g, ''));
+}

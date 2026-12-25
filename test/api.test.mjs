@@ -40,4 +40,26 @@ test('a weather question gets live data, even after an earlier "I cannot check"'
     const last = sent.at(-1), all = JSON.stringify(last.messages); assert.match(all, /LIVE WEATHER for Chennai/); assert.doesNotMatch(all, /You have no internet access|I cannot check live/); assert.match(l.find(x => x.sources).sources[0].title, /Open-Meteo/); assert.equal(l.map(x => x.text || '').join(''), 'It is 29°C.');
   } finally { globalThis.fetch = real; }
 });
+test('questions about today never end in "I cannot check"', async () => {
+  const real = globalThis.fetch; let sent = [], seen = [], first = '', down = false;
+  globalThis.fetch = async (u, o) => { u = String(u); const j = x => new Response(JSON.stringify(x));
+    if (u.includes('tavily')) { seen.push(JSON.parse(o.body).query); return down ? new Response('{}', { status: 429 }) : j({ results: [{ title: 'Result', url: 'https://news.example/a', content: 'Fresh fact 12345.' }, { title: 'x', url: 'javascript:alert(1)', content: 'bad' }] }); }
+    if (u.includes('onthisday')) return j({ holidays: [{ text: 'Christmas Day' }, { text: 'Christian feast day:\nStephen' }] });
+    if (u.includes('wikipedia')) return down === 'all' ? new Response('{}', { status: 500 }) : j({ query: { pages: { 1: { index: 1, title: 'Page', extract: 'Wiki fact.', fullurl: 'https://en.wikipedia.org/wiki/Page' } } } });
+    if (u.includes('er-api')) return j({ rates: { INR: 92.9547 }, time_last_update_utc: 'Fri' });
+    if (u.includes('groq')) { const b = JSON.parse(o.body), s = b.messages[0].content; sent.push(s); const c = s.startsWith('Decide') ? (/dollar/.test(b.messages[1].content) ? '{"weather":null,"train":null,"rate":{"from":"USD","to":"INR"},"day":false,"search":null}' : '{"weather":null,"train":null,"rate":null,"day":false,"search":"planned query"}') : /WEB SEARCH|ABOUT TODAY|EXCHANGE RATE/.test(s) ? 'The live answer.' : first; return new Response([...c.match(/[\s\S]{1,7}/g)].map(x => `data: ${JSON.stringify({ choices: [{ delta: { content: x } }] })}\n\n`).join('') + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n'); }
+    return real(u, o); };
+  const go = async (text, past = []) => { sent = []; seen = []; const l = (await (await core.ask(req({ provider: 'groq', messages: [...past, { role: 'user', content: text }] }))).text()).trim().split('\n').map(JSON.parse); assert.equal(l.at(-1).done, true); return { text: l.map(x => x.text || '').join(''), src: l.find(x => x.sources).sources }; };
+  try {
+    let r = await go("What's today's special?"); assert.equal(r.text, 'The live answer.'); assert.equal(sent.length, 1, 'no planning needed'); assert.match(sent[0], /ABOUT TODAY[\s\S]*Christmas Day/); assert.doesNotMatch(sent[0], /Stephen/); assert.ok(r.src.length >= 2);
+    r = await go('Gold price today'); assert.match(seen[0], /Gold price today India \d+ \w+ 20\d\d/); assert.match(sent[0], /12345/); assert.deepEqual(r.src.map(x => x.url), ['https://news.example/a']);
+    r = await go('How many rupees is one dollar now?'); assert.match(sent.at(-1), /1 USD = 92\.9547 INR/);
+    first = 'LOOKUP: population of Chennai 2026'; r = await go('How big is the population of Chennai?'); assert.equal(r.text, 'The live answer.'); assert.equal(seen[0], 'population of Chennai 2026');
+    first = '**I can’t check that here.** I don’t have live data access.'; r = await go('Is the Vizag beach road open?'); assert.equal(r.text, 'The live answer.');
+    first = '**You cannot access a private field.** Use a method.'; r = await go('Explain private fields in Java'); assert.equal(r.text, first); assert.equal(seen.length, 0, 'normal answers stay as they are');
+    first = 'DNS turns names into addresses. '.repeat(12).trim(); r = await go('How does DNS work?'); assert.equal(r.text, first); assert.equal(sent.length, 1);
+    first = 'I cannot see your account.'; r = await go('What is my bank balance?'); assert.equal(seen.length, 0, 'private questions are not searched');
+    down = true; r = await go('Latest news about ISRO'); assert.match(sent.at(-1), /Wiki fact/); down = 'all'; r = await go('Latest news about cyclones'); assert.match(sent.at(-1), /did not answer/); assert.match(sent.at(-1), /Never guess/);
+  } finally { globalThis.fetch = real; }
+});
 test('refuses to run open on Vercel without a passcode', async () => { delete process.env.APP_PASSCODE; process.env.VERCEL = '1'; assert.equal((await core.ask(req(q))).status, 503); });
