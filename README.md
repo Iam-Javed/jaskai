@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.3
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.4
 
 ## What it does
 
@@ -162,6 +162,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.15.4 | Hears better: whole sentences instead of pieces, no push towards technical words in Ask, a second try when unclear or in another language, and unclear words are shown for checking before they are sent |
 | 2.15.3 | Sources are up to three small links under the answer |
 | 2.15.2 | Says truthfully that its answers come from other companies' AI models |
 | 2.15.1 | A slow Gemini no longer holds up an answer: about 5 seconds for a short one, 14 for a detailed one, then Groq answers |

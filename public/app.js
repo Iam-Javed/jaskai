@@ -190,10 +190,10 @@ function draw(newest) {
 }
 
 /* ---------- live voice ---------- */
-let heard = '', timer = 0, stopFn = null;
+let heard = '', unsure = false, timer = 0, stopFn = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function micUI(on) { live = on; $('mic').classList.toggle('live', on); pill(); }
-function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto && !hooks.hold) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); if (live) stopFn?.(); }
+function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; const check = unsure; unsure = false; if (!t) return; if (opt.auto && !hooks.hold && !check) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(check ? 'I am not sure I heard that right. Check the words, then send.' : ''); if (live) stopFn?.(); }
 const settle = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
 const SILENT = 'I did not hear anything. Tap to try again.';
 function speech() {
@@ -217,7 +217,9 @@ export const listenTo = async (pcm, use = '') => (await api('transcribe', { meth
 async function smart() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
   const gap = hooks.hold ? 3000 : 2000; // practice replies have longer pauses
-  let on = true, talking = false, open = 0, last = 0, idle = 0, end = 0, chain = Promise.resolve(), close; heard = ''; clearTimeout(timer);
+  let on = true, talking = false, open = 0, last = 0, idle = 0, end = 0, chain = Promise.resolve(), close; heard = ''; unsure = false;
+  // Every pause sends everything said so far, not only the last few words: whole sentences are heard much better than pieces.
+  let bits = [], size = 0; const texts = [], sure = []; clearTimeout(timer);
   const settled = () => {
     if (on) return; writing = open > 0; pill(); if (writing) return;
     if (!heard) { drop(); return say(SILENT); }
@@ -232,12 +234,14 @@ async function smart() {
       if (t) { clearTimeout(end); clearTimeout(idle); drop(); say((heard + ' …').trim()); } else end = setTimeout(stop, Math.max(0, last + gap - now));
     },
     onClip: pcm => {
-      open++; say((heard + ' writing…').trim()); const job = listenTo(pcm, hooks.hold ? 'practice' : 'ask'); job.catch(() => {});
+      if (size > RATE * 90) { bits = []; size = 0; texts.push(''); } if (!texts.length) texts.push(''); const g = texts.length - 1; bits.push(pcm); size += pcm.length;
+      const all = new Float32Array(size); let at = 0; for (const b of bits) { all.set(b, at); at += b.length; }
+      open++; say((heard + ' writing…').trim()); const job = listenTo(all, hooks.hold ? 'practice' : 'ask'); job.catch(() => {});
       chain = chain.then(async () => {
         try {
-          const r = await job; open--; if (r.text) { heard = (heard + ' ' + r.text).trim(); } say(heard);
+          const r = await job; open--; if (r.text) { texts[g] = r.text; sure[g] = r.sure !== false; heard = texts.join(' ').trim(); unsure = sure.includes(false); } say(heard);
           if (on && !heard && !talking) { clearTimeout(end); waitQuiet(); }
-          if (on && heard && !talking && !open && opt.auto && !hooks.hold) prepare(heard);
+          if (on && heard && !unsure && !talking && !open && opt.auto && !hooks.hold) prepare(heard);
           settled();
         } catch (e) { open--; const was = on; stop(true); writing = false; pill(); drop(); if (was && SR) { say('Accurate hearing is not available now, so I switched to browser hearing. ' + e.message, 1); setTimeout(speech, 1500); } else say(e.message, 1); }
       });
