@@ -72,10 +72,11 @@ test('accounts', { skip }, async t => {
     assert.equal((await call(C.transcribe, 0, { cookie: S.asha, raw: 'x', headers: { 'x-use': 'ask' } })).status, 429);
     for (let i = 0; i < 5; i++) assert.equal((await ask(S.boss)).status, 200); assert.equal((await me(S.boss)).user.limits, null);
   });
-  await t.test('admins can look at users but not change anything or read logs', async () => {
+  await t.test('admins cannot see or change other people, or read logs', async () => {
     const r = await signup('admin@example.com'); S.adm = r.cookie; S.admId = r.j.user.id; await adm({ do: 'save', id: S.admId, role: 'admin' }, S.boss);
-    const l = await adm({ do: 'users' }, S.adm); assert.equal(l.status, 200); assert.equal(l.j.edit, false); assert.equal(l.j.users.length, 3); assert.doesNotMatch(l.t, /"pass"|prefs/);
-    for (const b of [{ do: 'save', id: S.admId, role: 'admin' }, { do: 'save', id: S.id, perms: ['ask', 'web'] }, { do: 'remove', id: S.id }, { do: 'signout', id: S.id }, { do: 'defaults', limits: { ai: 9, voice: 9 } }, { do: 'logs' }]) assert.equal((await adm(b, S.adm)).status, 403, b.do);
+    for (const k of ['users', 'overview']) { const no = await adm({ do: k }, S.adm); assert.equal(no.status, 404, k); assert.doesNotMatch(no.t, /@example/); }
+    const l = await adm({ do: 'users' }, S.boss); assert.equal(l.status, 200); assert.equal(l.j.users.length, 3); assert.doesNotMatch(l.t, /"pass"|prefs/); assert.doesNotMatch(JSON.stringify(await me(S.adm)), /asha|owner/, 'config holds only your own account');
+    for (const b of [{ do: 'save', id: S.admId, role: 'admin' }, { do: 'save', id: S.id, perms: ['ask', 'web'] }, { do: 'remove', id: S.id }, { do: 'signout', id: S.id }, { do: 'defaults', limits: { ai: 9, voice: 9 } }, { do: 'logs' }]) assert.equal((await adm(b, S.adm)).status, 404, b.do);
     assert.equal((await ask(S.adm)).status, 200); await adm({ do: 'save', id: S.admId, limits: { ai: 1, voice: 0 } }, S.boss); assert.equal((await ask(S.adm)).status, 429);
   });
   await t.test('bad admin input is refused and the owner is protected', async () => {
@@ -88,7 +89,7 @@ test('accounts', { skip }, async t => {
   });
   await t.test('the AI switch stops everyone except the super admin, and turns back on', async () => {
     await adm({ do: 'save', id: S.id, perms: A.PERMS, limits: { ai: 50, voice: 50 } }, S.boss); await adm({ do: 'save', id: S.admId, limits: { ai: 50, voice: 50 } }, S.boss);
-    for (const c of [S.asha, S.adm]) assert.notEqual((await adm({ do: 'ai', on: false }, c)).status, 200); assert.equal((await adm({ do: 'overview' }, S.adm)).j.ai, undefined); assert.equal((await adm({ do: 'ai', on: 'no' }, S.boss)).status, 400);
+    for (const c of [S.asha, S.adm]) assert.notEqual((await adm({ do: 'ai', on: false }, c)).status, 200); assert.equal((await adm({ do: 'overview' }, S.adm)).status, 404); assert.equal((await adm({ do: 'ai', on: 'no' }, S.boss)).status, 400);
     const all = cookie => Promise.all([ask(cookie), call(C.coach, { kind: 'line', data: {} }, { cookie }), call(C.extract, { text: 'x' }, { cookie }), call(C.transcribe, 0, { cookie, raw: 'x', headers: { 'x-use': 'ask' } })]);
     const visit = fn => call(fn, { messages: [{ role: 'user', content: 'Who is he?' }] }, { headers: { origin: 'https://javed-devops.vercel.app' } });
     const before = (await me(S.asha)).user.usage; hits = 0; assert.equal((await adm({ do: 'ai', on: false }, S.boss)).j.ai, false);

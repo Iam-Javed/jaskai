@@ -11,9 +11,9 @@ const idioms = (a, list) => { for (const i of Array.isArray(list) ? list : []) i
 const coach = async (kind, data) => (await post('coach', { kind, provider: opt.prov, data })).json();
 
 /* ---------- mode switch ---------- */
-export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () => allowed('meeting'), prac: () => allowed('practice'), admin: () => !!cfg?.user && cfg.user.role !== 'user' };
+export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () => allowed('meeting'), prac: () => allowed('practice'), admin: () => !!cfg?.user && cfg.user.role === 'super' };
 export function mode(m) {
-  opt.mode = TABS[m] && (m === 'admin' || !cfg || TABS[m]()) ? m : Object.keys(TABS).find(k => TABS[k]()) || 'ask'; stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
+  opt.mode = TABS[m] && (!cfg || TABS[m]()) ? m : Object.keys(TABS).find(k => TABS[k]()) || 'ask'; stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
   document.body.dataset.mode = opt.mode; $('barTitle').textContent = opt.mode === 'admin' ? 'Admin' : 'Answers'; hooks.onMode?.(opt.mode); say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
   $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Type a question';

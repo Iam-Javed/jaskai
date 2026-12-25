@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.11.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.11.1
 
 ## What it does
 
@@ -52,7 +52,7 @@ People sign in with email and password, or with Google. A new account can use no
 | Role | Priority | Can use | Daily limit | People and privileges |
 |---|---|---|---|---|
 | Super admin | P1 | Everything | None | Sees and changes everything, reads the activity log |
-| Admin | P2 | All tabs | Set by the super admin | Can look, cannot change |
+| Admin | P2 | All tabs | Set by the super admin | Hidden |
 | User | P3 | Only what is switched on | Set by the super admin | Hidden |
 
 **AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
@@ -153,6 +153,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.11.1 | Only the super admin can see people. The Admin role no longer has a view of them |
 | 2.11.0 | Pictures on request (3 a day by default) and real maps |
 | 2.10.0 | Flying symbols, corner scenes and a short tune for every festival |
 | 2.9.0 | Opens at once from the device, server moved to Mumbai next to the database, Ramzan look |

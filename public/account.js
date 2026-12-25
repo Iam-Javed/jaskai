@@ -79,7 +79,7 @@ $('openSet').addEventListener('click', async () => { if (!cfg?.user) return; try
 /* ---------- admin panel ---------- */
 let data = null, page = 'overview', chosen = '';
 const A = $('aout'), phone = () => innerWidth <= 700, show = v => { document.body.dataset.adm = v; };
-hooks.onMode = m => { if (m === 'admin') { show('list'); load(); } };
+hooks.onMode = m => { if (m === 'admin' && cfg?.user?.role === 'super') { show('list'); load(); } };
 const head = (t, sub) => { const h = el('div', 'ah'), b = btn('‹ Back', () => show('list'), 'link back'), d = el('div'); d.append(el('h2', '', t)); if (sub) d.append(el('p', 'dim', sub)); h.append(b, d); return h; };
 const fail = e => { A.replaceChildren(head('Something went wrong'), el('p', 'bad', e.message), btn('Try again', load)); };
 async function load() { try { data = await adm({ do: 'users' }); people(); await render(); } catch (e) { fail(e); } }
@@ -109,9 +109,9 @@ async function overview() {
     const t = toggle('AI answers', 'Turn off to save tokens. It takes effect within a few seconds.', o.ai, true, async on => { const i = t.querySelector('input'); i.disabled = true; try { await adm({ do: 'ai', on }); tell(on); } catch (e) { i.checked = !on; st.className = 'bad'; st.textContent = e.message; } i.disabled = false; });
     const s = section('AI', t, st); s.style.marginBottom = '20px'; sw.push(s);
   }
-  A.replaceChildren(head('Overview', o.edit ? 'You are the super admin' : 'You can look, but only the super admin can change things'), ...sw, cards,
+  A.replaceChildren(head('Overview', 'Only you, the super admin, can see this page'), ...sw, cards,
     section('Default daily limits', el('p', 'dim', 'For admins and users without their own limit. The super admin has none.'), numbers(o.defaults, o.edit, async l => { try { await adm({ do: 'defaults', limits: l }); note.className = 'dim'; note.textContent = 'Saved.'; data.defaults = l; } catch (e) { note.className = 'bad'; note.textContent = e.message; } }), note),
-    section('Priorities', ...Object.entries({ super: 'Everything, no daily limit, the only one who can change people.', admin: 'All tabs with a daily limit. Can look at people, not change them.', user: 'Only the privileges you switch on. New accounts start with none.' }).map(([r, t]) => { const g = el('div', 'group'), s = el('span', '', t); g.append(s, el('span', 'badge ' + r, ROLE[r])); return g; })),
+    section('Priorities', ...Object.entries({ super: 'Everything, no daily limit, the only one who can see or change people.', admin: 'All tabs with a daily limit. Cannot see other people.', user: 'Only the privileges you switch on. New accounts start with none.' }).map(([r, t]) => { const g = el('div', 'group'), s = el('span', '', t); g.append(s, el('span', 'badge ' + r, ROLE[r])); return g; })),
     el('p', 'dim', `Database reply time: ${o.ms} ms. Activity is deleted after 90 days.`));
   A.scrollTop = 0;
 }
@@ -125,7 +125,7 @@ async function user() {
     if (!data.edit) parts.push(el('p', 'dim', 'View only.'));
     if (u.role !== 'super') {
       const seg = el('div', 'seg'); for (const r of ['user', 'admin']) { const b = btn(r === 'user' ? 'User' : 'Admin', () => { if (u.role !== r) put({ role: r }, true); }, ''); b.disabled = !edit; b.setAttribute('aria-pressed', u.role === r); seg.append(b); }
-      const rr = el('div', 'group'), rs = el('span', '', 'Role'); rs.append(el('small', '', 'Admins get all tabs and can look at people')); rr.append(rs, seg); parts.push(section('Role', rr));
+      const rr = el('div', 'group'), rs = el('span', '', 'Role'); rs.append(el('small', '', 'Admins get all tabs. They cannot see other people')); rr.append(rs, seg); parts.push(section('Role', rr));
       const all = u.role === 'admin', ks = Object.keys(PERM), ps = ks.map(k => toggle(PERM[k][0], PERM[k][1], all || u.perms.includes(k), edit && !all, on => put({ perms: ks.filter(x => x === k ? on : u.perms.includes(x)) })));
       const sec = section('Privileges', ...ps); if (all) sec.append(el('p', 'dim', 'Admins have all of these.')); else if (edit) { const w = el('div', 'two2'); w.append(btn('Allow all', () => put({ perms: ks }, true)), btn('Remove all', () => put({ perms: [] }, true))); sec.append(w); } parts.push(sec);
       const own = !!u.limits, lim = { ...data.defaults, ...u.limits }; parts.push(section('Daily limits', el('p', 'dim', `Used today: ${u.used.ai} AI, ${u.used.voice} voice, ${u.used.image} pictures.`), toggle('Use the default limits', `${data.defaults.ai} AI and ${data.defaults.voice} voice requests, ${data.defaults.image} pictures`, !own, edit, on => put({ limits: on ? null : { ...data.defaults } }, true)), numbers(lim, edit && own, l => put({ limits: l }))));
