@@ -17,25 +17,43 @@
 <header class="top">
   <h1><span class="green">ask@prod</span><span class="dim">:~$</span></h1>
   <span class="pill" id="pill" role="status">ready</span>
+  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask">Ask</button><button data-v="meet">Meeting</button><button data-v="prac">Practice</button></nav>
   <button class="btn" id="openSet">Settings</button>
 </header>
 
-<section class="qs" aria-label="Questions">
+<section class="qs m-ask" aria-label="Questions">
   <div class="head"><h2>Questions</h2><button class="link" id="clear">Clear all</button></div>
   <ol id="list"></ol>
   <div id="none"><p>Press Listen and speak, or try one:</p><div class="chips" id="chips"></div></div>
 </section>
 
+<section class="qs m-meet" aria-label="Captions">
+  <div class="head"><h2>Captions</h2><span><button class="link" id="capCopy" hidden>Copy</button><button class="link" id="capClear" hidden>Clear</button></span></div>
+  <ol id="caps"></ol>
+  <div class="tips" id="capTips"><p>Turns the call into text and explains it in simple English.</p><ol><li>Open the meeting in a browser tab.</li><li>Press <b>Caption a meeting tab</b>, pick that tab and turn on its audio.</li><li>Add your name and scrum notes in Settings, so replies come from your real work.</li></ol></div>
+</section>
+<section class="qs m-prac" aria-label="Practice">
+  <div class="head"><h2>Practice</h2></div>
+  <label class="group"><span>Type</span><select id="pType"><option value="scrum">Scrum call</option><option value="interview">DevOps interview</option></select></label>
+  <label class="group"><span>Accent</span><select id="pAcc"><option value="en-US">US</option><option value="en-GB">UK</option></select></label>
+  <label class="group"><span>Speed</span><select id="pRate"><option value="0.75">Slow</option><option value="0.9">Easy</option><option value="1.05">Real call</option></select></label>
+  <p id="pWeak" class="weak"></p>
+</section>
+
 <main class="term" aria-label="Answers">
   <div class="bar"><b>answers</b><span id="engine"></span></div>
-  <div class="out" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
+  <div class="out m-ask" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
+  <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
+  <div class="out m-prac" id="pout" tabindex="0"><p class="hello"><span class="green">$</span> press Next line, listen, then reply <i class="cur"></i></p></div>
 </main>
 
 <form class="comp" id="comp">
   <p id="hear" role="status"></p>
-  <button type="button" class="mic" id="mic"><i></i><span>Listen</span></button>
-  <div class="field">
-    <button type="button" class="round" id="up" aria-label="Upload a recording" title="Upload a recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <div class="two m-meet" id="mctl"><button type="button" class="mic" id="tab"><i></i><span>Caption a meeting tab</span></button><button type="button" class="btn" id="room">Use microphone</button></div>
+  <button type="button" class="btn m-prac" id="next">Next line</button>
+  <button type="button" class="mic nomeet" id="mic"><i></i><span>Listen</span></button>
+  <div class="field nomeet">
+    <button type="button" class="round m-ask" id="up" aria-label="Upload a recording" title="Upload a recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="text" rows="1" aria-label="Type a question" placeholder="Type a question"></textarea>
     <button class="round go" id="send" aria-label="Ask" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
@@ -48,8 +66,14 @@
   <div class="group" id="provBox" hidden><span>Answers from</span><div class="seg" id="prov" role="group"></div></div>
   <div class="group"><span>Answer length</span><div class="seg" id="len" role="group"><button data-v="short">Short</button><button data-v="full">Detailed</button></div></div>
   <label class="group"><span>Spoken language</span><select id="lang"><option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="hi-IN">Hindi</option><option value="te-IN">Telugu</option><option value="ta-IN">Tamil</option></select></label>
+  <label class="group col"><span>Your name<small>To spot questions meant for you</small></span><input id="name" autocomplete="given-name" maxlength="60"></label>
+  <label class="group col"><span>Scrum notes<small>Yesterday, today, blockers. Replies use only these. Leave out passwords and client secrets.</small></span><textarea id="notes" rows="5" maxlength="6000" placeholder="Yesterday: fixed the staging pipeline&#10;Today: testing the prod release&#10;Blocker: waiting for DNS access"></textarea></label>
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
+</dialog>
+
+<dialog id="ok" aria-label="Before you start">
+  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to OpenAI to become text, and the text goes to your chosen AI. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">
@@ -57,6 +81,6 @@
   <input type="password" id="code" autocomplete="current-password" aria-label="Passcode" required>
   <p class="bad" id="lockErr" role="alert"></p><button class="btn green-btn">Unlock</button></form>
 </dialog>
-<script src="/app.js" type="module"></script>
+<script src="/modes.js" type="module"></script>
 </body>
 </html>

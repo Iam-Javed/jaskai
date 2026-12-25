@@ -1,28 +1,29 @@
-const $ = i => document.getElementById(i);
-const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
+export const $ = i => document.getElementById(i);
+export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const KEY = 'voice-answers', EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
-const DEF = { prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
+export const hooks = { onText: null, hold: false, status: '' }; // set by modes.js
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
-const opt = { ...DEF, ...saved.opt };
+export const opt = { ...DEF, ...saved.opt };
 let code = saved.code || '';
 let items = (saved.items || []).map(x => ['run', 'wait'].includes(x.st) ? { ...x, st: 'err', err: 'Interrupted by a page reload.' } : x);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
 
-let cfg = null, busy = false, ctl = null, sel = 0, live = false;
-const pill = () => { const s = live ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = { live: 'listening', busy: 'answering', '': 'ready' }[s]; };
-const say = (t, bad) => { $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
+export let cfg = null; let busy = false, ctl = null, sel = 0, live = false;
+export const pill = () => { const s = live || hooks.status ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; };
+export const say = (t, bad) => { $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
 
 /* ---------- server ---------- */
-async function api(path, init = {}) {
+export async function api(path, init = {}) {
   const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
   if (r.ok) return r;
   const e = Error((await r.json().catch(() => ({}))).error || 'The server returned ' + r.status);
   if (r.status === 401) lock(code ? e.message : '');
   throw e;
 }
-const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+export const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
 function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
 $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
@@ -51,7 +52,7 @@ async function answer(it, onText, signal) {
   if (!done) throw Error('The connection dropped before the answer finished.');
   return { text, sources, cut };
 }
-function add(q, src) { q = q.trim(); if (!q) return; const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
+function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
   if (busy || !cfg) return; const it = items.find(x => x.st === 'wait'); if (!it) return;
   busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const ac = ctl = new AbortController(); draw();
@@ -69,7 +70,7 @@ async function pump() {
 }
 
 /* ---------- drawing (keyed, so only new items animate) ---------- */
-function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
+export function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
 function md(box, src) {
   let list = null, pre = null;
   for (const l of src.split('\n')) {
@@ -120,7 +121,7 @@ function draw(toEnd) {
 let heard = '', timer = 0, stopFn = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function micUI(on) { live = on; $('mic').lastElementChild.textContent = on ? 'Stop listening' : 'Listen'; $('mic').classList.toggle('live', on); pill(); }
-function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); }
+function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto && !hooks.hold) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); }
 const settle = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
 function speech() {
   let on = true, fatal = ''; const r = new SR(); r.lang = opt.lang; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
@@ -143,11 +144,12 @@ async function clip() {
   m.onstop = () => { s.getTracks().forEach(t => t.stop()); micUI(false); recording(new File(b, 'your clip', { type: m.mimeType }), 'mic'); };
   m.start(); micUI(true); say('Recording. Press Stop listening to get the answer.'); stopFn = () => m.stop();
 }
+export const stopMic = () => { if (live) stopFn?.(); };
 $('mic').onclick = () => { if (live) return stopFn?.(); if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
 
 /* ---------- recordings: converted to 16 kHz mono and sent in parts, so any length up to 2 hours fits ---------- */
-const RATE = 16000, PART = RATE * 120;
-function wav(pcm) {
+export const RATE = 16000; const PART = RATE * 120;
+export function wav(pcm) {
   const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   str(0, 'RIFF'); b.setUint32(4, 36 + pcm.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, pcm.length * 2, true);
   for (let i = 0; i < pcm.length; i++) b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);

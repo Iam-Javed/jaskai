@@ -8,7 +8,19 @@ Ask by voice, recording or text and get a direct answer. Questions on the left 3
  typing ──────────────────────────────┴──▶ /api/ask ──▶ Claude or OpenAI ┴─▶ streamed answer
 ```
 
-Static page plus four Vercel Functions. No build step and no npm dependencies.
+## Modes
+
+| Mode | What it does |
+|---|---|
+| Ask | Answers spoken, typed or recorded questions |
+| Meeting | Live captions of a call, the meaning in simple English, and replies drafted only from your own scrum notes |
+| Practice | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
+
+Meeting mode needs `OPENAI_API_KEY`. Use Chrome or Edge on Windows or Linux, with the meeting open in a browser tab. The app is a normal visible window. Tell people on the call that you use captions, and check your company's rules. Captions are never saved: they are gone when you close or reload the page.
+
+Install it as an app: open the site in Chrome or Edge and press the install icon in the address bar.
+
+Static page plus five Vercel Functions. No build step and no npm dependencies.
 
 ## Environment variables
 
@@ -33,5 +45,5 @@ npm test               # uses a mock AI, costs nothing
 
 - Live voice works in Chrome, Edge and Safari. The browser may send the audio to Google or Apple to turn it into text.
 - Recordings are converted to 16 kHz mono in the browser and sent in 2-minute parts, because Vercel accepts 4.5 MB per request.
-- Questions, answers and the passcode are saved only in your browser.
+- Questions, answers, your name, scrum notes and the passcode are saved only in your browser. Text is sent to the AI you choose when it is needed.
 - Tell people before you record them.

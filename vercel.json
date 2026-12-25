@@ -10,7 +10,7 @@
         { "key": "Strict-Transport-Security", "value": "max-age=63072000; includeSubDomains" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "no-referrer" },
-        { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=(), payment=(), usb=()" },
+        { "key": "Permissions-Policy", "value": "microphone=(self), display-capture=(self), camera=(), geolocation=(), payment=(), usb=()" },
         { "key": "X-Robots-Tag", "value": "noindex" }
       ]
     }
