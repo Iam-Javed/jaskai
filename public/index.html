@@ -12,7 +12,7 @@
 <link rel="manifest" href="/app.webmanifest">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/app.css">
-<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js">
+<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js"><link rel="modulepreload" href="/scenes.js">
 </head>
 <body>
 <header class="top">
@@ -21,8 +21,9 @@
   <button class="btn" id="openSet">Settings</button>
 </header>
 
-<div class="fest" id="fest" hidden><div class="swag" aria-hidden="true"></div><span id="greet"></span><div class="swag" aria-hidden="true"></div></div>
+<div class="fest" id="fest" hidden><div class="swag" aria-hidden="true"></div><button type="button" id="greet" title="Play the festival tune"></button><div class="swag" aria-hidden="true"></div></div>
 <div id="sky" aria-hidden="true" hidden></div>
+<div id="fly" aria-hidden="true" hidden><div><img alt=""></div></div>
 
 <section class="qs m-ask" aria-label="Questions">
   <div class="head"><h2>Questions</h2><button class="link" id="clear">Clear all</button></div>
@@ -51,6 +52,7 @@
 </section>
 
 <main class="term" aria-label="Answers">
+  <img id="scene" alt="" aria-hidden="true" hidden>
   <div class="bar"><b id="barTitle">Answers</b><span id="engine"></span></div>
   <div class="out m-ask" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
@@ -86,6 +88,7 @@
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
   <label class="group"><span>Festival look<small>Changes by itself for Indian festivals</small></span><input type="checkbox" class="sw" id="festOn" checked></label>
+  <label class="group"><span>Festival sound<small>A short tune when you sign in, and on your first visit each festival day</small></span><input type="checkbox" class="sw" id="songOn" checked></label>
   <div id="acct" hidden></div>
 </dialog>
 

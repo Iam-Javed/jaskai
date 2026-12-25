@@ -146,7 +146,7 @@ body:not([data-mode=admin]) .m-admin,body[data-mode=admin] .comp{display:none!im
 @media(max-width:700px){.line{flex-wrap:wrap;gap:2px 14px}.peek,div.row .peek{max-width:100%;width:100%;text-align:left}}
 /* festivals: a garland row under the title bar, colours and slow shapes behind the glass. festive.js sets --blue, --link, --g1, --g2 */
 .fest{grid-area:fest;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);height:46px;overflow:hidden;background:var(--bar);border-bottom:1px solid var(--line);contain:strict}
-#greet{align-self:center;padding:0 14px 2px;font-weight:650;font-size:15px;letter-spacing:-.01em;color:var(--link);white-space:nowrap}
+#greet{background:none;border:0;align-self:center;height:100%;padding:0 14px 2px;font-weight:650;font-size:15px;letter-spacing:-.01em;color:var(--link);white-space:nowrap}
 .swag{position:relative}.swag svg{position:absolute;left:0;top:0;fill:none;stroke:#ffffff59;stroke-width:1.2}
 .swag img{position:absolute;width:18px;height:25.500px;transform-origin:50% 0;animation:swing 3.4s ease-in-out infinite alternate;will-change:transform}
 @keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
@@ -160,3 +160,11 @@ body:not([data-mode=admin]) .m-admin,body[data-mode=admin] .comp{display:none!im
 #mic{isolation:isolate}
 @media(max-width:700px){.fest{height:40px}#greet{font-size:14px;padding:0 10px 2px}.swag img{width:16px;height:22.700px}[data-fest] #modes button[aria-pressed=true]{color:var(--link)}}
 @media(prefers-reduced-motion:reduce){#sky{display:none}}
+#fly{position:fixed;z-index:2;left:0;top:20%;width:clamp(170px,24vw,290px);pointer-events:none;opacity:0}#fly.low{top:auto;bottom:clamp(120px,24%,190px)}
+#fly div{transform:translate3d(-110%,0,0)}#fly img{display:block;width:100%;filter:drop-shadow(0 6px 10px #0008)}
+#fly.pass{opacity:1}#fly.pass div{animation:cross 11s linear both;will-change:transform}#fly.pass img{animation:bob 1.7s ease-in-out infinite alternate;will-change:transform}
+@keyframes cross{from{transform:translate3d(-110%,30px,0)}to{transform:translate3d(105vw,-50px,0)}}#fly.low.pass div{animation-name:along}@keyframes along{from{transform:translate3d(-110%,0,0)}to{transform:translate3d(105vw,0,0)}}
+@keyframes bob{from{transform:translateY(-6px) rotate(-2.5deg)}to{transform:translateY(7px) rotate(2deg)}}
+#scene{position:absolute;right:max(14px,var(--r));bottom:calc(12px + var(--b));width:clamp(92px,11vw,150px);pointer-events:none;transition:opacity .5s}.term:has(article) #scene,body[data-mode=admin] #scene{opacity:.28}.out{position:relative}
+body:has(#mic.live) #fly{visibility:hidden}[data-still] #fly *,body:has(dialog[open]) #fly *{animation-play-state:paused!important}
+@media(max-width:700px){#fly{width:190px;top:31%}#fly.low{bottom:190px}#scene{width:88px;bottom:10px}}

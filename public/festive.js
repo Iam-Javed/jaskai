@@ -1,7 +1,8 @@
 // The festival look: colours, a garland under the title bar and a few slow falling shapes. Changes by itself with the date in India.
 // Everything that moves uses only transform and opacity, so the browser animates it apart from the page's own work.
 import { $, el, opt, save } from './app.js';
-import { byName, festivalOn } from './festivals.js';
+import { byName, festivalOn, indiaDay } from './festivals.js';
+import { SCENE, flying, standing } from './scenes.js';
 
 /* ---------- small drawings, 24 x 34, hanging from the top ---------- */
 const str = (y, c = '#fff6') => `<path d="M12 0v${y}" stroke="${c}"/>`;
@@ -70,10 +71,32 @@ function falling() {
     o.append(snow ? el('b') : img(...l.fall[i % l.fall.length])); s.left = (i + r(.1, .9)) * 100 / n + '%'; s.width = z + 'px'; s.height = (snow ? z : z * 34 / 24) + 'px'; s.setProperty('--dx', r(-60, 60) + 'px'); s.setProperty('--turn', snow ? 0 : r(-200, 200) + 'deg'); s.setProperty('--o', r(.3, .7).toFixed(2)); s.animationDuration = t + 's'; s.animationDelay = -r(0, t) + 's'; sky.append(o);
   }
 }
+// Something of the festival flies past now and then, and a small scene stands in the corner behind the text.
+const fly = $('fly'), craft = fly.firstElementChild, corner = $('scene'); let next = 0;
+function pass(soon) { clearTimeout(next); if (fly.hidden || calm.matches) return; next = setTimeout(() => {
+  if (document.hidden || document.querySelector('dialog[open],#mic.live') || $('text') === document.activeElement) return pass(); // not while you speak, type or change settings
+  fly.classList.remove('pass'); void craft.offsetWidth; fly.classList.add('pass'); }, soon ? 900 : 35_000); }
+craft.addEventListener('animationend', e => { if (e.target === craft) { fly.classList.remove('pass'); pass(); } });
+function scene() {
+  const s = SCENE[shown?.id]; fly.hidden = corner.hidden = !s; fly.classList.remove('pass'); clearTimeout(next); if (!s) return;
+  craft.firstElementChild.src = flying(s[0]); fly.classList.toggle('low', s[1] === 'low'); corner.src = standing(s[2]); pass(true);
+}
+/* ---------- the tune ---------- */
+const VOICE = '#mic,#tab,#room,#next'; let music = null; // sound.js is loaded only when a tune is due
+const tune = async () => { music ??= await import('./sound.js'); return music; };
+addEventListener('pointerdown', e => { if (e.target.closest?.(VOICE)) music?.hush(); }, true); // never over your voice
+addEventListener('visibilitychange', () => { if (document.hidden) music?.hush(); });
+$('greet').onclick = async () => { const m = await tune(); if (shown?.id) m.play(shown.id); if (!calm.matches && !fly.hidden) { fly.classList.remove('pass'); void craft.offsetWidth; fly.classList.add('pass'); } };
+// After signing in, and on the first visit of each festival day.
+export async function welcome() {
+  if (!shown?.id || opt.song === false || opt.mode === 'meet') return; const key = shown.id + indiaDay(); let due = false;
+  try { due = sessionStorage.getItem('jaskai-hello') || localStorage.getItem('jaskai-tune') !== key; sessionStorage.removeItem('jaskai-hello'); localStorage.setItem('jaskai-tune', key); } catch {}
+  if (due) (await tune()).play(shown.id, { skip: VOICE });
+}
 function apply(f) {
   shown = f || {}; const l = LOOK[f?.id]; root.toggleAttribute('data-fest', !!l); bar.hidden = sky.hidden = !l;
   VARS.forEach((v, i) => l ? root.style.setProperty(v, l.c[i]) : root.style.removeProperty(v));
-  if (l) { $('greet').textContent = f.hi; garland(); } else { bar.querySelectorAll('.swag').forEach(s => s.replaceChildren()); } falling(); dispatchEvent(new Event('festive'));
+  if (l) { $('greet').textContent = f.hi; garland(); } else { bar.querySelectorAll('.swag').forEach(s => s.replaceChildren()); } falling(); scene();
 }
 const asked = byName(new URLSearchParams(location.search).get('festival')); // ?festival=diwali shows one early
 const wanted = () => opt.fest === false ? null : asked || festivalOn();
@@ -86,4 +109,5 @@ setInterval(festive, 600_000); // a tab left open changes too
 addEventListener('visibilitychange', () => { root.toggleAttribute('data-still', document.hidden); if (!document.hidden) festive(); });
 let again = 0; new ResizeObserver(() => { if (bar.hidden || bar.clientWidth === width) return; cancelAnimationFrame(again); again = requestAnimationFrame(garland); }).observe(bar);
 calm.addEventListener('change', falling);
-const sw = $('festOn'); sw.checked = opt.fest !== false; sw.onchange = () => { opt.fest = sw.checked; save(); festive(); };
+const sw = $('festOn'); sw.checked = opt.fest !== false; sw.onchange = () => { opt.fest = sw.checked; save(); festive(); if (!opt.fest) music?.hush(); };
+const so = $('songOn'); so.checked = opt.song !== false; so.onchange = () => { opt.song = so.checked; save(); if (!opt.song) music?.hush(); };

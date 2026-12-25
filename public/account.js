@@ -1,7 +1,7 @@
 // Sign-in, the waiting screen, account settings and the admin panel. The server checks everything again.
 import { $, el, hooks, opt, save, cfg, KEY, post, connect, boot, forget, say, thumb } from './app.js';
 import { mode, TABS } from './modes.js';
-import { festive } from './festive.js';
+import { festive, welcome } from './festive.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();
@@ -36,29 +36,29 @@ hooks.onConfig = c => {
 };
 function ready() {
   let n = 0; for (const b of $('modes').children) { b.hidden = !TABS[b.dataset.v](); n += !b.hidden; } $('modes').classList.toggle('one', n < 2);
-  $('anav').children[1].hidden = cfg.user.role !== 'super'; mode(opt.mode); $('festOn').checked = opt.fest !== false; festive(); account(); sent = shape();
+  $('anav').children[1].hidden = cfg.user.role !== 'super'; mode(opt.mode); $('festOn').checked = opt.fest !== false; $('songOn').checked = opt.song !== false; festive(); welcome(); account(); sent = shape();
 }
 
 /* ---------- sign in and create account ---------- */
-let which = 'login';
+let which = 'login'; const hello = () => { try { sessionStorage.setItem('jaskai-hello', 1); } catch {} }; // the festival tune is due
 const pick = v => { which = v; for (const b of $('which').children) b.setAttribute('aria-pressed', b.dataset.v === v); const up = v === 'signup'; for (const x of document.querySelectorAll('[data-up]')) x.hidden = !up; $('aName').required = up; $('aPass').autocomplete = up ? 'new-password' : 'current-password'; $('aPass').placeholder = up ? 'At least 10 characters' : ''; $('aGo').textContent = up ? 'Create account' : 'Sign in'; $('codeBox').hidden = true; $('aErr').textContent = ''; thumb(); };
 $('which').onclick = e => { if (e.target.dataset.v) pick(e.target.dataset.v); };
 $('authForm').onsubmit = async e => {
   e.preventDefault(); $('aGo').disabled = true; $('aErr').textContent = '';
   try {
     const r = await fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ do: which, email: $('aMail').value, password: $('aPass').value, name: $('aName').value, code: $('aCode').value }) }), j = await r.json().catch(() => ({}));
-    if (r.ok) { $('aPass').value = $('aCode').value = ''; await connect(); } else { $('aErr').textContent = j.error || 'Something went wrong.'; if (j.code) { $('codeBox').hidden = false; $('aCode').focus(); } }
+    if (r.ok) { hello(); $('aPass').value = $('aCode').value = ''; await connect(); } else { $('aErr').textContent = j.error || 'Something went wrong.'; if (j.code) { $('codeBox').hidden = false; $('aCode').focus(); } }
   } catch { $('aErr').textContent = 'Cannot reach the server. Check your connection.'; }
   $('aGo').disabled = false;
 };
 const SAY = { setup: 'Google sign-in is not set up yet.', cancelled: 'Google sign-in was cancelled.', expired: 'That took too long. Please try again.', failed: 'Google sign-in did not work. Please try again.', unverified: 'Google has not verified that email.', blocked: 'Your account is blocked. Contact the app owner.', slow: 'Too many tries. Please wait a while.', database: 'The database cannot be reached right now.' };
-const back = new URLSearchParams(location.search).get('signin'); if (back) { history.replaceState(null, '', '/'); if (Object.hasOwn(SAY, back)) $('aErr').textContent = SAY[back]; }
+const back = new URLSearchParams(location.search).get('signin'); if (back) { if (back === 'ok') hello(); history.replaceState(null, '', '/'); if (Object.hasOwn(SAY, back)) $('aErr').textContent = SAY[back]; }
 async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); forget(); location.reload(); }
 $('again').onclick = () => connect(); $('waitOut').onclick = leave;
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;
-const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, weak }); };
+const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, song, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, song, weak }); };
 hooks.onSave = () => { if (!cfg?.user || !sent || shape() === sent) return; clearTimeout(later); later = setTimeout(() => { const s = shape(); post('auth', { do: 'prefs', prefs: JSON.parse(s) }).then(() => { sent = s; }, () => {}); }, 2500); };
 
 /* ---------- account section in Settings ---------- */

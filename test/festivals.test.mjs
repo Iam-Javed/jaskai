@@ -16,3 +16,7 @@ test('common names open the right look', () => {
   for (const [n, id] of Object.entries({ ramzan: 'ramzan', Ramadan: 'ramzan', 'eid-ul-fitr': 'eid', Deepavali: 'diwali', pongal: 'sankranti', 'Raksha Bandhan': 'rakhi', dasara: 'dussehra' })) assert.equal(byName(n)?.id, id, n);
   for (const n of ['', null, 'nope', 'constructor', '__proto__']) assert.equal(byName(n), null);
 });
+test('every festival has a look, a scene and a tune', async () => {
+  const { SCENE, flying, standing, FLY, STAND } = await import('../public/scenes.js'), { TUNES } = await import('../public/sound.js'); const { readFileSync } = await import('node:fs'), look = readFileSync(new URL('../public/festive.js', import.meta.url), 'utf8');
+  for (const id of Object.keys(FESTIVALS)) { const s = SCENE[id]; assert.ok(s && FLY[s[0]] && STAND[s[2]] && TUNES[id], id); assert.match(look, new RegExp('\\b' + id + ': '), id); for (const u of [flying(s[0]), standing(s[2])]) assert.doesNotMatch(decodeURIComponent(u), /undefined|NaN/, id); }
+});

@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.9.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.10.0
 
 ## What it does
 
@@ -20,7 +20,7 @@ On Javed's portfolio, JaskAi also answers recruiters' questions about his work, 
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
-**Festival look:** the app changes its colours, garland and greeting by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. It can be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
+**Festival look:** the app changes its colours, garland and greeting by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Something of each tradition flies past now and then (Santa, kites, a flypast, a snake boat), a small scene stands in the corner, and a short tune plays after sign-in and on the first visit each festival day. The music is made in the browser, with no audio files, and stops when you use the microphone. Look and sound can each be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -149,6 +149,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.10.0 | Flying symbols, corner scenes and a short tune for every festival |
 | 2.9.0 | Opens at once from the device, server moved to Mumbai next to the database, Ramzan look |
 | 2.8.0 | Festival looks that change by themselves, smoother answers and scrolling |
 | 2.7.2 | Train numbers and clear weather questions go straight to the live lookup, also when speech is misheard |
