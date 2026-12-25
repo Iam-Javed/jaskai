@@ -28,7 +28,6 @@ test('portfolio assistant: only listed sites, only known facts, limited', async 
     const codes = []; for (let i = 0; i < 9; i++) codes.push((await ask(site, q, '2.2.2.2')).status); assert.deepEqual([codes[7], codes[8]], [200, 429]);
   } finally { globalThis.fetch = real; }
 });
-test('refuses to run open on Vercel without a passcode', async () => { delete process.env.APP_PASSCODE; process.env.VERCEL = '1'; assert.equal((await core.ask(req(q))).status, 503); });
 test('a weather question gets live data, even after an earlier "I cannot check"', async () => {
   const real = globalThis.fetch, sent = []; const t = ['2026-12-25T13:00'];
   globalThis.fetch = async (u, o) => { u = String(u); const j = x => new Response(JSON.stringify(x));
@@ -41,3 +40,4 @@ test('a weather question gets live data, even after an earlier "I cannot check"'
     const last = sent.at(-1), all = JSON.stringify(last.messages); assert.match(all, /LIVE WEATHER for Chennai/); assert.doesNotMatch(all, /You have no internet access|I cannot check live/); assert.match(l.find(x => x.sources).sources[0].title, /Open-Meteo/); assert.equal(l.map(x => x.text || '').join(''), 'It is 29°C.');
   } finally { globalThis.fetch = real; }
 });
+test('refuses to run open on Vercel without a passcode', async () => { delete process.env.APP_PASSCODE; process.env.VERCEL = '1'; assert.equal((await core.ask(req(q))).status, 503); });
