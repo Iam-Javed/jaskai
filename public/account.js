@@ -1,6 +1,7 @@
 // Sign-in, the waiting screen, account settings and the admin panel. The server checks everything again.
 import { $, el, hooks, opt, save, cfg, KEY, post, connect, say, thumb } from './app.js';
 import { mode, TABS } from './modes.js';
+import { festive } from './festive.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();
@@ -35,7 +36,7 @@ hooks.onConfig = c => {
 };
 function ready() {
   let n = 0; for (const b of $('modes').children) { b.hidden = !TABS[b.dataset.v](); n += !b.hidden; } $('modes').classList.toggle('one', n < 2);
-  $('anav').children[1].hidden = cfg.user.role !== 'super'; mode(opt.mode); account(); sent = shape();
+  $('anav').children[1].hidden = cfg.user.role !== 'super'; mode(opt.mode); $('festOn').checked = opt.fest !== false; festive(); account(); sent = shape();
 }
 
 /* ---------- sign in and create account ---------- */
@@ -57,7 +58,7 @@ $('again').onclick = () => connect(); $('waitOut').onclick = leave;
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;
-const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak }); };
+const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, weak }); };
 hooks.onSave = () => { if (!cfg?.user || !sent || shape() === sent) return; clearTimeout(later); later = setTimeout(() => { const s = shape(); post('auth', { do: 'prefs', prefs: JSON.parse(s) }).then(() => { sent = s; }, () => {}); }, 2500); };
 
 /* ---------- account section in Settings ---------- */

@@ -20,6 +20,9 @@
   <button class="btn" id="openSet">Settings</button>
 </header>
 
+<div class="fest" id="fest" hidden><div class="swag" aria-hidden="true"></div><span id="greet"></span><div class="swag" aria-hidden="true"></div></div>
+<div id="sky" aria-hidden="true" hidden></div>
+
 <section class="qs m-ask" aria-label="Questions">
   <div class="head"><h2>Questions</h2><button class="link" id="clear">Clear all</button></div>
   <ol id="list"></ol>
@@ -81,6 +84,7 @@
   <label class="group col"><span>Scrum notes<small>Yesterday, today, blockers. Replies use only these. Leave out passwords and client secrets.</small></span><textarea id="notes" rows="5" maxlength="6000" placeholder="Yesterday: fixed the staging pipeline&#10;Today: testing the prod release&#10;Blocker: waiting for DNS access"></textarea></label>
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
+  <label class="group"><span>Festival look<small>Changes by itself for Indian festivals</small></span><input type="checkbox" class="sw" id="festOn" checked></label>
   <div id="acct" hidden></div>
 </dialog>
 

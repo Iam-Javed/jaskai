@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.7.2
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.8.0
 
 ## What it does
 
@@ -19,6 +19,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 On Javed's portfolio, JaskAi also answers recruiters' questions about his work, by voice or text.
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
+
+**Festival look:** the app changes its colours, garland and greeting by itself for 18 Indian festivals, by the date in India. Between festivals it returns to its normal look. It can be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -146,6 +148,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.8.0 | Festival looks that change by themselves, smoother answers and scrolling |
 | 2.7.2 | Train numbers and clear weather questions go straight to the live lookup, also when speech is misheard |
 | 2.7.1 | Fixed weather and train questions that were answered with "I cannot check" |
 | 2.7.0 | Reads pasted links and public code, live weather, live Indian train status, and an AI on/off switch for the super admin |

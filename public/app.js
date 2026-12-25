@@ -5,7 +5,7 @@ const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } c
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?', 'Explain https://github.com/Iam-Javed/Self-Healing-Infra'];
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, fest: true };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -79,14 +79,17 @@ async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
   busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
-  let queued = false;
+  let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
+  // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
+  const flow = () => { const left = goal.length - it.a.length; if (it.st !== 'run' || left <= 0) { queued = false; return; } it.a = goal.slice(0, it.a.length + Math.max(2, Math.ceil(left / 7))); paint(it); requestAnimationFrame(flow); };
   try {
     const onText = t => {
-      if ('NO_QUESTION'.startsWith(t.trim())) return; it.a = t;
-      if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (it.st === 'run') paint(it); }); }
+      if ('NO_QUESTION'.startsWith(t.trim())) return; goal = t;
+      if (lessMotion.matches || document.hidden) { it.a = t; paint(it); } else if (!queued) { queued = true; requestAnimationFrame(flow); }
     };
     if (early) { early.show = onText; if (early.text) onText(early.text); }
     const r = await (early ? early.done : answer(it, onText, ac.signal));
+    for (let i = 0; i < 40 && queued && !document.hidden && !ac.signal.aborted; i++) await frame(); // let the last words flow in
     if (r.text.trim() === 'NO_QUESTION') { it.st = 'none'; it.a = ''; }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
     else Object.assign(it, { a: r.text.trim(), links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), cut: r.cut, st: 'ok' });
@@ -107,7 +110,14 @@ function md(box, src) {
   }
 }
 const rows = new Map(), arts = new Map(), out = $('out');
-const near = () => out.scrollHeight - out.scrollTop - out.clientHeight < 90;
+const lessMotion = matchMedia('(prefers-reduced-motion:reduce)');
+let gliding = 0; const near = () => !!gliding || out.scrollHeight - out.scrollTop - out.clientHeight < 90;
+// Glides to the newest line instead of jumping. Any touch or wheel hands control back at once.
+function toEnd(jump) {
+  if (jump || lessMotion.matches || document.hidden) { cancelAnimationFrame(gliding); gliding = 0; out.scrollTop = out.scrollHeight; return; }
+  if (gliding) return; const step = () => { const d = out.scrollHeight - out.clientHeight - out.scrollTop; if (d < 1) { gliding = 0; return; } const was = out.scrollTop; out.scrollTop = was + Math.max(1, d * .2); gliding = out.scrollTop > was ? requestAnimationFrame(step) : 0; }; gliding = requestAnimationFrame(step);
+}
+for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) out.addEventListener(e, () => { cancelAnimationFrame(gliding); gliding = 0; }, { passive: true });
 const LABEL = { wait: 'waiting', run: 'answering', ok: 'answered', err: 'failed', none: 'no question heard' }, FROM = { mic: ' · mic', file: ' · recording', typed: '' };
 function fill(it) {
   const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); md(b, it.a);
@@ -121,9 +131,10 @@ function fill(it) {
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
   if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = ''; it.links = []; draw(); pump(); });
 }
-function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) out.scrollTop = out.scrollHeight; }
-function draw(toEnd) {
-  const s = toEnd || near(), ids = new Set(items.map(x => x.id));
+function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }
+let first = true;
+function draw(newest) {
+  const s = newest || near(), ids = new Set(items.map(x => x.id));
   for (const [map] of [[rows], [arts]]) for (const [id, n] of map) if (!ids.has(id)) { n.remove(); map.delete(id); }
   for (const it of items) {
     let li = rows.get(it.id);
@@ -139,7 +150,7 @@ function draw(toEnd) {
     const sig = it.st + it.a.length + it.err; const a = arts.get(it.id); if (a.dataset.sig !== sig) { a.dataset.sig = sig; fill(it); }
   }
   $('none').hidden = !!items.length; $('clear').hidden = !items.length; $('hello').hidden = !!arts.size;
-  if (s) out.scrollTop = out.scrollHeight; pill(); save();
+  if (s) toEnd(first); first = false; pill(); save();
 }
 
 /* ---------- live voice ---------- */
