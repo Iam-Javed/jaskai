@@ -12,24 +12,27 @@
 <link rel="manifest" href="/app.webmanifest">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/app.css">
-<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js"><link rel="modulepreload" href="/scenes.js">
+<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/side.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js"><link rel="modulepreload" href="/scenes.js">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="/icon-192.png" alt="" width="30" height="30"><h1>JaskAi</h1><span class="pill" id="pill" role="status">ready</span></div>
-  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Ask</button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Meeting</button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg>Practice</button><button data-v="admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg>Admin</button></nav>
-  <button class="btn" id="openSet">Settings</button>
+  <button class="ico only-phone" id="menu" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h11"/></svg></button>
+  <div class="brand"><h1>JaskAi</h1><b id="barTitle"></b><span class="pill" id="pill" role="status">ready</span></div>
+  <button class="ico" id="newTop" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18 3.500l2.500 2.500L12 14.500l-3.500 1 1-3.500z"/></svg></button>
 </header>
+
+<div id="scrim"></div>
+<aside class="side" id="side" aria-label="Menu">
+  <nav id="modes" aria-label="Sections"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Ask</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg><span>Meeting</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg><span>Practice</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><span>Admin</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button></nav>
+  <div class="head"><h2>Chats</h2><button class="link" id="clear" hidden>Clear all</button></div>
+  <input id="find" type="search" placeholder="Search chats" aria-label="Search chats" hidden>
+  <p id="none">Your questions will show here.</p><ol id="list"></ol>
+  <div class="dock"><button class="new" id="newChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18 3.500l2.500 2.500L12 14.500l-3.500 1 1-3.500z"/></svg><span>New</span></button><div class="duo"><button id="openFind" aria-label="Search chats" title="Search chats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.200 16.200L21 21"/></svg></button><button id="openSet" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.800l1.500 2.500 2.900-.7.9 2.800 2.800.9-.7 2.900L21.200 12l-1.800 1.400.7 2.900-2.800.9-.9 2.800-2.900-.7L12 21.200l-1.500-1.900-2.900.7-.9-2.800-2.800-.9.7-2.900L2.800 12l1.800-.8-.7-2.900 2.800-.9.9-2.800 2.900.7z"/></svg></button></div></div>
+</aside>
 
 <div class="fest" id="fest" hidden><div class="swag" aria-hidden="true"></div><button type="button" id="greet" title="Play the festival tune"></button><div class="swag" aria-hidden="true"></div></div>
 <div id="sky" aria-hidden="true" hidden></div>
 <div id="fly" aria-hidden="true" hidden><div><img alt=""></div></div>
-
-<section class="qs m-ask" aria-label="Questions">
-  <div class="head"><h2>Questions</h2><button class="link" id="clear">Clear all</button></div>
-  <ol id="list"></ol>
-  <div id="none"><p>Tap to speak, or try one:</p><div class="chips" id="chips"></div></div>
-</section>
 
 <section class="qs m-meet" aria-label="Captions">
   <div class="head"><h2>Captions</h2><span><button class="link" id="capCopy" hidden>Copy</button><button class="link" id="capClear" hidden>Clear</button></span></div>
@@ -53,8 +56,9 @@
 
 <main class="term" aria-label="Answers">
   <img id="scene" alt="" aria-hidden="true" hidden>
-  <div class="bar"><b id="barTitle">Answers</b><span id="engine"></span></div>
-  <div class="out m-ask" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
+  <div class="home m-ask" id="hello"><h2 id="hi">Hello</h2><p>What would you like to know?</p></div>
+  <div class="home" id="gate" hidden><span class="big-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></span><h2 id="gateName"></h2><p id="gateText"></p><button class="btn" id="gateAgain">Check again</button></div>
+  <div class="out m-ask" id="out" tabindex="0"></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
   <div class="out m-prac" id="pout" tabindex="0"><p class="hello"><span class="green">$</span> press Next line, listen, then reply <i class="cur"></i></p></div>
   <div class="out adm m-admin" id="aout" tabindex="0"></div>
@@ -64,10 +68,10 @@
   <p id="hear" role="status"></p>
   <div class="two m-meet" id="mctl"><button type="button" class="mic" id="tab"><i></i><span>Caption a meeting tab</span></button><button type="button" class="btn" id="room">Use microphone</button></div>
   <button type="button" class="btn m-prac" id="next">Next line</button>
-  <button type="button" class="mic nomeet" id="mic"><i><b></b><b></b><b></b></i><span>Tap to speak</span></button>
   <div class="field nomeet">
     <button type="button" class="round m-ask" id="up" aria-label="Upload a recording" title="Upload a recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <textarea id="text" rows="1" aria-label="Type a question" placeholder="Type a question"></textarea>
+    <textarea id="text" rows="1" aria-label="Type a question" placeholder="Ask anything"></textarea>
+    <button type="button" class="round" id="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><i><b></b><b></b><b></b></i><span>Tap to speak</span></button>
     <button class="round go" id="send" aria-label="Ask" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
@@ -87,8 +91,9 @@
   <label class="group col"><span>Scrum notes<small>Yesterday, today, blockers. Replies use only these. Leave out passwords and client secrets.</small></span><textarea id="notes" rows="5" maxlength="6000" placeholder="Yesterday: fixed the staging pipeline&#10;Today: testing the prod release&#10;Blocker: waiting for DNS access"></textarea></label>
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
-  <label class="group"><span>Festival look<small>Changes by itself for Indian festivals</small></span><input type="checkbox" class="sw" id="festOn" checked></label>
-  <label class="group"><span>Festival sound<small>A short tune when you sign in, and on your first visit each festival day</small></span><input type="checkbox" class="sw" id="songOn" checked></label>
+  <label class="group"><span>Festival look<small>Colours change by themselves. The decorations show once after you sign in</small></span><input type="checkbox" class="sw" id="festOn" checked></label>
+  <label class="group"><span>Festival sound<small>A short tune, once after you sign in</small></span><input type="checkbox" class="sw" id="songOn" checked></label>
+  <div class="group" id="againBox" hidden><span>Festival decorations</span><button class="btn" id="festAgain">Show again</button></div>
   <div id="acct" hidden></div>
 </dialog>
 
@@ -110,10 +115,6 @@
       <button class="btn green-btn big" id="aGo">Sign in</button>
     </form>
     <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service.</p>
-  </div>
-  <div class="card" id="waitBox" hidden>
-    <img src="/icon-192.png" alt=""><h2>Waiting for access</h2><p class="sub" id="waitText"></p>
-    <button class="btn green-btn big" id="again">Check again</button><button class="link" id="waitOut">Sign out</button>
   </div>
 </dialog>
 

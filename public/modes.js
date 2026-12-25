@@ -1,5 +1,6 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
-import { $, el, hooks, opt, save, cfg, allowed, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
+import { openMenu, closeMenu } from './side.js';
+import { $, el, hooks, openChat, connect, opt, save, cfg, allowed, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
@@ -12,14 +13,20 @@ const coach = async (kind, data) => (await post('coach', { kind, provider: opt.p
 
 /* ---------- mode switch ---------- */
 export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () => allowed('meeting'), prac: () => allowed('practice'), admin: () => !!cfg?.user && cfg.user.role === 'super' };
+// Everyone sees every section. A locked one opens to a note instead of its tools, and the server refuses its requests too.
+const ABOUT = { ask: ['Ask', 'Ask by voice or text and get a direct answer.'], meet: ['Meeting', 'Live captions of a call, explained in simple English, with replies you can use.'], prac: ['Practice', 'Listen to scrum and interview lines in US and UK accents, reply, and get a score.'] };
 export function mode(m) {
-  opt.mode = TABS[m] && (!cfg || TABS[m]()) ? m : Object.keys(TABS).find(k => TABS[k]()) || 'ask'; stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
-  document.body.dataset.mode = opt.mode; $('barTitle').textContent = opt.mode === 'admin' ? 'Admin' : 'Answers'; hooks.onMode?.(opt.mode); say('');
+  opt.mode = TABS[m] && (m !== 'admin' || !cfg || TABS.admin()) ? m : 'ask'; const shut = !!cfg && !TABS[opt.mode](); stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
+  document.body.dataset.mode = opt.mode; document.body.toggleAttribute('data-locked', shut); $('gate').hidden = !shut; if (shut) { $('gateName').textContent = ABOUT[opt.mode][0] + ' is locked'; $('gateText').textContent = ABOUT[opt.mode][1] + ' Ask the app owner to switch it on for you.'; }
+  $('barTitle').textContent = { meet: 'Meeting', prac: 'Practice', admin: 'Admin' }[opt.mode] || ''; for (const b of $('modes').children) { const no = !!cfg && !TABS[b.dataset.v](); b.classList.toggle('locked', no); if (no) b.title = 'Locked. The app owner can switch it on.'; else b.removeAttribute('title'); } hooks.onMode?.(opt.mode); say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
-  $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Type a question';
+  $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Ask anything';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();
 }
-$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v || v === opt.mode) return; if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else mode(v); };
+const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (innerWidth > 700) $('text').focus(); };
+$('newChat').onclick = $('newTop').onclick = fresh; hooks.onPick = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); };
+$('gateAgain').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Checking…'; await connect(); b.disabled = false; b.textContent = 'Check again'; };
+$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (innerWidth > 700 && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else mode(v); };
 
 /* ---------- meeting: capture ---------- */
 let cap = null, agreed = false, lines = [], fails = 0;

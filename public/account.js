@@ -15,10 +15,10 @@ const when = d => d ? new Date(d).toLocaleString([], { day: 'numeric', month: 's
 
 /* ---------- start: decide which screen to show ---------- */
 let open = false, poll = 0;
-function showAuth(box) { open = true; $('signBox').hidden = box !== 'sign'; $('waitBox').hidden = box !== 'wait'; if (!$('auth').open) $('auth').showModal(); thumb(); }
+function showAuth() { open = true; if (!$('auth').open) $('auth').showModal(); thumb(); }
 $('auth').addEventListener('cancel', e => e.preventDefault());
 $('auth').addEventListener('close', () => { if (open) $('auth').showModal(); });
-const hideAuth = () => { open = false; clearInterval(poll); if ($('auth').open) $('auth').close(); };
+const hideAuth = () => { open = false; if ($('auth').open) $('auth').close(); };
 hooks.onOut = () => { forget(); $('aErr').textContent = 'Please sign in again.'; showAuth('sign'); };
 
 // Each person's history and settings are kept apart on this device.
@@ -31,12 +31,12 @@ hooks.onConfig = c => {
   $('goog').hidden = $('orLine').hidden = !c.google; const u = c.user;
   if (!u) { if (c.blocked) $('aErr').textContent = 'Your account is blocked. Contact the app owner.'; showAuth('sign'); return false; }
   if (enter(u)) { location.reload(); return false; }
-  if (!u.perms.some(p => MAIN.includes(p))) { $('waitText').textContent = `You are signed in as ${u.email}. The app owner needs to give you access. This page checks by itself.`; showAuth('wait'); clearInterval(poll); poll = setInterval(() => { if (!document.hidden) connect(); }, 30_000); return false; }
+  clearInterval(poll); if (!u.perms.some(p => MAIN.includes(p))) poll = setInterval(() => { if (!document.hidden) connect(); }, 30_000); // everything is locked: look by itself until the owner switches something on
   hideAuth(); setTimeout(ready); return true;
 };
 function ready() {
-  let n = 0; for (const b of $('modes').children) { b.hidden = !TABS[b.dataset.v](); n += !b.hidden; } $('modes').classList.toggle('one', n < 2);
-  $('anav').children[1].hidden = cfg.user.role !== 'super'; mode(opt.mode); $('festOn').checked = opt.fest !== false; $('songOn').checked = opt.song !== false; festive(); welcome(); account(); sent = shape();
+  $('modes').lastElementChild.hidden = !TABS.admin(); const h = new Date().getHours(), first = (cfg.user.name || '').trim().split(/\s+/)[0]; $('hi').textContent = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${first ? ', ' + first : ''}`;
+  mode(opt.mode); $('festOn').checked = opt.fest !== false; $('songOn').checked = opt.song !== false; festive(); welcome(); account(); sent = shape();
 }
 
 /* ---------- sign in and create account ---------- */
@@ -54,7 +54,6 @@ $('authForm').onsubmit = async e => {
 const SAY = { setup: 'Google sign-in is not set up yet.', cancelled: 'Google sign-in was cancelled.', expired: 'That took too long. Please try again.', failed: 'Google sign-in did not work. Please try again.', unverified: 'Google has not verified that email.', blocked: 'Your account is blocked. Contact the app owner.', slow: 'Too many tries. Please wait a while.', database: 'The database cannot be reached right now.' };
 const back = new URLSearchParams(location.search).get('signin'); if (back) { if (back === 'ok') hello(); history.replaceState(null, '', '/'); if (Object.hasOwn(SAY, back)) $('aErr').textContent = SAY[back]; }
 async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); forget(); location.reload(); }
-$('again').onclick = () => connect(); $('waitOut').onclick = leave;
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;

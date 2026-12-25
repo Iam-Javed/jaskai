@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.12.1
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.0
 
 ## What it does
 
@@ -24,7 +24,7 @@ On Javed's portfolio, JaskAi also answers recruiters' questions about his work, 
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
-**Festival look:** the app changes its colours, garland and greeting by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Something of each tradition flies past now and then (Santa, kites, a flypast, a snake boat), a small scene stands in the corner, and a short tune plays after sign-in and on the first visit each festival day. The music is made in the browser, with no audio files, and stops when you use the microphone. Look and sound can each be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
+**Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, the decorations show once for about 12 seconds: a garland, something of the tradition flying past (Santa, kites, a flypast, a snake boat), a small scene and a short tune. The music is made in the browser, with no audio files, and stops when you use the microphone. Look and sound can each be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -59,7 +59,7 @@ People sign in with email and password, or with Google. A new account can use no
 
 **AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
 
-Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
+Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search. The server checks role, privilege and limit on every request; everyone sees Ask, Meeting and Practice, and a locked one shows a note instead of its tools. Only the super admin sees Admin.
 
 **Safety:** passwords are hashed with scrypt, only the hash of a session cookie is stored, sign-in tries are limited, and the owner's email needs the setup code (`APP_PASSCODE`) or Google to register. Changes to access apply within about 20 seconds.
 
@@ -96,6 +96,7 @@ lib/auth.mjs  accounts, roles, limits, admin
 lib/db.mjs    MongoDB
 lib/links.mjs reads pasted links
 lib/pictures.mjs  pictures and maps
+lib/typo.mjs  understands misspelt key words
 lib/now.mjs  date, web search, exchange rates
 lib/live.mjs  weather and train status
 public/       the page, styles and voice code
@@ -157,6 +158,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.13.0 | New layout with a side menu and separate chats, locked sections shown with a lock, misspelt and misheard questions understood, festival decorations once after sign-in |
 | 2.12.1 | Says plainly when pictures need the Cloudflare key |
 | 2.12.0 | Live data in every answer: today's date and festival, news, prices, scores, office holders, exchange rates and web search. Weather and trains are now part of Ask |
 | 2.11.1 | Only the super admin can see people. The Admin role no longer has a view of them |
