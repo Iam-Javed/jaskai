@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (passcode needed) · **Current version:** 2.5.0
+**Live app:** https://jaskai.vercel.app (passcode needed) · **Current version:** 2.5.1
 
 ## What it does
 
@@ -110,6 +110,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.5.1 | Portfolio assistant sticks more closely to the published facts |
 | 2.5.0 | Renamed to JaskAi, new Mac and iPhone style design, pull to refresh, assistant for the portfolio |
 | 2.4.0 | Real speech detection, 2-second stop, answers prepared during the pause, second model when a limit is reached |
 | 2.3.0 | One tap per question |
