@@ -69,3 +69,12 @@ test('clear weather and train questions work even when the model misses them', (
   for (const q of ['Check whether the pod is running', 'How do I know whether a port is open?', 'hot reload in React']) assert.equal(V.readPlan(none, q).weather, null, q);
   assert.equal(V.readPlan('{"weather":"Chennai","train":null}', 'x').weather.place, 'Chennai'); assert.equal(V.readPlan(none, 'where is train 12951 now').train.number, '12951');
 });
+
+test('a train number goes straight to the lookup, also when misheard', () => {
+  const n = (q, b) => V.plainPlan(q, b)?.train?.number;
+  for (const q of ["What's the current location of train number 12077?", 'This is the current location of train number 12077.', 'Give me exact location of... Time number 12077.', 'where is train 12 077 now', 'Where is train 1 2 0 7 7?', 'is 12077 express running late', 'live status of train no 12,077']) { assert.equal(V.wantsLive(q), true, q); assert.equal(n(q), '12077', q); }
+  assert.equal(n('where is 12077 now', 'live status of train 12951'), '12077');
+  for (const q of ['Book a ticket on train 12077', 'train a model on 12000 images', 'Is port 30080 running?', 'Population of 12077 now', 'train 120775 status', 'time 10:12077 now']) assert.equal(n(q), undefined, q);
+  assert.equal(V.plainPlan("What's the temperature in Kavali?").weather.place, 'Kavali'); assert.equal(V.plainPlan('What is the temperature in the server room?'), null); assert.equal(V.plainPlan('How much time it will take to go from Kavali to Chennai through railways'), null);
+  assert.equal(V.readPlan('{"weather":null,"train":null}', 'train 12077').train.number, '12077');
+});
