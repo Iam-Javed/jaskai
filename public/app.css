@@ -56,6 +56,8 @@ article pre{background:var(--panel);border:1px solid var(--line);border-radius:1
 #hear{font-size:14px;color:var(--muted);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere;padding:0 4px}#hear:empty{display:none}#hear.bad{color:var(--red)}
 .mic{position:relative;min-height:52px;border:0;border-radius:16px;background:var(--green-bg);color:#fff;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
 .mic i{width:11px;height:11px;border-radius:50%;background:#fff;transform:scale(calc(1 + var(--lv,0)*.9));transition:border-radius .3s var(--spring),transform .12s}
+.mic i b{display:none}
+#mic.live{background:#1f6feb}#mic.live::after{border-color:#58a6ff}#mic.live i{display:flex;align-items:center;gap:3px;width:auto;height:24px;background:none;transform:none}#mic.live i b{display:block;width:4px;height:22px;border-radius:4px;background:#fff;transform:scaleY(calc(.3 + var(--lv,0)*.7));transition:transform .12s}#mic.live i b:nth-child(2){transform:scaleY(calc(.45 + var(--lv,0)*.55))}
 .mic.live{background:#c93c37}.mic.live i{border-radius:3px}
 .mic.live::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #f85149;animation:ring 1.6s ease-out infinite;pointer-events:none}
 @keyframes ring{to{transform:scale(1.03,1.25);opacity:0}}

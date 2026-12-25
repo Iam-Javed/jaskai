@@ -13,7 +13,7 @@ let items = (saved.items || []).map(x => ['run', 'wait'].includes(x.st) ? { ...x
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
 
 export let cfg = null; let busy = false, ctl = null, sel = 0, live = false;
-export const pill = () => { const s = live || hooks.status ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; };
+export const pill = () => { const s = live || hooks.status ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; $('mic').lastElementChild.textContent = live ? 'Listening…' : busy ? 'Answering…' : 'Tap to speak'; };
 let down = ''; // why the server cannot answer, if it cannot
 export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
 
@@ -126,9 +126,10 @@ function draw(toEnd) {
 /* ---------- live voice ---------- */
 let heard = '', timer = 0, stopFn = null;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-function micUI(on) { live = on; $('mic').lastElementChild.textContent = on ? 'Stop listening' : 'Listen'; $('mic').classList.toggle('live', on); pill(); }
-function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto && !hooks.hold) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); }
+function micUI(on) { live = on; $('mic').classList.toggle('live', on); pill(); }
+function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; if (!t) return; if (opt.auto && !hooks.hold) add(t, 'mic'); else { $('text').value = ($('text').value + ' ' + t).trim(); grow(); } say(''); if (live) stopFn?.(); }
 const settle = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
+const SILENT = 'I did not hear anything. Tap to try again.';
 function speech() {
   let on = true, fatal = ''; const r = new SR(); r.lang = opt.lang; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
   r.onresult = e => {
@@ -136,11 +137,11 @@ function speech() {
     say(heard + ' ' + p); settle(p ? 5000 : 1600);
   };
   r.onerror = e => {
-    if (e.error === 'no-speech' || e.error === 'aborted') return; on = false;
+    if (e.error === 'aborted') return; on = false; if (e.error === 'no-speech') return fatal = SILENT;
     if (e.error === 'service-not-allowed' && cfg?.transcribe) return fatal = 'clip';
     fatal = { 'not-allowed': 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 'service-not-allowed': 'Speech recognition is off on this device. On iPhone, turn on Dictation in Settings.', 'audio-capture': 'No microphone was found.', network: 'Speech recognition needs an internet connection.' }[e.error] || 'Speech recognition stopped: ' + e.error;
   };
-  r.onend = () => { if (on) return setTimeout(() => { if (on) try { r.start(); } catch {} }, 200); micUI(false); flush(); if (fatal === 'clip') return clip(); if (fatal) say(fatal, 1); };
+  r.onend = () => { if (on) return setTimeout(() => { if (on) try { r.start(); } catch {} }, 200); micUI(false); flush(); if (fatal === 'clip') return clip(); if (fatal) say(fatal, fatal !== SILENT); };
   r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
 }
 // Accurate hearing: clips go to Whisper on the server, with a list of technical words.
@@ -148,20 +149,21 @@ const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audi
 export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
 async function smart() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
-  let talking = false, open = 0, on = true, unsure = false, chain = Promise.resolve(), close;
-  const finish = () => { if (open || talking || !heard) return; clearTimeout(timer); timer = setTimeout(() => { if (open || talking) return; const u = unsure; unsure = false; if (u) check(); else flush(); }, on ? 350 : 0); };
+  let idle = 0, talking = false, open = 0, on = true, unsure = false, chain = Promise.resolve(), close;
+  const waitQuiet = () => { clearTimeout(idle); idle = setTimeout(() => { if (on && !talking && !open && !heard) { stopFn(); say(SILENT); } }, 9000); };
+  const finish = () => { if (open || talking || !heard) return; clearTimeout(timer); timer = setTimeout(() => { if (open || talking) return; if (on) return stopFn(); const u = unsure; unsure = false; if (u) check(); else flush(); }, on ? (hooks.hold ? 1800 : 350) : 0); }; // practice replies are longer, so it waits longer
   const check = () => { $('text').value = ($('text').value + ' ' + heard).trim(); heard = ''; grow(); say('I am not sure I heard that right. Fix the text if needed, then press send.'); };
   const seg = segmenter({ pause: 9, longest: 250,
     onLevel: (v, t) => { if (!on) return; $('mic').style.setProperty('--lv', Math.min(1, v * 9).toFixed(2)); if (t !== talking) { talking = t; if (t) { clearTimeout(timer); say((heard + ' …').trim()); } else finish(); } },
     onClip: pcm => {
       open++; say((heard + ' writing…').trim()); const job = listenTo(pcm); job.catch(() => {});
       chain = chain.then(async () => {
-        try { const r = await job; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } open--; say(heard || (on ? 'Listening…' : '')); finish(); }
+        try { const r = await job; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } open--; say(heard); finish(); if (on && !heard) waitQuiet(); }
         catch (e) { open--; if (!on) return say(e.message, 1); stopFn(); if (SR) { say('Accurate hearing is not available now, so I switched to browser hearing. ' + e.message, 1); setTimeout(speech, 1500); } else say(e.message, 1); }
       });
     } });
   try { close = await openAudio(s, seg); } catch { s.getTracks().forEach(t => t.stop()); return SR ? speech() : clip(); }
-  micUI(true); say('Listening…'); stopFn = () => { if (!on) return; on = false; talking = false; close(); micUI(false); $('mic').style.removeProperty('--lv'); if (!open) { finish(); if (!heard) say(''); } };
+  micUI(true); say(''); waitQuiet(); stopFn = () => { if (!on) return; on = false; talking = false; clearTimeout(idle); close(); micUI(false); $('mic').style.removeProperty('--lv'); if (!open) { finish(); if (!heard) say(''); } };
   s.getAudioTracks()[0].onended = () => stopFn();
 }
 // Browsers without speech recognition: record a clip and transcribe it on the server.
@@ -169,7 +171,7 @@ async function clip() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return say('Microphone is blocked or missing. Allow it, then try again.', 1); }
   const m = new MediaRecorder(s), b = []; m.ondataavailable = e => b.push(e.data);
   m.onstop = () => { s.getTracks().forEach(t => t.stop()); micUI(false); recording(new File(b, 'your clip', { type: m.mimeType }), 'mic'); };
-  m.start(); micUI(true); say('Recording. Press Stop listening to get the answer.'); stopFn = () => m.stop();
+  m.start(); micUI(true); say('Recording. Tap again when you finish.'); stopFn = () => m.stop();
 }
 export const stopMic = () => { if (live) stopFn?.(); };
 $('mic').onclick = () => { if (live) return stopFn?.(); if (cfg?.transcribe && opt.hear === 'ai' && window.AudioWorkletNode) smart(); else if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
