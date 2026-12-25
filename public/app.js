@@ -48,7 +48,7 @@ function use(c) {
   if (cfg && shapeOf(cfg) === shapeOf(c)) cfg = c; // nothing on screen changes
   else {
     if (c.accounts && hooks.onConfig?.(c) === false) { forget(); return; } cfg = c; save();
-    if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
+    if (!opt.chose || !cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe; $('up').classList.toggle('locked', !allowed('upload'));
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
@@ -303,7 +303,7 @@ $('find').oninput = e => { wantedText = e.target.value.trim().toLowerCase(); dra
 export function thumb() { for (const s of document.querySelectorAll('.seg')) { const b = s.querySelector('[aria-pressed=true]'); if (b?.offsetWidth) { s.style.setProperty('--x', b.offsetLeft + 'px'); s.style.setProperty('--w', b.offsetWidth + 'px'); } } }
 addEventListener('resize', thumb);
 function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false || !allowed('web'); for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); thumb(); }
-for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
+for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; if (id === 'prov') opt.chose = true; segs(); save(); } };
 $('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
 $('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };

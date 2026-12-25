@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.2
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.14.0
 
 ## What it does
 
@@ -59,7 +59,7 @@ People sign in with email and password, or with Google. A new account can use no
 
 **AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
 
-Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search. The server checks role, privilege and limit on every request; everyone sees Ask, Meeting and Practice, and a locked one shows a note instead of its tools. Only the super admin sees Admin.
+Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search, GPT Instant. GPT Instant is paid, so even an admin has it only when the super admin switches it on. The server checks role, privilege and limit on every request; everyone sees Ask, Meeting and Practice, and a locked one shows a note instead of its tools. Only the super admin sees Admin.
 
 **Safety:** passwords are hashed with scrypt, only the hash of a session cookie is stored, sign-in tries are limited, and the owner's email needs the setup code (`APP_PASSCODE`) or Google to register. Changes to access apply within about 20 seconds.
 
@@ -121,7 +121,7 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `APP_PASSCODE` | Yes | Setup code for creating the super admin with a password |
 | `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
-| `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
+| `OPENAI_API_KEY` | One of the three | Answers from GPT Instant (`chat-latest`), with web search. Paid. Recordings and captions too, when there is no Groq key |
 | `TAVILY_API_KEY` | No, but recommended | Web search for live data. Free key from tavily.com, 1,000 searches a month. Without it, a small shared allowance is used |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | For pictures | Draws pictures with Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is tried, which often refuses hosted apps |
 | `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |
@@ -161,6 +161,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.14.0 | GPT Instant, the model ChatGPT uses now, as a paid choice that the super admin switches on per person. Hearing and lookups stay on the free service |
 | 2.13.2 | Portfolio assistant: fewer false alarms in the answer check, reasons in the log |
 | 2.13.1 | The portfolio assistant is kept fully apart: every question and answer is checked, and it speaks only about the portfolio |
 | 2.13.0 | New layout with a side menu and separate chats, locked sections shown with a lock, misspelt and misheard questions understood, festival decorations once after sign-in |
