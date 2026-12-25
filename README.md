@@ -20,7 +20,7 @@ Meeting mode needs `GROQ_API_KEY` or `OPENAI_API_KEY`. Use Chrome or Edge on Win
 
 Install it as an app: open the site in Chrome or Edge and press the install icon in the address bar.
 
-Static page plus five Vercel Functions. No build step and no npm dependencies.
+Static page plus five Vercel Functions. No build step and no npm dependencies. `public/vad` holds the voice detector and its runtime (both MIT).
 
 ## Environment variables
 
@@ -45,6 +45,8 @@ npm test               # uses a mock AI, costs nothing
 ## Good to know
 
 - Hearing has two settings. **Accurate** records speech and sends each sentence to Whisper (Groq) or OpenAI, with a list of DevOps terms plus your own words. **Browser** uses the browser's speech recognition, which may send audio to Google or Apple.
+- A voice detector (Silero, runs in your browser) tells speech from background noise. Listening stops 2 seconds after the voice ends; the answer is prepared during that pause.
+- On Groq, if one model's limit is used up, the next model takes over.
 - If the app is unsure what it heard, it puts the text in the box for you to check instead of answering.
 - Recordings are converted to 16 kHz mono in the browser and sent in 2-minute parts, because Vercel accepts 4.5 MB per request.
 - Questions, answers, your name, scrum notes and the passcode are saved only in your browser. Text is sent to the AI you choose when it is needed.

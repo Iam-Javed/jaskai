@@ -1,1 +1,1 @@
-export { ask as POST } from '../lib/core.mjs';
+export { ask as POST, wake as GET } from '../lib/core.mjs';

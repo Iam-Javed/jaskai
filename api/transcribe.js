@@ -1,1 +1,1 @@
-export { transcribe as POST } from '../lib/core.mjs';
+export { transcribe as POST, wake as GET } from '../lib/core.mjs';

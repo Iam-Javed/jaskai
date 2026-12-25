@@ -3,19 +3,20 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import * as core from './lib/core.mjs';
-const PORT = +process.env.PORT || 3000, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-const API = { 'GET /api/config': core.config, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach };
+const PORT = +process.env.PORT || 3000, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', mjs: 'text/javascript', wasm: 'application/wasm', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
+const API = { 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach };
 const { headers } = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url)));
-const extra = Object.fromEntries(headers[0].headers.filter(h => h.key !== 'Strict-Transport-Security').map(h => [h.key, h.value.replace('; upgrade-insecure-requests', '')]));
+const extra = Object.fromEntries(headers.at(-1).headers.filter(h => h.key !== 'Strict-Transport-Security').map(h => [h.key, h.value.replace('; upgrade-insecure-requests', '')]));
 http.createServer(async (req, res) => {
   const path = req.url.split('?')[0], h = API[`${req.method} ${path}`];
   if (h) {
     const ac = new AbortController(); res.on('close', () => ac.abort());
     const r = await h(new Request('http://localhost' + req.url, { method: req.method, headers: req.headers, signal: ac.signal, ...(req.method === 'POST' && { body: Readable.toWeb(req), duplex: 'half' }) }));
     res.writeHead(r.status, Object.fromEntries(r.headers));
+    if (!r.body) return res.end();
     return Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
   const f = path === '/' ? 'index.html' : path.slice(1);
-  try { if (!/^[\w.-]+$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...extra, 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
+  try { if (!/^(vad\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...extra, 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end('Not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}`));

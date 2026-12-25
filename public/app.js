@@ -1,4 +1,4 @@
-import { RATE, segmenter, openAudio } from './hear.js';
+import { RATE, segmenter, openAudio, loadVoiceDetector } from './hear.js';
 export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const KEY = 'voice-answers', EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
@@ -12,8 +12,9 @@ let code = saved.code || '';
 let items = (saved.items || []).map(x => ['run', 'wait'].includes(x.st) ? { ...x, st: 'err', err: 'Interrupted by a page reload.' } : x);
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
 
+let writing = false, ready = null;
 export let cfg = null; let busy = false, ctl = null, sel = 0, live = false;
-export const pill = () => { const s = live || hooks.status ? 'live' : busy ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; $('mic').lastElementChild.textContent = live ? 'Listening…' : busy ? 'Answering…' : 'Tap to speak'; };
+export const pill = () => { const s = live || hooks.status ? 'live' : busy || writing ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; $('mic').lastElementChild.textContent = live ? 'Listening…' : writing ? 'One moment…' : busy ? 'Answering…' : 'Tap to speak'; };
 let down = ''; // why the server cannot answer, if it cannot
 export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
 
@@ -45,7 +46,7 @@ async function connect() {
 
 /* ---------- asking ---------- */
 async function answer(it, onText, signal) {
-  const past = items.slice(0, items.indexOf(it)).filter(x => x.st === 'ok').slice(-3).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+  const at = items.indexOf(it), past = (at < 0 ? items : items.slice(0, at)).filter(x => x.st === 'ok').slice(-3).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
   const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }] }, signal);
   let text = '', sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
@@ -58,16 +59,25 @@ async function answer(it, onText, signal) {
   if (!done) throw Error('The connection dropped before the answer finished.');
   return { text, sources, cut };
 }
+// Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
+function prepare(q) {
+  if (busy || items.some(x => x.st === 'wait')) return; drop(); const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
+  p.done = answer({ q, src: 'mic' }, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
+}
+function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
   if (busy) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const ac = ctl = new AbortController(); draw();
+  busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  const ac = ctl = early?.ac || new AbortController(); draw();
   let queued = false;
   try {
-    const r = await answer(it, t => {
+    const onText = t => {
       if ('NO_QUESTION'.startsWith(t.trim())) return; it.a = t;
       if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (it.st === 'run') paint(it); }); }
-    }, ac.signal);
+    };
+    if (early) { early.show = onText; if (early.text) onText(early.text); }
+    const r = await (early ? early.done : answer(it, onText, ac.signal));
     if (r.text.trim() === 'NO_QUESTION') { it.st = 'none'; it.a = ''; }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
     else Object.assign(it, { a: r.text.trim(), links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), cut: r.cut, st: 'ok' });
@@ -147,24 +157,38 @@ function speech() {
 // Accurate hearing: clips go to Whisper on the server, with a list of technical words.
 const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms) });
 export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
+// One tap: listen, stop 2 s after the voice ends, answer. The text and the answer are prepared during that pause.
 async function smart() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
-  let idle = 0, talking = false, open = 0, on = true, unsure = false, chain = Promise.resolve(), close;
-  const waitQuiet = () => { clearTimeout(idle); idle = setTimeout(() => { if (on && !talking && !open && !heard) { stopFn(); say(SILENT); } }, 9000); };
-  const finish = () => { if (open || talking || !heard) return; clearTimeout(timer); timer = setTimeout(() => { if (open || talking) return; if (on) return stopFn(); const u = unsure; unsure = false; if (u) check(); else flush(); }, on ? (hooks.hold ? 1800 : 350) : 0); }; // practice replies are longer, so it waits longer
-  const check = () => { $('text').value = ($('text').value + ' ' + heard).trim(); heard = ''; grow(); say('I am not sure I heard that right. Fix the text if needed, then press send.'); };
-  const seg = segmenter({ pause: 9, longest: 250,
-    onLevel: (v, t) => { if (!on) return; $('mic').style.setProperty('--lv', Math.min(1, v * 9).toFixed(2)); if (t !== talking) { talking = t; if (t) { clearTimeout(timer); say((heard + ' …').trim()); } else finish(); } },
+  const gap = hooks.hold ? 3000 : 2000; // practice replies have longer pauses
+  let on = true, talking = false, open = 0, unsure = false, last = 0, idle = 0, end = 0, chain = Promise.resolve(), close; heard = ''; clearTimeout(timer);
+  const settled = () => {
+    if (on) return; writing = open > 0; pill(); if (writing) return;
+    if (!heard) { drop(); return say(SILENT); }
+    if (unsure) { drop(); $('text').value = ($('text').value + ' ' + heard).trim(); heard = ''; grow(); say('I am not sure I heard that right. Fix the text if needed, then press send.'); } else flush();
+  };
+  const stop = quietly => { if (!on) return; on = false; clearTimeout(idle); clearTimeout(end); close(); micUI(false); $('mic').style.removeProperty('--lv'); if (!quietly) settled(); };
+  const waitQuiet = () => { clearTimeout(idle); idle = setTimeout(() => { if (!talking && !open && !heard) stop(); }, 9000); };
+  const seg = segmenter({ pause: 6, longest: 250,
+    onLevel: (v, t, voice) => {
+      if (!on) return; const now = performance.now(); if (voice) last = now; $('mic').style.setProperty('--lv', voice ? Math.min(1, v * 9).toFixed(2) : 0);
+      if (t === talking) return; talking = t;
+      if (t) { clearTimeout(end); clearTimeout(idle); drop(); say((heard + ' …').trim()); } else end = setTimeout(stop, Math.max(0, last + gap - now));
+    },
     onClip: pcm => {
       open++; say((heard + ' writing…').trim()); const job = listenTo(pcm); job.catch(() => {});
       chain = chain.then(async () => {
-        try { const r = await job; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } open--; say(heard); finish(); if (on && !heard) waitQuiet(); }
-        catch (e) { open--; if (!on) return say(e.message, 1); stopFn(); if (SR) { say('Accurate hearing is not available now, so I switched to browser hearing. ' + e.message, 1); setTimeout(speech, 1500); } else say(e.message, 1); }
+        try {
+          const r = await job; open--; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } say(heard);
+          if (on && !heard && !talking) { clearTimeout(end); waitQuiet(); }
+          if (on && heard && !talking && !open && !unsure && opt.auto && !hooks.hold) prepare(heard);
+          settled();
+        } catch (e) { open--; const was = on; stop(true); writing = false; pill(); drop(); if (was && SR) { say('Accurate hearing is not available now, so I switched to browser hearing. ' + e.message, 1); setTimeout(speech, 1500); } else say(e.message, 1); }
       });
     } });
   try { close = await openAudio(s, seg); } catch { s.getTracks().forEach(t => t.stop()); return SR ? speech() : clip(); }
-  micUI(true); say(''); waitQuiet(); stopFn = () => { if (!on) return; on = false; talking = false; clearTimeout(idle); close(); micUI(false); $('mic').style.removeProperty('--lv'); if (!open) { finish(); if (!heard) say(''); } };
-  s.getAudioTracks()[0].onended = () => stopFn();
+  for (const p of ['transcribe', 'ask']) fetch('/api/' + p).catch(() => {}); // wakes the server while you speak
+  stopFn = () => stop(); micUI(true); say(''); waitQuiet(); s.getAudioTracks()[0].onended = () => stop();
 }
 // Browsers without speech recognition: record a clip and transcribe it on the server.
 async function clip() {
@@ -228,4 +252,4 @@ for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e 
 $('openSet').onclick = () => $('set').showModal();
 $('set').onclick = e => { if (e.target === $('set') || e.target.closest('[data-close]')) $('set').close(); };
 
-segs(); draw(true); connect();
+segs(); draw(true); connect().then(() => { if (cfg?.transcribe && opt.hear === 'ai') loadVoiceDetector().catch(() => {}); });
