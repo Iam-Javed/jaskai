@@ -51,7 +51,7 @@ test('accounts', { skip }, async t => {
       await adm({ do: 'save', id: S.id, perms: ['ask'], limits: null }, S.boss); let r = await draw('Draw a cat', S.asha); assert.match(r.t, /not switched on/); assert.equal(made, 0);
       await adm({ do: 'save', id: S.id, perms: ['ask', 'image'], limits: { ai: 40, voice: 5 } }, S.boss); // limits saved before pictures existed get the default
       r = await draw('Draw a forbidden thing', S.asha); assert.match(r.t, /Not that one/); assert.equal(made, 0); assert.equal(await used(), 0);
-      ok = false; r = await draw('Draw a cat', S.asha); assert.match(r.t, /does not count/); assert.equal(await used(), 0); ok = true;
+      ok = false; r = await draw('Draw a cat', S.asha); assert.match(r.t, /did not answer.*does not count/); globalThis.fetch = (u, o) => String(u).includes('pollinations') ? Promise.resolve(new Response('no', { status: 402 })) : real(u, o); r = await draw('Draw a cat', S.asha); assert.match(r.t, /Cloudflare key/); globalThis.fetch = (u, o) => String(u).includes('pollinations') ? (made++, Promise.resolve(ok ? new Response(png) : new Response('no', { status: 400 }))) : real(u, o); assert.equal(await used(), 0); ok = true;
       for (let i = 0; i < 3; i++) { r = await draw('Draw a cat', S.asha); assert.match(r.t, /"image":\{"type":"image\/png"/); }
       r = await draw('Draw a cat', S.asha); assert.match(r.t, /used your 3 pictures for today/); assert.equal(await used(), 3); assert.equal(made, 4);
       assert.match((await ask(S.asha)).t, /Answer text/, 'other questions still work');

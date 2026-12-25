@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.12.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.12.1
 
 ## What it does
 
@@ -119,7 +119,7 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
 | `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
 | `TAVILY_API_KEY` | No, but recommended | Web search for live data. Free key from tavily.com, 1,000 searches a month. Without it, a small shared allowance is used |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | No | Better pictures from Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is used |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | For pictures | Draws pictures with Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is tried, which often refuses hosted apps |
 | `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |
 | `PROFILE_ORIGINS`, `PROFILE_URL` | No | Which sites may use the portfolio assistant, and where its facts are |
 | `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
@@ -157,6 +157,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.12.1 | Says plainly when pictures need the Cloudflare key |
 | 2.12.0 | Live data in every answer: today's date and festival, news, prices, scores, office holders, exchange rates and web search. Weather and trains are now part of Ask |
 | 2.11.1 | Only the super admin can see people. The Admin role no longer has a view of them |
 | 2.11.0 | Pictures on request (3 a day by default) and real maps |
