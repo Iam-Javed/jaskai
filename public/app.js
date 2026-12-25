@@ -121,7 +121,7 @@ function draw(toEnd) {
     if (!li) {
       li = el('li'); rows.set(it.id, li); const g = el('button', 'pick'), d = el('button', 'del', '×');
       g.append(it.q, el('small')); g.onclick = () => { sel = it.id; draw(); arts.get(it.id)?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
-      d.setAttribute('aria-label', 'Delete question'); d.onclick = () => { if (it.st === 'run') ctl?.abort(); items = items.filter(x => x !== it); draw(); };
+      d.setAttribute('aria-label', 'Delete question'); d.onclick = () => { if (it.st === 'run') ctl?.abort(); li.animate([{}, { opacity: 0, transform: 'scale(.92)' }], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 160, easing: 'ease-in' }).onfinish = () => { items = items.filter(x => x !== it); draw(); }; };
       li.append(g, d); $('list').prepend(li);
     }
     li.dataset.st = it.st; li.classList.toggle('on', it.id === sel); li.querySelector('small').textContent = LABEL[it.st] + FROM[it.src];
@@ -198,7 +198,7 @@ async function clip() {
   m.start(); micUI(true); say('Recording. Tap again when you finish.'); stopFn = () => m.stop();
 }
 export const stopMic = () => { if (live) stopFn?.(); };
-$('mic').onclick = () => { if (live) return stopFn?.(); if (cfg?.transcribe && opt.hear === 'ai' && window.AudioWorkletNode) smart(); else if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
+$('mic').onclick = () => { navigator.vibrate?.(8); if (live) return stopFn?.(); if (cfg?.transcribe && opt.hear === 'ai' && window.AudioWorkletNode) smart(); else if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
 
 /* ---------- recordings: converted to 16 kHz mono and sent in parts, so any length up to 2 hours fits ---------- */
 const PART = RATE * 120;
@@ -243,13 +243,45 @@ $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 $('comp').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; grow(); add(t, 'typed'); };
 $('clear').onclick = () => { ctl?.abort(); items = []; say(''); draw(); };
 $('chips').append(...EXAMPLES.map(q => { const b = el('button', 'chip', q); b.onclick = () => add(q, 'typed'); return b; }));
-function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
+// Slides the highlight of a segmented control to the chosen button.
+export function thumb() { for (const s of document.querySelectorAll('.seg')) { const b = s.querySelector('[aria-pressed=true]'); if (b?.offsetWidth) { s.style.setProperty('--x', b.offsetLeft + 'px'); s.style.setProperty('--w', b.offsetWidth + 'px'); } } }
+addEventListener('resize', thumb);
+function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; thumb(); }
 for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
 $('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
 $('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };
 for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }
-$('openSet').onclick = () => $('set').showModal();
+$('openSet').onclick = () => { $('set').showModal(); thumb(); };
+// Phones: pull the settings sheet down to close it.
+let from = null, by = 0;
+const calm = () => { $('set').classList.remove('drag'); $('set').style.removeProperty('--drag'); from = null; by = 0; };
+$('set').addEventListener('touchstart', e => { from = innerWidth <= 700 && $('set').scrollTop <= 0 && !e.target.closest('input,textarea,select,.seg') ? e.touches[0].clientY : null; by = 0; }, { passive: true });
+$('set').addEventListener('touchmove', e => { if (from == null) return; by = Math.max(0, e.touches[0].clientY - from); if (by > 4) { e.preventDefault(); $('set').classList.add('drag'); $('set').style.setProperty('--drag', by + 'px'); } }, { passive: false });
+$('set').addEventListener('touchend', () => { if (from == null) return; const shut = by > 110; $('set').classList.remove('drag'); if (shut) $('set').close(); setTimeout(calm, shut ? 500 : 0); });
+addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey) || document.querySelector('dialog[open]')) return; if (e.key === 'k') { e.preventDefault(); $('text').focus(); } if (e.key === ',') { e.preventDefault(); $('openSet').click(); } });
 $('set').onclick = e => { if (e.target === $('set') || e.target.closest('[data-close]')) $('set').close(); };
+
+// Phones: pull down from the top to refresh, like a browser. Off while listening or captioning.
+let pullY = null, pullX = 0, pulled = 0;
+const P = $('pull'), pullBack = () => { P.className = ''; P.style.transform = ''; P.style.opacity = ''; P.firstElementChild.style.transform = ''; pullY = null; pulled = 0; };
+addEventListener('touchstart', e => {
+  pullY = null; if (e.touches.length > 1 || live || hooks.status || P.className === 'go' || document.querySelector('dialog[open]') || e.target.closest('textarea,.comp,#modes,pre')) return;
+  if ((e.target.closest('.out,.qs')?.scrollTop || 0) <= 0) { pullY = e.touches[0].clientY; pullX = e.touches[0].clientX; }
+}, { passive: true });
+addEventListener('touchmove', e => {
+  if (pullY == null) return; const d = e.touches[0].clientY - pullY, side = Math.abs(e.touches[0].clientX - pullX);
+  if (!pulled && (d < -4 || side > Math.max(12, d))) { pullY = null; return; } if (d < 8) return;
+  if (e.cancelable) e.preventDefault(); const was = pulled; pulled = Math.min(120, d * .5); // resists like a rubber band
+  P.className = 'drag' + (pulled >= 64 ? ' ready' : ''); P.style.opacity = Math.min(1, pulled / 40); P.style.transform = `translateY(${pulled - 30}px)`; P.firstElementChild.style.transform = `rotate(${pulled * 4}deg)`;
+  if (was < 64 && pulled >= 64) navigator.vibrate?.(8);
+}, { passive: false });
+const pullEnd = e => {
+  if (pullY == null) return; if (pulled < 64 || e.type === 'touchcancel') return pullBack();
+  pullY = null; P.className = 'go'; P.firstElementChild.style.transform = ''; P.style.transform = 'translateY(40px)'; save(); try { sessionStorage.setItem('draft', $('text').value); } catch {}
+  setTimeout(() => location.reload(), 450);
+};
+addEventListener('touchend', pullEnd); addEventListener('touchcancel', pullEnd);
+try { $('text').value = sessionStorage.getItem('draft') || ''; sessionStorage.removeItem('draft'); grow(); } catch {}
 
 segs(); draw(true); connect().then(() => { if (cfg?.transcribe && opt.hear === 'ai') loadVoiceDetector().catch(() => {}); });

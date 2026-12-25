@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import * as core from './lib/core.mjs';
 const PORT = +process.env.PORT || 3000, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', mjs: 'text/javascript', wasm: 'application/wasm', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-const API = { 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach };
+const API = { 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach, 'POST /api/profile-ask': core.profileAsk, 'OPTIONS /api/profile-ask': core.profileAsk, 'POST /api/profile-hear': core.profileHear, 'OPTIONS /api/profile-hear': core.profileHear };
 const { headers } = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url)));
 const extra = Object.fromEntries(headers.at(-1).headers.filter(h => h.key !== 'Strict-Transport-Security').map(h => [h.key, h.value.replace('; upgrade-insecure-requests', '')]));
 http.createServer(async (req, res) => {

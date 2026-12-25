@@ -1,8 +1,8 @@
-# Voice answers
+# JaskAi
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://voice-answers.vercel.app (passcode needed) · **Current version:** 2.4.0
+**Live app:** https://jaskai.vercel.app (passcode needed) · **Current version:** 2.5.0
 
 ## What it does
 
@@ -11,6 +11,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 | **Ask** | Tap once and speak. It stops 2 seconds after the voice ends and prints the answer. You can also type, or upload a recording to have every question in it answered |
 | **Meeting** | Live captions of a call, the meaning in simple English, idioms explained, and reply ideas based only on your own notes |
 | **Practice** | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
+
+On Javed's portfolio, JaskAi also answers recruiters' questions about his work, by voice or text.
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
@@ -33,6 +35,15 @@ The screen is 30% questions and 70% terminal-style answers. On phones the two ar
 - **Technical words:** speech to text gets a list of DevOps terms, plus your own words from Settings.
 - **Unclear speech:** if it is unsure what it heard, it puts the text in the box to check instead of answering.
 - **Limits:** on Groq, if one model's limit is used up, a second model takes over.
+
+## The portfolio assistant
+
+`/api/profile-ask` and `/api/profile-hear` are the only endpoints without a passcode, so they are narrow on purpose:
+
+- They only accept requests from the listed portfolio sites.
+- Answers use only the facts the portfolio publishes in `/profile.txt`. The page cannot send its own facts or instructions.
+- Questions and voice clips are limited per visitor and per day, and use a separate model from the main app.
+- If anything fails, the portfolio falls back to its built-in answers.
 
 ## Tech stack
 
@@ -67,6 +78,7 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
 | `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
+| `PROFILE_ORIGINS`, `PROFILE_URL` | No | Which sites may use the portfolio assistant, and where its facts are |
 | `GROQ_MODEL`, `CLAUDE_MODEL`, `OPENAI_MODEL`, `TRANSCRIBE_MODEL` | No | Change the models |
 
 ### Run locally
@@ -98,6 +110,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.5.0 | Renamed to JaskAi, new Mac and iPhone style design, pull to refresh, assistant for the portfolio |
 | 2.4.0 | Real speech detection, 2-second stop, answers prepared during the pause, second model when a limit is reached |
 | 2.3.0 | One tap per question |
 | 2.2.1 | Fixed a squeezed switch on phones |

@@ -1,5 +1,5 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
-import { $, el, hooks, opt, save, cfg, pill, say, post, inline, stopMic, listenTo } from './app.js';
+import { $, el, hooks, opt, save, cfg, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
@@ -16,9 +16,9 @@ function mode(m) {
   document.body.dataset.mode = opt.mode; say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
   $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Type a question';
-  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); save();
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();
 }
-$('modes').onclick = e => { if (e.target.dataset.v) mode(e.target.dataset.v); };
+$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v || v === opt.mode) return; if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else mode(v); };
 
 /* ---------- meeting: capture ---------- */
 let cap = null, agreed = false, lines = [], fails = 0;

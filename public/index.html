@@ -2,22 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ask@prod · voice answers</title>
+<title>JaskAi</title>
 <meta name="description" content="Ask by voice, recording or text and get a direct answer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0b0b0f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Answers">
+<meta name="apple-mobile-web-app-title" content="JaskAi">
 <link rel="manifest" href="/app.webmanifest">
 <link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <header class="top">
-  <h1><span class="green">ask@prod</span><span class="dim">:~$</span></h1>
-  <span class="pill" id="pill" role="status">ready</span>
-  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask">Ask</button><button data-v="meet">Meeting</button><button data-v="prac">Practice</button></nav>
+  <div class="brand"><img src="/icon-192.png" alt="" width="30" height="30"><h1>JaskAi</h1><span class="pill" id="pill" role="status">ready</span></div>
+  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Ask</button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Meeting</button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg>Practice</button></nav>
   <button class="btn" id="openSet">Settings</button>
 </header>
 
@@ -41,7 +40,7 @@
 </section>
 
 <main class="term" aria-label="Answers">
-  <div class="bar"><b>answers</b><span id="engine"></span></div>
+  <div class="bar"><b>Answers</b><span id="engine"></span></div>
   <div class="out m-ask" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
   <div class="out m-prac" id="pout" tabindex="0"><p class="hello"><span class="green">$</span> press Next line, listen, then reply <i class="cur"></i></p></div>
@@ -59,6 +58,8 @@
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
 </form>
+
+<div id="pull" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/></svg></div>
 
 <dialog id="set" aria-label="Settings">
   <div class="grab"></div>
@@ -79,7 +80,7 @@
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">
-  <form id="lockForm"><h2>Enter passcode</h2><p>This keeps the app private to you.</p>
+  <form id="lockForm"><img src="/icon-192.png" alt=""><h2>JaskAi</h2><p>Enter your passcode to continue.</p>
   <input type="password" id="code" autocomplete="current-password" aria-label="Passcode" required>
   <p class="bad" id="lockErr" role="alert"></p><button class="btn green-btn">Unlock</button></form>
 </dialog>
