@@ -72,7 +72,7 @@ dialog::backdrop{background:rgba(1,4,9,.6);backdrop-filter:blur(6px);-webkit-bac
 dialog h2{font-size:18px}#set{max-height:92dvh;overflow-y:auto}
 .group{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line);min-height:60px}.group small{display:block;font-size:13px;color:var(--muted)}
 .group select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;font-size:16px}
-.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px}.seg button{background:none;border:0;border-radius:8px;min-height:38px;padding:0 14px;color:var(--muted)}.seg button[aria-pressed=true]{background:#373e47;color:var(--text);box-shadow:0 1px 4px #0006}
+.seg{flex:none;display:flex;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:3px}.seg button{background:none;border:0;border-radius:8px;min-height:38px;padding:0 14px;color:var(--muted)}.seg button[aria-pressed=true]{background:#373e47;color:var(--text);box-shadow:0 1px 4px #0006}
 .sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:99px;background:#484f58;position:relative;cursor:pointer;transition:background .25s}
 .sw::before{content:"";position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0006;transition:transform .35s var(--spring)}.sw:checked{background:#34a853}.sw:checked::before{transform:translateX(20px)}
 #lockForm{display:grid;gap:12px;padding-top:12px;text-align:center}#lockForm p{color:var(--muted)}#lockForm p.bad{color:var(--red)}#lockForm p:empty{display:none}
