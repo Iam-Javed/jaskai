@@ -59,3 +59,13 @@ test('weather falls back to the second service, trains explain errors', async ()
     assert.match((await V.train({ number: '99999' })).text, /not found/); assert.match((await V.train({ name: 'exp' })).text, /several trains/); assert.ok(!seen.some(u => u.includes('apiKey')));
   } finally { globalThis.fetch = old; }
 });
+
+test('clear weather and train questions work even when the model misses them', () => {
+  const none = '{"weather":null,"train":null}', place = q => V.readPlan(none, q).weather?.place;
+  for (const [q, p] of [['Weather in Chennai today', 'Chennai'], ['weather in chennai today', 'chennai'], ['whether in chennai today', 'chennai'], ['temp in Chennai now', 'Chennai'], ['Chennai weather', 'Chennai'], ['What is the weather in New Delhi right now?', 'New Delhi'], ['will it rain in Hyderabad tomorrow', 'Hyderabad']]) { assert.equal(V.wantsLive(q), true, q); assert.equal(place(q), p, q); }
+  assert.equal(place('what is the weather today'), null); assert.ok(V.readPlan(none, 'what is the weather today').weather);
+  for (const q of ['How is the climate in Hyderabad', 'Is it hot in Chennai?', 'Chennai whether report', 'chennai climate today']) assert.equal(V.wantsLive(q), true, q);
+  for (const q of ['What does the temperature setting do in an LLM model?', 'CPU temperature in Linux', 'What is weather?', 'What is climate change?']) assert.equal(V.readPlan(none, q).weather, null, q);
+  for (const q of ['Check whether the pod is running', 'How do I know whether a port is open?', 'hot reload in React']) assert.equal(V.readPlan(none, q).weather, null, q);
+  assert.equal(V.readPlan('{"weather":"Chennai","train":null}', 'x').weather.place, 'Chennai'); assert.equal(V.readPlan(none, 'where is train 12951 now').train.number, '12951');
+});

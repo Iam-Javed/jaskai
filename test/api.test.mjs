@@ -29,3 +29,15 @@ test('portfolio assistant: only listed sites, only known facts, limited', async 
   } finally { globalThis.fetch = real; }
 });
 test('refuses to run open on Vercel without a passcode', async () => { delete process.env.APP_PASSCODE; process.env.VERCEL = '1'; assert.equal((await core.ask(req(q))).status, 503); });
+test('a weather question gets live data, even after an earlier "I cannot check"', async () => {
+  const real = globalThis.fetch, sent = []; const t = ['2026-12-25T13:00'];
+  globalThis.fetch = async (u, o) => { u = String(u); const j = x => new Response(JSON.stringify(x));
+    if (u.includes('geocoding')) return j({ results: [{ name: 'Chennai', admin1: 'Tamil Nadu', country: 'India', country_code: 'IN', latitude: 13, longitude: 80 }] });
+    if (u.includes('open-meteo')) return j({ current: { time: '2026-12-25T13:15', temperature_2m: 29, relative_humidity_2m: 54, apparent_temperature: 31, precipitation: 0, weather_code: 1, wind_speed_10m: 14 }, hourly: { time: t, temperature_2m: [29], precipitation_probability: [4], weather_code: [1] }, daily: { time: ['2026-12-25'], weather_code: [1], temperature_2m_max: [29], temperature_2m_min: [25], precipitation_sum: [0], precipitation_probability_max: [4], sunrise: ['2026-12-25T06:28'], sunset: ['2026-12-25T17:49'] } });
+    if (u.includes('groq')) { const b = JSON.parse(o.body); sent.push(b); const c = b.messages[0].content.startsWith('Decide') ? '{"weather":null,"train":null}' : 'It is 29°C.'; return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: c } }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n`); }
+    return real(u, o); };
+  try {
+    const l = (await (await core.ask(req({ provider: 'groq', messages: [{ role: 'user', content: 'weather in chennai' }, { role: 'assistant', content: 'I cannot check live weather data here.' }, { role: 'user', content: 'Weather in Chennai today' }] }))).text()).trim().split('\n').map(JSON.parse);
+    const last = sent.at(-1), all = JSON.stringify(last.messages); assert.match(all, /LIVE WEATHER for Chennai/); assert.doesNotMatch(all, /You have no internet access|I cannot check live/); assert.match(l.find(x => x.sources).sources[0].title, /Open-Meteo/); assert.equal(l.map(x => x.text || '').join(''), 'It is 29°C.');
+  } finally { globalThis.fetch = real; }
+});

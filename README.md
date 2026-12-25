@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.7.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.7.1
 
 ## What it does
 
@@ -146,6 +146,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.7.1 | Fixed weather and train questions that were answered with "I cannot check" |
 | 2.7.0 | Reads pasted links and public code, live weather, live Indian train status, and an AI on/off switch for the super admin |
 | 2.6.0 | Accounts, Google sign-in, roles, privileges, daily limits, admin panel and activity log |
 | 2.5.1 | Portfolio assistant sticks more closely to the published facts |
