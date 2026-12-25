@@ -55,7 +55,7 @@ article pre{background:var(--panel);border:1px solid var(--line);border-radius:1
 .comp{grid-area:comp;display:grid;gap:10px}
 #hear{font-size:14px;color:var(--muted);max-height:4.4em;overflow-y:auto;overflow-wrap:anywhere;padding:0 4px}#hear:empty{display:none}#hear.bad{color:var(--red)}
 .mic{position:relative;min-height:52px;border:0;border-radius:16px;background:var(--green-bg);color:#fff;font-weight:600;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
-.mic i{width:11px;height:11px;border-radius:50%;background:#fff;transition:border-radius .3s var(--spring)}
+.mic i{width:11px;height:11px;border-radius:50%;background:#fff;transform:scale(calc(1 + var(--lv,0)*.9));transition:border-radius .3s var(--spring),transform .12s}
 .mic.live{background:#c93c37}.mic.live i{border-radius:3px}
 .mic.live::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #f85149;animation:ring 1.6s ease-out infinite;pointer-events:none}
 @keyframes ring{to{transform:scale(1.03,1.25);opacity:0}}

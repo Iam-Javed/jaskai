@@ -1,8 +1,9 @@
+import { RATE, segmenter, openAudio } from './hear.js';
 export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const KEY = 'voice-answers', EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
 export const hooks = { onText: null, hold: false, status: '' }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -142,6 +143,27 @@ function speech() {
   r.onend = () => { if (on) return setTimeout(() => { if (on) try { r.start(); } catch {} }, 200); micUI(false); flush(); if (fatal === 'clip') return clip(); if (fatal) say(fatal, 1); };
   r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
 }
+// Accurate hearing: clips go to Whisper on the server, with a list of technical words.
+const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms) });
+export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
+async function smart() {
+  let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
+  let talking = false, open = 0, on = true, unsure = false, chain = Promise.resolve(), close;
+  const finish = () => { if (open || talking || !heard) return; clearTimeout(timer); timer = setTimeout(() => { if (open || talking) return; const u = unsure; unsure = false; if (u) check(); else flush(); }, on ? 350 : 0); };
+  const check = () => { $('text').value = ($('text').value + ' ' + heard).trim(); heard = ''; grow(); say('I am not sure I heard that right. Fix the text if needed, then press send.'); };
+  const seg = segmenter({ pause: 9, longest: 250,
+    onLevel: (v, t) => { if (!on) return; $('mic').style.setProperty('--lv', Math.min(1, v * 9).toFixed(2)); if (t !== talking) { talking = t; if (t) { clearTimeout(timer); say((heard + ' …').trim()); } else finish(); } },
+    onClip: pcm => {
+      open++; say((heard + ' writing…').trim()); const job = listenTo(pcm); job.catch(() => {});
+      chain = chain.then(async () => {
+        try { const r = await job; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } open--; say(heard || (on ? 'Listening…' : '')); finish(); }
+        catch (e) { open--; if (!on) return say(e.message, 1); stopFn(); if (SR) { say('Accurate hearing is not available now, so I switched to browser hearing. ' + e.message, 1); setTimeout(speech, 1500); } else say(e.message, 1); }
+      });
+    } });
+  try { close = await openAudio(s, seg); } catch { s.getTracks().forEach(t => t.stop()); return SR ? speech() : clip(); }
+  micUI(true); say('Listening…'); stopFn = () => { if (!on) return; on = false; talking = false; close(); micUI(false); $('mic').style.removeProperty('--lv'); if (!open) { finish(); if (!heard) say(''); } };
+  s.getAudioTracks()[0].onended = () => stopFn();
+}
 // Browsers without speech recognition: record a clip and transcribe it on the server.
 async function clip() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return say('Microphone is blocked or missing. Allow it, then try again.', 1); }
@@ -150,10 +172,10 @@ async function clip() {
   m.start(); micUI(true); say('Recording. Press Stop listening to get the answer.'); stopFn = () => m.stop();
 }
 export const stopMic = () => { if (live) stopFn?.(); };
-$('mic').onclick = () => { if (live) return stopFn?.(); if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
+$('mic').onclick = () => { if (live) return stopFn?.(); if (cfg?.transcribe && opt.hear === 'ai' && window.AudioWorkletNode) smart(); else if (SR) speech(); else if (cfg?.transcribe && window.MediaRecorder) clip(); else say('This browser has no speech recognition. Use Chrome, Edge or Safari.', 1); };
 
 /* ---------- recordings: converted to 16 kHz mono and sent in parts, so any length up to 2 hours fits ---------- */
-export const RATE = 16000; const PART = RATE * 120;
+const PART = RATE * 120;
 export function wav(pcm) {
   const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), str = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   str(0, 'RIFF'); b.setUint32(4, 36 + pcm.length * 2, true); str(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, RATE, true); b.setUint32(28, RATE * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); str(36, 'data'); b.setUint32(40, pcm.length * 2, true);
@@ -176,7 +198,7 @@ async function recording(f, src) {
     const ps = parts(pcm); let text = '';
     for (let i = 0; i < ps.length; i++) {
       if (ps.length > 1) say(`Transcribing part ${i + 1} of ${ps.length}…`); else say('Transcribing…');
-      text += ' ' + (await (await api('transcribe', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav' }, body: wav(ps[i]) })).json()).text;
+      text += ' ' + (await listenTo(ps[i])).text;
     }
     text = text.trim(); if (!text) throw Error('No speech was found in that recording.');
     if (src === 'mic') { say(''); return add(text, 'mic'); }
@@ -195,8 +217,10 @@ $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isCompos
 $('comp').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; grow(); add(t, 'typed'); };
 $('clear').onclick = () => { ctl?.abort(); items = []; say(''); draw(); };
 $('chips').append(...EXAMPLES.map(q => { const b = el('button', 'chip', q); b.onclick = () => add(q, 'typed'); return b; }));
-function segs() { $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
+function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; }
 for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
+$('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
+$('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };
 for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }
 $('openSet').onclick = () => $('set').showModal();

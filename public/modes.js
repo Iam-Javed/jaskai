@@ -1,5 +1,6 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
-import { $, el, hooks, opt, save, cfg, pill, say, api, post, inline, wav, RATE, stopMic } from './app.js';
+import { $, el, hooks, opt, save, cfg, pill, say, post, inline, stopMic, listenTo } from './app.js';
+import { segmenter, openAudio } from './hear.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
 function print(out, node) { const s = near(out); out.querySelector('.hello')?.remove(); out.append(node); if (s) out.scrollTop = out.scrollHeight; }
@@ -29,7 +30,7 @@ function capUI() {
   $('capTips').hidden = !!lines.length || !!cap; $('capCopy').hidden = $('capClear').hidden = !lines.length;
 }
 function stopCapture(msg) {
-  if (!cap) return; const c = cap; cap = null; c.cut(); c.stream.getTracks().forEach(t => t.stop()); c.ac.close(); capUI(); say(msg || '');
+  if (!cap) return; const c = cap; cap = null; c.close(); capUI(); say(msg || '');
 }
 async function start(src) {
   if (!cfg?.transcribe) return say('Captions need GROQ_API_KEY or OPENAI_API_KEY in Vercel.', 1);
@@ -40,34 +41,16 @@ async function start(src) {
       : await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) { return say(e.name === 'NotAllowedError' ? 'Permission was not given, so nothing is being captured.' : 'Could not capture the sound: ' + e.message, 1); }
   if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); return say('No sound was shared. Try again, pick the meeting’s tab and turn on “Also share tab audio”.', 1); }
-  let ac;
-  try {
-    ac = new AudioContext({ sampleRate: RATE }); await ac.audioWorklet.addModule('/tap.js');
-    const node = new AudioWorkletNode(ac, 'tap'), seg = segmenter(); node.port.onmessage = e => seg.push(e.data);
-    ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node).connect(ac.destination);
-    cap = { stream, ac, cut: seg.cut }; fails = 0; await ac.resume();
-  } catch { stream.getTracks().forEach(t => t.stop()); ac?.close(); cap = null; return say('This browser cannot process live sound. Use Chrome or Edge.', 1); }
+  const seg = segmenter(cfg.slow ? { pause: 7, min: 80, hardPause: 20, longest: 200, onClip: caption } : { onClip: caption }); // free plans allow few requests
+  try { cap = { close: await openAudio(stream, seg) }; fails = 0; } catch { stream.getTracks().forEach(t => t.stop()); return say('This browser cannot process live sound. Use Chrome or Edge.', 1); }
   stream.getAudioTracks()[0].onended = () => stopCapture('Sharing ended.');
   capUI(); say('Captions are on. They appear a moment after each pause.');
-}
-// Splits speech at pauses. The threshold follows the background noise.
-function segmenter() {
-  let buf = [], voiced = 0, quiet = 0, floor = .01;
-  const cut = () => { if (voiced >= 4) { const p = new Float32Array(buf.length * 1600); buf.forEach((b, i) => p.set(b, i * 1600)); caption(p); } buf = []; voiced = quiet = 0; };
-  return { cut, push(b) {
-    let s = 0; for (const v of b) s += v * v; const rms = Math.sqrt(s / b.length);
-    floor = Math.min(.02, rms < floor ? rms : floor * 1.01 + 1e-6);
-    const loud = rms > Math.max(.006, floor * 2.5); buf.push(b);
-    if (loud) { voiced++; quiet = 0; } else quiet++;
-    if (!voiced) { if (buf.length > 3) buf.shift(); } else if (cfg.slow ? (quiet >= 7 && buf.length >= 80) || quiet >= 20 || buf.length >= 200 : quiet >= 7 || buf.length >= 120) cut(); // free plans allow few requests
-  } };
 }
 async function caption(pcm) {
   const ln = { text: '', done: false }, li = el('li', 'wait', '…'), s = near($('caps').parentElement); lines.push(ln); $('caps').append(li); capUI();
   const box = $('caps').parentElement; if (s) box.scrollTop = box.scrollHeight;
   try {
-    const r = await api('transcribe', { method: 'POST', headers: { 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav' }, body: wav(pcm) });
-    ln.text = (await r.json()).text.trim(); fails = 0;
+    ln.text = (await listenTo(pcm, 'meeting')).text.trim(); fails = 0;
   } catch (e) { if (++fails >= 3) stopCapture(); say(e.message, 1); }
   ln.done = true;
   if (ln.text) { li.textContent = ln.text; li.className = ''; } else { li.remove(); lines = lines.filter(x => x !== ln); }

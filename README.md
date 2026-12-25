@@ -44,7 +44,8 @@ npm test               # uses a mock AI, costs nothing
 
 ## Good to know
 
-- Live voice works in Chrome, Edge and Safari. The browser may send the audio to Google or Apple to turn it into text.
+- Hearing has two settings. **Accurate** records speech and sends each sentence to Whisper (Groq) or OpenAI, with a list of DevOps terms plus your own words. **Browser** uses the browser's speech recognition, which may send audio to Google or Apple.
+- If the app is unsure what it heard, it puts the text in the box for you to check instead of answering.
 - Recordings are converted to 16 kHz mono in the browser and sent in 2-minute parts, because Vercel accepts 4.5 MB per request.
 - Questions, answers, your name, scrum notes and the passcode are saved only in your browser. Text is sent to the AI you choose when it is needed.
 - Tell people before you record them.
