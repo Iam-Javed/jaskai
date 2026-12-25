@@ -1,5 +1,5 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
-import { $, el, hooks, opt, save, cfg, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
+import { $, el, hooks, opt, save, cfg, allowed, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
@@ -11,9 +11,10 @@ const idioms = (a, list) => { for (const i of Array.isArray(list) ? list : []) i
 const coach = async (kind, data) => (await post('coach', { kind, provider: opt.prov, data })).json();
 
 /* ---------- mode switch ---------- */
-function mode(m) {
-  opt.mode = ['ask', 'meet', 'prac'].includes(m) ? m : 'ask'; stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
-  document.body.dataset.mode = opt.mode; say('');
+export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () => allowed('meeting'), prac: () => allowed('practice'), admin: () => !!cfg?.user && cfg.user.role !== 'user' };
+export function mode(m) {
+  opt.mode = TABS[m] && (m === 'admin' || !cfg || TABS[m]()) ? m : Object.keys(TABS).find(k => TABS[k]()) || 'ask'; stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
+  document.body.dataset.mode = opt.mode; $('barTitle').textContent = opt.mode === 'admin' ? 'Admin' : 'Answers'; hooks.onMode?.(opt.mode); say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
   $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Type a question';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();

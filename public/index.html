@@ -16,7 +16,7 @@
 <body>
 <header class="top">
   <div class="brand"><img src="/icon-192.png" alt="" width="30" height="30"><h1>JaskAi</h1><span class="pill" id="pill" role="status">ready</span></div>
-  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Ask</button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Meeting</button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg>Practice</button></nav>
+  <nav class="seg" id="modes" aria-label="Mode"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg>Ask</button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>Meeting</button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg>Practice</button><button data-v="admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg>Admin</button></nav>
   <button class="btn" id="openSet">Settings</button>
 </header>
 
@@ -39,11 +39,19 @@
   <p id="pWeak" class="weak"></p>
 </section>
 
+<section class="qs m-admin" aria-label="People">
+  <div class="head"><h2>Admin</h2></div>
+  <div class="anav" id="anav"><button data-p="overview">Overview</button><button data-p="logs">Activity</button></div>
+  <input id="afind" type="search" placeholder="Search people" aria-label="Search people">
+  <ol id="people"></ol>
+</section>
+
 <main class="term" aria-label="Answers">
-  <div class="bar"><b>Answers</b><span id="engine"></span></div>
+  <div class="bar"><b id="barTitle">Answers</b><span id="engine"></span></div>
   <div class="out m-ask" id="out" tabindex="0"><p class="hello" id="hello"><span class="green">$</span> waiting for a question <i class="cur"></i></p></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
   <div class="out m-prac" id="pout" tabindex="0"><p class="hello"><span class="green">$</span> press Next line, listen, then reply <i class="cur"></i></p></div>
+  <div class="out adm m-admin" id="aout" tabindex="0"></div>
 </main>
 
 <form class="comp" id="comp">
@@ -73,10 +81,32 @@
   <label class="group col"><span>Scrum notes<small>Yesterday, today, blockers. Replies use only these. Leave out passwords and client secrets.</small></span><textarea id="notes" rows="5" maxlength="6000" placeholder="Yesterday: fixed the staging pipeline&#10;Today: testing the prod release&#10;Blocker: waiting for DNS access"></textarea></label>
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
+  <div id="acct" hidden></div>
 </dialog>
 
 <dialog id="ok" aria-label="Before you start">
   <div class="okbox"><h2>Before you start</h2><p>The call audio goes to <span id="sttName">OpenAI</span> to become text, and the text goes to your chosen AI. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
+</dialog>
+
+<dialog id="auth" class="full" aria-label="Sign in">
+  <div class="card" id="signBox">
+    <img src="/icon-192.png" alt=""><h2>JaskAi</h2><p class="sub">Ask by voice or text. Get a clear answer.</p>
+    <a class="btn big" id="goog" href="/api/google" hidden>Continue with Google</a><p class="or" id="orLine" hidden>or use your email</p>
+    <div class="seg" id="which" role="group"><button type="button" data-v="login" aria-pressed="true">Sign in</button><button type="button" data-v="signup" aria-pressed="false">Create account</button></div>
+    <form id="authForm">
+      <label data-up hidden>Name<input id="aName" autocomplete="name" maxlength="60"></label>
+      <label>Email<input id="aMail" type="email" autocomplete="username" required maxlength="120"></label>
+      <label>Password<input id="aPass" type="password" autocomplete="current-password" required maxlength="200"></label>
+      <label id="codeBox" hidden>Setup code<input id="aCode" type="password" autocomplete="off" maxlength="200"></label>
+      <p class="bad" id="aErr" role="alert"></p>
+      <button class="btn green-btn big" id="aGo">Sign in</button>
+    </form>
+    <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved.</p>
+  </div>
+  <div class="card" id="waitBox" hidden>
+    <img src="/icon-192.png" alt=""><h2>Waiting for access</h2><p class="sub" id="waitText"></p>
+    <button class="btn green-btn big" id="again">Check again</button><button class="link" id="waitOut">Sign out</button>
+  </div>
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">
@@ -84,6 +114,6 @@
   <input type="password" id="code" autocomplete="current-password" aria-label="Passcode" required>
   <p class="bad" id="lockErr" role="alert"></p><button class="btn green-btn">Unlock</button></form>
 </dialog>
-<script src="/modes.js" type="module"></script>
+<script src="/account.js" type="module"></script>
 </body>
 </html>

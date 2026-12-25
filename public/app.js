@@ -1,8 +1,10 @@
 import { RATE, segmenter, openAudio, loadVoiceDetector } from './hear.js';
 export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
-const KEY = 'voice-answers', EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
-export const hooks = { onText: null, hold: false, status: '' }; // set by modes.js
+const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
+export const KEY = 'voice-answers' + (uid && ':' + uid);
+const EXAMPLES = ['What is a StatefulSet in Kubernetes?', 'How does DNS work?', 'What is the weather in Chennai today?'];
+export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
 const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
 
 /* ---------- saved on this device ---------- */
@@ -10,7 +12,7 @@ let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } cat
 export const opt = { ...DEF, ...saved.opt };
 let code = saved.code || '';
 let items = (saved.items || []).map(x => ['run', 'wait'].includes(x.st) ? { ...x, st: 'err', err: 'Interrupted by a page reload.' } : x);
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} };
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-60) })); } catch {} hooks.onSave?.(); };
 
 let writing = false, ready = null;
 export let cfg = null; let busy = false, ctl = null, sel = 0, live = false;
@@ -23,19 +25,20 @@ export async function api(path, init = {}) {
   const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
   if (r.ok) return r;
   const e = Error((await r.json().catch(() => ({}))).error || 'The server returned ' + r.status);
-  if (r.status === 401) lock(code ? e.message : '');
+  if (r.status === 401 && path !== 'auth') { if (cfg?.accounts) hooks.onOut?.(); else lock(code ? e.message : ''); }
   throw e;
 }
 export const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
 function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
 $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
-async function connect() {
+export const allowed = p => !cfg?.user || cfg.user.perms.includes(p);
+export async function connect() {
   try {
-    cfg = await (await api('config')).json(); down = ''; save();
+    const c = await (await api('config')).json(); down = ''; if (c.accounts && hooks.onConfig?.(c) === false) return; cfg = c; save();
     if (!cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
-    $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe;
+    $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe || !allowed('upload');
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1); pump();
   } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
@@ -67,7 +70,7 @@ function prepare(q) {
 function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); const it = { id: Date.now() + '-' + Math.random().toString(36).slice(2, 8), q, src, st: 'wait', a: '' }; items.push(it); sel = it.id; draw(true); pump(); }
 async function pump() {
-  if (busy) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
+  if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
   busy = true; Object.assign(it, { st: 'run', a: '', err: '', links: [], cut: false }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let queued = false;
@@ -176,7 +179,7 @@ async function smart() {
       if (t) { clearTimeout(end); clearTimeout(idle); drop(); say((heard + ' …').trim()); } else end = setTimeout(stop, Math.max(0, last + gap - now));
     },
     onClip: pcm => {
-      open++; say((heard + ' writing…').trim()); const job = listenTo(pcm); job.catch(() => {});
+      open++; say((heard + ' writing…').trim()); const job = listenTo(pcm, hooks.hold ? 'practice' : 'ask'); job.catch(() => {});
       chain = chain.then(async () => {
         try {
           const r = await job; open--; if (r.text) { heard = (heard + ' ' + r.text).trim(); if (!r.sure) unsure = true; } say(heard);
@@ -224,7 +227,7 @@ async function recording(f, src) {
     const ps = parts(pcm); let text = '';
     for (let i = 0; i < ps.length; i++) {
       if (ps.length > 1) say(`Transcribing part ${i + 1} of ${ps.length}…`); else say('Transcribing…');
-      text += ' ' + (await listenTo(ps[i])).text;
+      text += ' ' + (await listenTo(ps[i], src === 'mic' ? hooks.hold ? 'practice' : 'ask' : 'upload')).text;
     }
     text = text.trim(); if (!text) throw Error('No speech was found in that recording.');
     if (src === 'mic') { say(''); return add(text, 'mic'); }
@@ -246,7 +249,7 @@ $('chips').append(...EXAMPLES.map(q => { const b = el('button', 'chip', q); b.on
 // Slides the highlight of a segmented control to the chosen button.
 export function thumb() { for (const s of document.querySelectorAll('.seg')) { const b = s.querySelector('[aria-pressed=true]'); if (b?.offsetWidth) { s.style.setProperty('--x', b.offsetLeft + 'px'); s.style.setProperty('--w', b.offsetWidth + 'px'); } } }
 addEventListener('resize', thumb);
-function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false; for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; thumb(); }
+function segs() { $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false || !allowed('web'); for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); $('engine').textContent = cfg?.providers.find(p => p.id === opt.prov)?.label || ''; thumb(); }
 for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; segs(); save(); } };
 $('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
 $('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };

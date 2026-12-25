@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (passcode needed) · **Current version:** 2.5.1
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.6.0
 
 ## What it does
 
@@ -36,6 +36,22 @@ The screen is 30% questions and 70% terminal-style answers. On phones the two ar
 - **Unclear speech:** if it is unsure what it heard, it puts the text in the box to check instead of answering.
 - **Limits:** on Groq, if one model's limit is used up, a second model takes over.
 
+## Accounts and access
+
+People sign in with email and password, or with Google. A new account can use nothing until the super admin switches something on. Everything is managed in the app, under **Admin**.
+
+| Role | Priority | Can use | Daily limit | People and privileges |
+|---|---|---|---|---|
+| Super admin | P1 | Everything | None | Sees and changes everything, reads the activity log |
+| Admin | P2 | All tabs | Set by the super admin | Can look, cannot change |
+| User | P3 | Only what is switched on | Set by the super admin | Hidden |
+
+Privileges: Ask, Recordings, Meeting, Practice, Web search. The server checks role, privilege and limit on every request; hiding tabs is only for looks.
+
+**Safety:** passwords are hashed with scrypt, only the hash of a session cookie is stored, sign-in tries are limited, and the owner's email needs the setup code (`APP_PASSCODE`) or Google to register. Changes to access apply within about 20 seconds.
+
+**In MongoDB** (`jaskai` database, created by itself): `users`, `sessions`, `logs`, `counters`, `settings`. Logs hold sign-ins, admin changes, questions with answers, and practice replies, and delete themselves after 90 days. Meeting captions and portfolio visitors' questions are never stored, only that they happened. At most 5 connections per server instance, to stay friendly to a shared free cluster.
+
 ## The portfolio assistant
 
 `/api/profile-ask` and `/api/profile-hear` are the only endpoints without a passcode, so they are narrow on purpose:
@@ -55,13 +71,16 @@ The screen is 30% questions and 70% terminal-style answers. On phones the two ar
 | Answers | Groq, Claude or OpenAI, whichever key is set |
 | Voice detector | Silero VAD with ONNX Runtime Web |
 | Practice voices | The browser's own voices |
+| Accounts and logs | MongoDB Atlas, Google OpenID Connect |
 | Hosting | Vercel, deployed on every push to `main` |
 
 ## Project layout
 
 ```
 api/          one small file per endpoint
-lib/core.mjs  all server logic
+lib/core.mjs  AI, speech and the portfolio assistant
+lib/auth.mjs  accounts, roles, limits, admin
+lib/db.mjs    MongoDB
 public/       the page, styles and voice code
 public/vad/   voice detector and its runtime
 test/         API tests
@@ -74,7 +93,11 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 
 | Name | Needed | What it does |
 |---|---|---|
-| `APP_PASSCODE` | Yes | Locks the app, so strangers cannot use up your AI limits or credit |
+| `MONGODB_URI` | Yes | Connection string of the MongoDB cluster. Without it the app runs for one person with the passcode |
+| `SUPER_ADMIN_EMAIL` | Yes | The one account that is super admin |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | Turn on Google sign-in. Redirect URI: `https://jaskai.vercel.app/api/google` |
+| `MONGODB_DB`, `APP_URL` | No | Another database name or app address |
+| `APP_PASSCODE` | Yes | Setup code for creating the super admin with a password |
 | `GROQ_API_KEY` | One of the three | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `ANTHROPIC_API_KEY` | One of the three | Answers from Claude, with web search |
 | `OPENAI_API_KEY` | One of the three | Answers with web search, recordings and captions |
@@ -87,13 +110,14 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 cp .env.example .env   # fill in your own values
 npm run dev            # http://localhost:3000
 npm test               # uses a mock AI, costs nothing
+TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test   # also tests accounts, on a throwaway database
 ```
 
 ## Privacy and security
 
 - API keys stay on the server and never reach the browser.
-- The server refuses to answer on Vercel until a passcode is set.
-- Questions, answers, notes and settings are saved only in your browser. Meeting captions are not saved at all.
+- The server answers only signed-in people with the right privilege.
+- Settings, notes, questions, answers and practice replies are saved in the owner's MongoDB. Meeting captions are not saved at all.
 - Speech clips and text are sent to the AI service you choose. With browser hearing, the browser may send audio to Google or Apple.
 - The app is a normal visible window. Tell people before you caption or record them, and follow your company's rules.
 
@@ -110,6 +134,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.6.0 | Accounts, Google sign-in, roles, privileges, daily limits, admin panel and activity log |
 | 2.5.1 | Portfolio assistant sticks more closely to the published facts |
 | 2.5.0 | Renamed to JaskAi, new Mac and iPhone style design, pull to refresh, assistant for the portfolio |
 | 2.4.0 | Real speech detection, 2-second stop, answers prepared during the pause, second model when a limit is reached |

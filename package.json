@@ -1,6 +1,6 @@
 {
   "name": "jaskai",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,5 +9,9 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env dev.mjs",
     "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/functions": "^4.0.8",
+    "mongodb": "^8.0.0"
   }
 }

@@ -1,0 +1,100 @@
+// Needs a throwaway MongoDB: TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+const skip = !process.env.TEST_MONGODB_URI && 'set TEST_MONGODB_URI';
+const boss = 'owner@example.com', CODE = 'setup-code-123';
+let who; // what the pretend Google says
+const srv = http.createServer(async (q, r) => {
+  let b = ''; for await (const c of q) b += c;
+  if (q.url === '/token') { const p = new URLSearchParams(b); assert.ok(p.get('code_verifier')); return r.end(JSON.stringify({ id_token: 'h.' + Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'gid', exp: Date.now() / 1000 + 60, ...who })).toString('base64url') + '.s' })); }
+  if (q.url.includes('transcriptions')) return r.end(JSON.stringify({ text: 'hello there friend' }));
+  const t = b.includes('JSON object') ? '{"score":8,"points":[]}' : b.includes('JSON array') ? '["A?"]' : 'Answer text';
+  r.end(`data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n`);
+});
+if (!skip) {
+  await new Promise(f => srv.listen(0, f)); const at = `http://127.0.0.1:${srv.address().port}`;
+  for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) delete process.env[k];
+  Object.assign(process.env, { MONGODB_URI: process.env.TEST_MONGODB_URI, MONGODB_DB: 'jaskai_test_' + Date.now(), SUPER_ADMIN_EMAIL: boss, APP_PASSCODE: CODE, GROQ_API_KEY: 'k', GROQ_BASE_URL: at, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 's', GOOGLE_TOKEN_URL: at + '/token', APP_URL: 'http://app.test' });
+}
+const A = skip ? {} : await import('../lib/auth.mjs'), C = skip ? {} : await import('../lib/core.mjs'), D = skip ? {} : await import('../lib/db.mjs');
+let n = 0;
+const call = async (fn, body, { cookie = '', headers = {}, ip = '9.9.9.' + ++n, raw } = {}) => { const r = await fn(new Request('http://app.test/api/x', { method: 'POST', headers: { host: 'app.test', cookie, 'x-real-ip': ip, ...headers }, body: raw || JSON.stringify(body) })); const t = await r.text(); let j; try { j = JSON.parse(t.split('\n')[0]); } catch {} return { status: r.status, j, t, cookie: r.headers.getSetCookie()[0]?.split(';')[0], set: r.headers.getSetCookie() }; };
+const auth = (b, o) => call(A.auth, b, o), adm = (b, cookie) => call(A.admin, b, { cookie });
+const ask = (cookie, o) => call(C.ask, { messages: [{ role: 'user', content: 'What is DNS?' }] }, { cookie, ...o });
+const signup = (email, o = {}) => auth({ do: 'signup', email, name: 'Test', password: 'long enough pw', ...o });
+const me = cookie => C.config(new Request('http://app.test/api/config', { headers: { cookie } })).then(r => r.json());
+const google = async (claims, cookie0 = '') => {
+  const s = await A.google(new Request('http://app.test/api/google', { headers: { host: 'app.test', cookie: cookie0 } })), u = new URL(s.headers.get('location')); who = { nonce: u.searchParams.get('nonce'), email_verified: true, ...claims };
+  const c = s.headers.getSetCookie()[0].split(';')[0], r = await A.google(new Request(`http://app.test/api/google?code=x&state=${u.searchParams.get('state')}`, { headers: { host: 'app.test', cookie: c, 'x-real-ip': '8.8.8.' + ++n } }));
+  return { to: r.headers.get('location'), cookie: r.headers.getSetCookie().find(x => x.startsWith('jaskai='))?.split(';')[0], start: u };
+};
+const S = {};
+test('accounts', { skip }, async t => {
+  t.after(async () => { await (await D.db()).dropDatabase().catch(() => {}); await D.closeDb(); srv.close(); });
+  await t.test('nobody can claim the owner email without the setup code', async () => {
+    let r = await signup(boss); assert.equal(r.status, 403); assert.equal(r.j.code, true);
+    assert.equal((await signup(boss, { code: 'wrong' })).status, 403); assert.equal((await signup(' OWNER@example.com ')).status, 403);
+    r = await signup(boss, { code: CODE }); assert.equal(r.status, 200); assert.equal(r.j.user.role, 'super'); S.boss = r.cookie;
+    assert.match(r.set[0], /HttpOnly; SameSite=Lax/);
+  });
+  await t.test('a new account is signed in but can use nothing', async () => {
+    const r = await signup('asha@example.com', { role: 'super', perms: ['ask'] }); S.asha = r.cookie; S.id = r.j.user.id; assert.equal(r.j.user.role, 'user'); assert.deepEqual(r.j.user.perms, []);
+    assert.equal((await ask(S.asha)).status, 403); assert.equal((await call(C.coach, { kind: 'line', data: {} }, { cookie: S.asha })).status, 403); assert.equal((await call(C.extract, { text: 'x' }, { cookie: S.asha })).status, 403); assert.equal((await call(C.transcribe, 0, { cookie: S.asha, raw: 'x' })).status, 403);
+    assert.equal((await ask('')).status, 401); assert.equal((await ask('jaskai=made-up')).status, 401); assert.equal((await signup('asha@example.com')).status, 409);
+  });
+  await t.test('users cannot see or change users', async () => { for (const b of [{ do: 'users' }, { do: 'overview' }, { do: 'logs' }, { do: 'save', id: S.id, perms: ['ask'] }]) { assert.equal((await adm(b, S.asha)).status, 404); assert.equal((await adm(b, '')).status, 401); } });
+  await t.test('each privilege opens only its own part', async () => {
+    assert.equal((await adm({ do: 'save', id: S.id, perms: ['ask'], limits: { ai: 2, voice: 1 } }, S.boss)).status, 200);
+    const v = use => call(C.transcribe, 0, { cookie: S.asha, raw: 'x', headers: { 'x-use': use } });
+    assert.equal((await ask(S.asha)).status, 200); assert.equal((await v('meeting')).status, 403); assert.equal((await v('upload')).status, 403); assert.equal((await v('ask')).status, 200);
+    assert.equal((await call(C.coach, { kind: 'score', data: {} }, { cookie: S.asha })).status, 403); assert.equal((await call(C.coach, { kind: 'meeting', data: {} }, { cookie: S.asha })).status, 403);
+    assert.deepEqual((await me(S.asha)).user.perms, ['ask']);
+  });
+  await t.test('daily limits stop users but not the super admin', async () => {
+    const r = []; for (let i = 0; i < 3; i++) r.push((await ask(S.asha)).status); assert.deepEqual(r, [200, 429, 429]);
+    assert.equal((await call(C.transcribe, 0, { cookie: S.asha, raw: 'x', headers: { 'x-use': 'ask' } })).status, 429);
+    for (let i = 0; i < 5; i++) assert.equal((await ask(S.boss)).status, 200); assert.equal((await me(S.boss)).user.limits, null);
+  });
+  await t.test('admins can look at users but not change anything or read logs', async () => {
+    const r = await signup('admin@example.com'); S.adm = r.cookie; S.admId = r.j.user.id; await adm({ do: 'save', id: S.admId, role: 'admin' }, S.boss);
+    const l = await adm({ do: 'users' }, S.adm); assert.equal(l.status, 200); assert.equal(l.j.edit, false); assert.equal(l.j.users.length, 3); assert.doesNotMatch(l.t, /"pass"|prefs/);
+    for (const b of [{ do: 'save', id: S.admId, role: 'admin' }, { do: 'save', id: S.id, perms: ['ask', 'web'] }, { do: 'remove', id: S.id }, { do: 'signout', id: S.id }, { do: 'defaults', limits: { ai: 9, voice: 9 } }, { do: 'logs' }]) assert.equal((await adm(b, S.adm)).status, 403, b.do);
+    assert.equal((await ask(S.adm)).status, 200); await adm({ do: 'save', id: S.admId, limits: { ai: 1, voice: 0 } }, S.boss); assert.equal((await ask(S.adm)).status, 429);
+  });
+  await t.test('bad admin input is refused and the owner is protected', async () => {
+    const own = (await adm({ do: 'users' }, S.boss)).j.users.find(u => u.role === 'super').id;
+    for (const b of [{ do: 'save', id: own, blocked: true }, { do: 'remove', id: own }]) assert.equal((await adm(b, S.boss)).status, 403);
+    for (const b of [{ do: 'save', id: S.id, role: 'super' }, { do: 'save', id: S.id, perms: ['all'] }, { do: 'save', id: S.id, limits: { ai: -1, voice: 1 } }, { do: 'constructor' }]) assert.equal((await adm(b, S.boss)).status, 400);
+    assert.equal((await adm({ do: 'save', id: { $ne: null }, perms: [] }, S.boss)).status, 404);
+    assert.equal((await auth({ do: 'login', email: { $ne: null }, password: 'x' })).status, 400); assert.equal((await auth({ do: 'login', email: boss, password: { $ne: null } })).status, 400);
+    assert.equal((await ask(S.boss, { headers: { origin: 'https://evil.example' } })).status, 403);
+  });
+  await t.test('sign in, block, and too many tries', async () => {
+    const l = (p, ip) => auth({ do: 'login', email: 'asha@example.com', password: p }, { ip });
+    assert.equal((await l('long enough pw', '7.7.7.1')).status, 200); assert.equal((await l('nope nope nope', '7.7.7.2')).status, 401); assert.equal((await auth({ do: 'login', email: 'nobody@example.com', password: 'x' })).j.error, (await l('bad', '7.7.7.3')).j.error);
+    await adm({ do: 'save', id: S.id, blocked: true }, S.boss); assert.equal((await ask(S.asha)).status, 401); assert.equal((await l('long enough pw', '7.7.7.4')).status, 403); await adm({ do: 'save', id: S.id, blocked: false }, S.boss);
+    let last; for (let i = 0; i < 9; i++) last = await l('guess', '6.6.6.6'); assert.equal(last.status, 429);
+  });
+  await t.test('Google: new user, checks, and taking back an email someone else registered', async () => {
+    let g = await google({ sub: '1', email: 'New@Example.com', name: 'New <b>' }); assert.match(g.to, /signin=ok/); assert.equal(g.start.searchParams.get('redirect_uri'), 'http://app.test/api/google'); assert.equal((await me(g.cookie)).user.email, 'new@example.com'); assert.deepEqual((await me(g.cookie)).user.perms, []);
+    for (const bad of [{ nonce: 'x' }, { aud: 'other' }, { iss: 'https://evil' }, { exp: 1 }]) assert.match((await google({ sub: '2', email: 'x@example.com', ...bad })).to, /failed/); assert.match((await google({ sub: '2', email: 'x@example.com', email_verified: false })).to, /unverified/);
+    const r = await A.google(new Request('http://app.test/api/google?code=x&state=forged', { headers: { host: 'app.test' } })); assert.match(r.headers.get('location'), /expired/);
+    const thief = await signup('victim@example.com'); g = await google({ sub: '3', email: 'victim@example.com' }); assert.match(g.to, /ok/); assert.equal((await me(thief.cookie)).user, null); assert.equal((await auth({ do: 'login', email: 'victim@example.com', password: 'long enough pw' })).status, 401);
+    g = await google({ sub: '4', email: boss }); const m = (await me(g.cookie)).user; assert.equal(m.role, 'super'); assert.equal(m.hasPass, true); assert.equal((await me(S.boss)).user.role, 'super');
+  });
+  await t.test('password, settings, sign out and delete', async () => {
+    const p = (b, c) => auth({ do: 'password', ...b }, { cookie: c }); assert.equal((await p({ next: 'another long pw' }, S.asha)).status, 401);
+    S.asha = (await auth({ do: 'login', email: 'asha@example.com', password: 'long enough pw' })).cookie; const other = (await auth({ do: 'login', email: 'asha@example.com', password: 'long enough pw' })).cookie;
+    assert.equal((await p({ current: 'wrong', next: 'another long pw' }, S.asha)).status, 403); assert.equal((await p({ current: 'long enough pw', next: 'short' }, S.asha)).status, 400); assert.equal((await p({ current: 'long enough pw', next: 'another long pw' }, S.asha)).status, 200); assert.equal((await me(other)).user, null);
+    await auth({ do: 'prefs', prefs: { notes: 'Today: x', code: 'secret', auto: false } }, { cookie: S.asha }); const u = (await (await D.col('users')).findOne({ _id: S.id })); assert.deepEqual(u.prefs, { notes: 'Today: x', auto: false }); assert.doesNotMatch(JSON.stringify(u), /another long pw/);
+    assert.equal((await auth({ do: 'remove' }, { cookie: S.boss })).status, 403); assert.equal((await auth({ do: 'logout' }, { cookie: S.adm })).status, 200); assert.equal((await me(S.adm)).user, null);
+  });
+  await t.test('logs hold questions and answers, never passwords or captions', async () => {
+    await call(C.coach, { kind: 'meeting', data: { newLines: ['client secret words'] } }, { cookie: S.boss }); await new Promise(f => setTimeout(f, 300));
+    const r = await adm({ do: 'logs' }, S.boss), all = JSON.stringify(await (await D.col('logs')).find({}).toArray()); assert.equal(r.status, 200); assert.ok(r.j.logs.length > 15); assert.ok(r.j.logs.every((x, i, a) => !i || a[i - 1].at >= x.at));
+    assert.match(all, /What is DNS\?/); assert.match(all, /Answer text/); assert.match(all, /"meeting"/); assert.doesNotMatch(all, /client secret words|long enough pw|setup-code/);
+    await adm({ do: 'remove', id: S.id }, S.boss); assert.equal((await me(S.asha)).user, null); assert.equal(await (await D.col('logs')).countDocuments({ uid: S.id }), 0);
+    assert.equal((await adm({ do: 'overview' }, S.boss)).j.users, 4);
+  });
+});

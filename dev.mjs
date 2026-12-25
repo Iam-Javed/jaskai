@@ -3,8 +3,9 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import * as core from './lib/core.mjs';
+import { auth, google, admin } from './lib/auth.mjs';
 const PORT = +process.env.PORT || 3000, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', mjs: 'text/javascript', wasm: 'application/wasm', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
-const API = { 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach, 'POST /api/profile-ask': core.profileAsk, 'OPTIONS /api/profile-ask': core.profileAsk, 'POST /api/profile-hear': core.profileHear, 'OPTIONS /api/profile-hear': core.profileHear };
+const API = { 'POST /api/auth': auth, 'GET /api/google': google, 'POST /api/admin': admin, 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach, 'POST /api/profile-ask': core.profileAsk, 'OPTIONS /api/profile-ask': core.profileAsk, 'POST /api/profile-hear': core.profileHear, 'OPTIONS /api/profile-hear': core.profileHear };
 const { headers } = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url)));
 const extra = Object.fromEntries(headers.at(-1).headers.filter(h => h.key !== 'Strict-Transport-Security').map(h => [h.key, h.value.replace('; upgrade-insecure-requests', '')]));
 http.createServer(async (req, res) => {
@@ -12,7 +13,7 @@ http.createServer(async (req, res) => {
   if (h) {
     const ac = new AbortController(); res.on('close', () => ac.abort());
     const r = await h(new Request('http://localhost' + req.url, { method: req.method, headers: req.headers, signal: ac.signal, ...(req.method === 'POST' && { body: Readable.toWeb(req), duplex: 'half' }) }));
-    res.writeHead(r.status, Object.fromEntries(r.headers));
+    const set = r.headers.getSetCookie(); res.writeHead(r.status, { ...Object.fromEntries(r.headers), ...(set.length && { 'set-cookie': set }) });
     if (!r.body) return res.end();
     return Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
