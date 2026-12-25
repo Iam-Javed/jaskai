@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.0
+**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.13.1
 
 ## What it does
 
@@ -70,6 +70,8 @@ Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search. The
 `/api/profile-ask` and `/api/profile-hear` are the only endpoints without a passcode, so they are narrow on purpose:
 
 - They only accept requests from the listed portfolio sites.
+- It is separate from the main app: no accounts, chats, live data, links or pictures. Questions about JaskAi itself, off-topic questions and private details get a fixed reply.
+- Each answer is checked before it is shown: no contact or inside details, and no skill placed under an employer that the profile does not list it for.
 - Answers use only the facts the portfolio publishes in `/profile.txt`. The page cannot send its own facts or instructions.
 - Questions and voice clips are limited per visitor and per day, and use a separate model from the main app.
 - If anything fails, the portfolio falls back to its built-in answers.
@@ -96,6 +98,7 @@ lib/auth.mjs  accounts, roles, limits, admin
 lib/db.mjs    MongoDB
 lib/links.mjs reads pasted links
 lib/pictures.mjs  pictures and maps
+lib/portfolio.mjs  rules and checks for the portfolio assistant
 lib/typo.mjs  understands misspelt key words
 lib/now.mjs  date, web search, exchange rates
 lib/live.mjs  weather and train status
@@ -158,6 +161,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.13.1 | The portfolio assistant is kept fully apart: every question and answer is checked, and it speaks only about the portfolio |
 | 2.13.0 | New layout with a side menu and separate chats, locked sections shown with a lock, misspelt and misheard questions understood, festival decorations once after sign-in |
 | 2.12.1 | Says plainly when pictures need the Cloudflare key |
 | 2.12.0 | Live data in every answer: today's date and festival, news, prices, scores, office holders, exchange rates and web search. Weather and trains are now part of Ask |
