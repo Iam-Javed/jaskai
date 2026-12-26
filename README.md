@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.17.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.18.0
 
 ## What it does
 
@@ -24,7 +24,7 @@ On Javed's portfolio, JaskAi also answers recruiters' questions about his work, 
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
-**Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, the decorations show once for about 12 seconds: a garland, something of the tradition flying past (Santa, kites, a flypast, a snake boat), a small scene and a short tune. The music is made in the browser, with no audio files, and stops when you use the microphone. Look and sound can each be turned off in Settings. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
+**Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, the decorations show once for about 12 seconds: a garland, something of the tradition flying past (Santa, kites, a flypast, a snake boat), a small scene and a short tune. The music is made in the browser, with no audio files, and stops when you use the microphone. There is no setting: the calendar decides. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -164,6 +164,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.18.0 | Talks like a person and meets the mood. Shares only the maker's name and profession. Festival look on real festival days only, with no settings |
 | 2.17.0 | "Is this you?": a device already signed in approves a new one by tapping the matching number. Google Authenticator is gone |
 | 2.16.0 | Guests can try it without an account: 2 typed questions, 2 voice questions, 2 practice rounds. Google Authenticator is part of every sign-in |
 | 2.15.4 | Hears better: whole sentences instead of pieces, no push towards technical words in Ask, a second try when unclear or in another language, and unclear words are shown for checking before they are sent |

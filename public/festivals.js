@@ -1,6 +1,6 @@
 // Which Indian festival is it? Pure data and one function, no page code, so it can be tested.
 // Moving dates (yymmdd) were calculated from sun and moon positions for Delhi and checked against published 2025 to 2028
-// calendars. Regions and moon sightings can differ by a day, so every festival also covers the days around it.
+// calendars. Regions and moon sightings can differ by a day.
 const MOVING = {
   holi: '260304 270322 280311 290301 300320 310309 320327 330316 340305 350324 360312',
   ugadi: '260319 270407 280327 290414 300403 310324 320411 330331 340321 350409 360328',
@@ -16,27 +16,28 @@ const MOVING = {
   eid: '260321 270310 280227 290215 300205 310125 320115 330104 331224 341213 351202 361120',
   bakrid: '260528 270517 280506 290425 300414 310403 320323 330313 340302 350220 360209',
 };
-// before and after: how many days the look starts early and stays on.
+// Only real festival days change the look; every other day is the normal app. before and after: the other days that belong
+// to the festival itself, such as Christmas Eve, the days of Pongal, or Dhanteras to Bhai Dooj around Diwali.
 export const FESTIVALS = {
-  newyear: { on: '0101', before: 2, after: 1, hi: 'Happy New Year' },
-  sankranti: { on: '0114', before: 2, after: 3, hi: 'Happy Pongal & Sankranti' },
-  republic: { on: '0126', before: 2, after: 0, hi: 'Happy Republic Day' },
-  holi: { before: 2, after: 1, hi: 'Happy Holi' },
-  ugadi: { before: 2, after: 1, hi: 'Happy Ugadi & Gudi Padwa' },
-  ramzan: { before: 1, after: 29, hi: 'Ramzan Mubarak' }, // the whole month, until Eid. Other festivals inside it still get their days
-  eid: { before: 1, after: 2, hi: 'Eid Mubarak' },
-  vishu: { on: '0414', before: 1, after: 1, hi: 'Happy Baisakhi, Vishu & Puthandu' },
-  bakrid: { before: 1, after: 1, hi: 'Eid al-Adha Mubarak' },
-  independence: { on: '0815', before: 2, after: 0, hi: 'Happy Independence Day' },
-  rakhi: { before: 1, after: 0, hi: 'Happy Raksha Bandhan' },
-  janmashtami: { before: 1, after: 0, hi: 'Happy Janmashtami' },
-  onam: { before: 3, after: 1, hi: 'Happy Onam' },
-  ganesh: { before: 1, after: 9, hi: 'Happy Ganesh Chaturthi' },
+  newyear: { on: '0101', before: 1, after: 0, hi: 'Happy New Year' },
+  sankranti: { on: '0114', before: 1, after: 2, hi: 'Happy Pongal & Sankranti' },
+  republic: { on: '0126', before: 0, after: 0, hi: 'Happy Republic Day' },
+  holi: { before: 1, after: 0, hi: 'Happy Holi' },
+  ugadi: { before: 0, after: 0, hi: 'Happy Ugadi & Gudi Padwa' },
+  ramzan: { before: 0, after: 29, hi: 'Ramzan Mubarak' }, // the whole month, until Eid. Other festivals inside it still get their days
+  eid: { before: 0, after: 1, hi: 'Eid Mubarak' },
+  vishu: { on: '0414', before: 0, after: 0, hi: 'Happy Baisakhi, Vishu & Puthandu' },
+  bakrid: { before: 0, after: 1, hi: 'Eid al-Adha Mubarak' },
+  independence: { on: '0815', before: 0, after: 0, hi: 'Happy Independence Day' },
+  rakhi: { before: 0, after: 0, hi: 'Happy Raksha Bandhan' },
+  janmashtami: { before: 0, after: 0, hi: 'Happy Janmashtami' },
+  onam: { before: 1, after: 0, hi: 'Happy Onam' },
+  ganesh: { before: 0, after: 9, hi: 'Happy Ganesh Chaturthi' },
   navratri: { before: 0, after: 8, hi: 'Happy Navratri' },
-  dussehra: { before: 0, after: 1, hi: 'Happy Dussehra' },
-  diwali: { before: 4, after: 2, hi: 'Happy Diwali' },
-  gurpurab: { before: 1, after: 0, hi: 'Happy Gurpurab' },
-  christmas: { on: '1225', before: 7, after: 1, hi: 'Merry Christmas' },
+  dussehra: { before: 0, after: 0, hi: 'Happy Dussehra' },
+  diwali: { before: 2, after: 2, hi: 'Happy Diwali' },
+  gurpurab: { before: 0, after: 0, hi: 'Happy Gurpurab' },
+  christmas: { on: '1225', before: 1, after: 0, hi: 'Merry Christmas' },
 };
 // Other names people use, for ?festival=
 const ALSO = { ramadan: 'ramzan', ramadhan: 'ramzan', ramjan: 'ramzan', eidulfitr: 'eid', eidalfitr: 'eid', idulfitr: 'eid', ramzaneid: 'eid', eidmubarak: 'eid', eidaladha: 'bakrid', eiduladha: 'bakrid', bakrideid: 'bakrid', bakraeid: 'bakrid', pongal: 'sankranti', makarsankranti: 'sankranti', lohri: 'sankranti', bihu: 'vishu', baisakhi: 'vishu', vaisakhi: 'vishu', puthandu: 'vishu', tamilnewyear: 'vishu', gudipadwa: 'ugadi', yugadi: 'ugadi', rakshabandhan: 'rakhi', krishnajanmashtami: 'janmashtami', krishnashtami: 'janmashtami', ganeshchaturthi: 'ganesh', vinayakachavithi: 'ganesh', vinayakachaturthi: 'ganesh', navaratri: 'navratri', durgapuja: 'navratri', dasara: 'dussehra', dasera: 'dussehra', vijayadashami: 'dussehra', deepavali: 'diwali', deepawali: 'diwali', dhanteras: 'diwali', gurunanakjayanti: 'gurpurab', xmas: 'christmas', newyears: 'newyear', republicday: 'republic', independenceday: 'independence' };

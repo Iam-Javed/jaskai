@@ -89,26 +89,25 @@ addEventListener('pointerdown', e => { if (e.target.closest?.(VOICE)) { music?.h
 addEventListener('visibilitychange', () => { if (document.hidden) music?.hush(); });
 const play = async o => { const id = shown?.id, m = await tune(); if (id && id === shown?.id) m.play(id, o); };
 $('greet').onclick = () => play();
-$('festAgain').onclick = () => { $('set').close(); show(); if (opt.song !== false) play(); };
 // Only right after signing in. ?festival=diwali also shows it once, to look at a festival early.
 export function welcome() {
   let due = !!asked && !seen; seen = true; try { due ||= !!sessionStorage.getItem('jaskai-hello'); sessionStorage.removeItem('jaskai-hello'); } catch {}
-  if (!due || !shown?.id) return; show(); if (opt.song !== false && opt.mode !== 'meet') play({ skip: VOICE });
+  if (!due || !shown?.id) return; show(); if (opt.mode !== 'meet') play({ skip: VOICE });
 }
 let seen = false;
 function apply(f) {
-  shown = f || {}; const l = LOOK[f?.id]; root.toggleAttribute('data-fest', !!l); $('againBox').hidden = !l; endShow(true);
+  shown = f || {}; const l = LOOK[f?.id]; root.toggleAttribute('data-fest', !!l); endShow(true);
   VARS.forEach((v, i) => l ? root.style.setProperty(v, l.c[i]) : root.style.removeProperty(v));
 }
 const asked = byName(new URLSearchParams(location.search).get('festival')); // ?festival=diwali shows one early
-const wanted = () => opt.fest === false ? null : asked || festivalOn();
+const wanted = () => asked || festivalOn(); // only the calendar decides, so there is no setting
 export function festive() {
   const f = wanted(); if (shown && shown.id === f?.id) return;
   if (shown && document.startViewTransition && !calm.matches && !document.hidden && !document.querySelector('dialog[open]')) document.startViewTransition(() => apply(f)); else apply(f);
 }
 festive();
-setInterval(festive, 600_000); // a tab left open changes too
+setInterval(festive, 60_000); // a tab left open changes too
 addEventListener('visibilitychange', () => { root.toggleAttribute('data-still', document.hidden); if (!document.hidden) festive(); });
 let again = 0; new ResizeObserver(() => { if (bar.hidden || bar.clientWidth === width) return; cancelAnimationFrame(again); again = requestAnimationFrame(garland); }).observe(bar);
-const sw = $('festOn'); sw.checked = opt.fest !== false; sw.onchange = () => { opt.fest = sw.checked; save(); festive(); if (!opt.fest) music?.hush(); };
-const so = $('songOn'); so.checked = opt.song !== false; so.onchange = () => { opt.song = so.checked; save(); if (!opt.song) music?.hush(); };
+
+

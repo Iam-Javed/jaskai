@@ -51,7 +51,7 @@ hooks.onConfig = c => {
 };
 function ready() {
   $('modes').lastElementChild.hidden = !TABS.admin(); const h = new Date().getHours(), first = (cfg.user.name || '').trim().split(/\s+/)[0]; $('hi').textContent = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${first ? ', ' + first : ''}`;
-  mode(opt.mode); $('festOn').checked = opt.fest !== false; $('songOn').checked = opt.song !== false; festive(); welcome(); account(); sent = shape();
+  mode(opt.mode); festive(); welcome(); account(); sent = shape();
 }
 
 /* ---------- sign in and create account ---------- */
@@ -102,7 +102,7 @@ async function leave() { try { await auth({ do: 'logout' }); } catch {} store.de
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;
-const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, song, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, fest, song, weak }); };
+const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak }); };
 hooks.onSave = () => { if (!cfg?.user || cfg.user.guest || !sent || shape() === sent) return; clearTimeout(later); later = setTimeout(() => { const s = shape(); post('auth', { do: 'prefs', prefs: JSON.parse(s) }).then(() => { sent = s; }, () => {}); }, 2500); };
 
 /* ---------- account section in Settings ---------- */
