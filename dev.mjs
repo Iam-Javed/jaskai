@@ -7,6 +7,7 @@ import { auth, google, admin, apps, documents, atlassian } from './lib/auth.mjs'
 const PORT = +process.env.PORT || 3000, TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', mjs: 'text/javascript', wasm: 'application/wasm', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const API = { 'POST /api/auth': auth, 'GET /api/google': google, 'POST /api/admin': admin, 'POST /api/connect': apps, 'PUT /api/connect': documents, 'GET /api/atlassian': atlassian, 'GET /api/config': core.config, 'GET /api/ask': core.wake, 'GET /api/transcribe': core.wake, 'POST /api/ask': core.ask, 'POST /api/transcribe': core.transcribe, 'PUT /api/transcribe': core.voice, 'POST /api/extract': core.extract, 'POST /api/coach': core.coach, 'POST /api/profile-ask': core.profileAsk, 'OPTIONS /api/profile-ask': core.profileAsk, 'POST /api/profile-hear': core.profileHear, 'OPTIONS /api/profile-hear': core.profileHear };
 const { headers } = JSON.parse(await readFile(new URL('./vercel.json', import.meta.url)));
+const runHead = Object.fromEntries(headers.find(h => h.source === '/run.html').headers.map(h => [h.key, h.value]));
 const extra = Object.fromEntries(headers.at(-1).headers.filter(h => h.key !== 'Strict-Transport-Security').map(h => [h.key, h.value.replace('; upgrade-insecure-requests', '').replace(' wss:', (process.env.GEMINI_BASE_URL || '').startsWith('http://127.') ? ' ws://127.0.0.1:* wss:' : ' wss:')]));
 http.createServer(async (req, res) => {
   const path = req.url.split('?')[0], h = API[`${req.method} ${path}`];
@@ -18,6 +19,6 @@ http.createServer(async (req, res) => {
     return Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
   const f = path === '/' ? 'index.html' : path.slice(1);
-  try { if (!/^((vad|fest)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...extra, 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
+  try { if (!/^((vad|fest)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...(f === 'run.html' ? runHead : extra), 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end('Not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}`));

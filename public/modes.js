@@ -37,7 +37,7 @@ if (!canTab) $('room').classList.add('green-btn');
 function capUI() {
   hooks.status = cap ? 'captions on' : ''; pill(); $('tab').hidden = !cap && !canTab;
   $('tab').classList.toggle('live', !!cap); $('tab').lastElementChild.textContent = cap ? 'Stop captions' : 'Caption a meeting tab'; $('room').hidden = !!cap;
-  $('capTips').hidden = !!lines.length || !!cap; $('capCopy').hidden = $('capClear').hidden = !lines.length;
+  $('capTips').hidden = !!lines.length || !!cap; $('capCopy').hidden = $('capClear').hidden = !lines.length; $('capNotes').hidden = !lines.some(x => x.done && x.text);
 }
 function stopCapture(msg) {
   if (!cap) return; const c = cap; cap = null; c.close(); capUI(); say(msg || '');
@@ -92,6 +92,16 @@ const begin = src => { want = src; if (agreed) start(src); else { $('sttName').t
 $('okGo').onclick = () => { agreed = true; $('ok').close(); start(want); }; $('okNo').onclick = () => $('ok').close();
 $('tab').onclick = () => cap ? stopCapture() : begin('tab'); $('room').onclick = () => begin('mic');
 $('capCopy').onclick = e => copy(() => lines.map(x => x.text).join('\n'))(e.target);
+// Notes of the whole meeting: read in parts, each part added to the notes so far. Nothing is saved on the server.
+let writingNotes = false; const pause = ms => new Promise(f => setTimeout(f, ms)), texts = (l, n) => (Array.isArray(l) ? l : []).map(x => str(x).trim()).filter(Boolean).slice(0, n);
+$('capNotes').onclick = async e => {
+  if (writingNotes) return; const b = e.target, all = lines.filter(x => x.done && x.text).map(x => x.text); if (!all.length) return; writingNotes = true; const parts = ['']; for (const t of all) { if (parts.at(-1).length + t.length > 8500) parts.push(''); parts[parts.length - 1] += t + '\n'; }
+  try { let n = null; for (let i = 0; i < parts.length; i++) { b.textContent = parts.length > 1 ? `Writing ${i + 1} of ${parts.length}…` : 'Writing…'; for (let go = 0; ; go++) try { n = await coach('minutes', { name: opt.name, notesSoFar: n || undefined, lines: parts[i] }); break; } catch (x) { if (go > 3 || !/limit|busy|too long|reached/i.test(x.message) || /for today/.test(x.message)) throw x; b.textContent = 'Waiting for the free limit…'; await pause(20_000); } }
+    const acts = (Array.isArray(n.actions) ? n.actions : []).filter(x => str(x?.what)).slice(0, 15), title = str(n.title) || 'Meeting notes', secs = [['Summary', texts(n.summary, 8)], ['Decisions', texts(n.decisions, 8)], ['Action items', acts.map(x => `${str(x.who) || 'Not said'}: ${x.what}${str(x.when) ? ` (by ${x.when})` : ''}`)], ['Open questions', texts(n.questions, 8)], ['Risks and blockers', texts(n.risks, 6)]].filter(x => x[1].length);
+    const a = el('article', 'minutes'); a.append(el('h3', '', title)); for (const [h, l] of secs) { a.append(el('p', 'lbl', h)); const u = a.appendChild(el('ul')); for (const t of l) inline(u.appendChild(el('li')), t); }
+    const act = a.appendChild(el('div', 'act')); act.append(button('Copy notes', copy(() => [title, ...secs.map(([h, l]) => `\n${h}\n${l.map(t => '- ' + t).join('\n')}`)].join('\n')))); if (acts.length) act.append(button('Copy as Jira tasks', copy(() => acts.map(x => `Summary: ${x.what}\nAssignee: ${str(x.who) || 'Not said'}\nDue: ${str(x.when) || 'Not said'}\nSource: ${title}`).join('\n\n')))); print($('mout'), a); a.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  } catch (x) { say('The notes could not be written: ' + x.message, 1); } writingNotes = false; b.textContent = 'Write notes';
+};
 $('capClear').onclick = () => { lines = []; $('caps').replaceChildren(); $('mout').replaceChildren(); capUI(); };
 
 /* ---------- practice ---------- */

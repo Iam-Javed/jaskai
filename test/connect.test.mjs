@@ -51,7 +51,7 @@ test('connectors with accounts', { skip }, async t => {
   });
   await t.test('Jira answers skip Gemini and are not written to the log', async () => {
     const r = await ask('what is the status of PAD-12?'); assert.ok(hosts.includes('api.atlassian.com')); assert.ok(!hosts.some(h => /generativelanguage|tavily/.test(h)), hosts.join()); assert.match(sent.at(-1).all, /Agent is offline/); assert.match(sent.at(-1).all, /Restarted it/); assert.ok(r.lines.some(l => l.private)); assert.match(r.txt, /corp\.atlassian\.net\/browse\/PAD-12/);
-    await new Promise(f => setTimeout(f, 200)); const l = JSON.stringify(await (await D.col('logs')).find({ kind: 'ask' }).toArray()); assert.doesNotMatch(l, /PAD-12|All good/); assert.match(l, /not saved/);
+    await new Promise(f => setTimeout(f, 200)); const l = JSON.stringify((await (await D.col('logs')).find({ kind: 'ask' }).toArray()).map(D.readLog)); assert.doesNotMatch(l, /PAD-12|All good/); assert.match(l, /not saved/);
     await ask('and who is it assigned to?', boss, { private: true }); assert.ok(!hosts.some(h => /generativelanguage/.test(h)), 'the rest of that chat stays private too');
     await ask('What is DNS?'); assert.ok(hosts.some(h => /generativelanguage/.test(h)), 'ordinary questions are as before');
   });

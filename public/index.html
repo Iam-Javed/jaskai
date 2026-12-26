@@ -38,7 +38,7 @@
 <div id="sky" aria-hidden="true" hidden></div>
 
 <section class="qs m-meet" aria-label="Captions">
-  <div class="head"><h2>Captions</h2><span><button class="link" id="capCopy" hidden>Copy</button><button class="link" id="capClear" hidden>Clear</button></span></div>
+  <div class="head"><h2>Captions</h2><span><button class="link" id="capNotes" hidden>Write notes</button><button class="link" id="capCopy" hidden>Copy</button><button class="link" id="capClear" hidden>Clear</button></span></div>
   <ol id="caps"></ol>
   <div class="tips" id="capTips"><p>Turns the call into text and explains it in simple English.</p><ol><li>Open the meeting in a browser tab.</li><li>Press <b>Caption a meeting tab</b>, pick that tab and turn on its audio.</li><li>Add your name and scrum notes in Settings, so replies come from your real work.</li></ol></div>
 </section>
@@ -70,10 +70,12 @@
   <p id="hear" role="status"></p>
   <div class="two m-meet" id="mctl"><button type="button" class="mic" id="tab"><i></i><span>Caption a meeting tab</span></button><button type="button" class="btn" id="room">Use microphone</button></div>
   <button type="button" class="btn m-prac" id="next">Next line</button>
+  <button type="button" class="chip m-ask" id="deepOn" title="Switch Deep thinking off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg>Deep thinking<i aria-hidden="true">×</i></button>
   <button type="button" class="chip m-ask" id="agentOn" title="Switch Agent off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg>Agent<i aria-hidden="true">×</i></button>
   <div class="field nomeet">
     <div id="plus" role="menu" hidden>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pDeep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg><span>Deep thinking<small>Slower, solved twice and checked</small></span></button>
       <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, text or code</small></span></button>
       <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
       <button type="button" role="menuitem" id="pRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg><span>Upload a recording<small>Every question in it is answered</small></span></button>
@@ -125,7 +127,7 @@
 <dialog id="docs" class="sheet" aria-label="My documents">
   <div class="grab"></div>
   <div class="head"><h2>My documents</h2><button class="link" id="docX">Done</button></div>
-  <p class="fine">Ask normally and JaskAi finds the right passage by itself. Up to 10 files of 4 MB. They are stored encrypted and never go to Google’s free AI. Check that you may share a work file before adding it.</p>
+  <p class="fine">Ask normally and JaskAi finds the right passage by itself. Up to 25 files of 4 MB. They are stored encrypted and never go to Google’s free AI. Check that you may share a work file before adding it.</p>
   <p class="bad" id="docErr" role="status"></p>
   <div id="docList"></div>
   <button type="button" class="btn green-btn" id="docAdd">Add a document</button>

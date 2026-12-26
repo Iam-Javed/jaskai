@@ -4,7 +4,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, deep: false, pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -74,8 +74,8 @@ export async function connect() {
 export const chatText = new Map(); // a WhatsApp chat someone shared, for one conversation. Only in memory, never stored
 export function shareChat(name, text) { openChat(null); const id = Date.now() + '-chat'; chat = id; chatText.set(id, text); const it = { id, c: id, q: `Read this WhatsApp chat (${name}). What is it about, and is anything waiting for me?`, st: 'wait', a: '', priv: true }; items.push(it); draw(true); pump(); }
 async function answer(it, onText, signal, onImage) {
-  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -40).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
-  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined }, signal);
+  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > 280_000) past.splice(0, 2);
+  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined, deep: it.deep || undefined }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
@@ -98,13 +98,13 @@ export async function converse(q, onText, signal) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || opt.agent || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
+  if (busy || opt.agent || opt.deep || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
   const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
-  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
   busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, docs: null, tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
@@ -145,10 +145,17 @@ function download(it) { const src = pics.get(it.id)?.src; if (!src) return; cons
 export function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
 // At most three small links, one for each site.
 function sites(links) { const m = new Map(); for (const x of links) try { const h = new URL(x.url).hostname.replace(/^(www|m|en)\./, ''); if (!m.has(h)) m.set(h, x); } catch {} return [...m].slice(0, 3); }
+// Code: its language, Copy, and for JavaScript and web pages a Run button. It runs in a sealed frame that has no
+// network, no storage and no way to reach this app.
+function codeBox(box, lang) {
+  const w = box.appendChild(el('div', 'code')), h = w.appendChild(el('div', 'chead')), c = w.appendChild(el('pre')).appendChild(el('code')); h.append(el('span', '', lang || 'code')); const b = (t, f) => { const x = h.appendChild(el('button', '', t)); x.type = 'button'; x.onclick = () => f(x); return x; };
+  if (/^(js|javascript|html|svg)$/.test(lang)) b('Run', x => { const old = w.querySelector('iframe'); if (old) { old.remove(); x.textContent = 'Run'; return; } const f = el('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = 'Result'; f.src = '/run.html'; f.onload = () => f.contentWindow.postMessage({ kind: /html|svg/.test(lang) ? 'page' : 'js', code: c.textContent }, '*'); w.append(f); x.textContent = 'Close'; });
+  b('Copy', async x => { try { await navigator.clipboard.writeText(c.textContent); x.textContent = 'Copied'; } catch { x.textContent = 'Blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); }); return c;
+}
 function md(box, src) {
   let list = null, pre = null;
   for (const l of src.split('\n')) {
-    if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = box.appendChild(el('pre')).appendChild(el('code')); } continue; }
+    if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = codeBox(box, l.trim().slice(3).trim().toLowerCase().split(/\s/)[0]); } continue; }
     if (pre) { pre.append((pre.textContent ? '\n' : '') + l); continue; }
     const m = l.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/);
     if (m) { const t = m[1] ? 'UL' : 'OL'; if (list?.tagName !== t) { list = box.appendChild(el(t)); if (m[2]) list.start = +m[2]; } inline(list.appendChild(el('li')), m[3]); continue; }

@@ -163,7 +163,7 @@ test('accounts', { skip }, async t => {
   });
   await t.test('logs hold questions and answers, never passwords or captions', async () => {
     await call(C.coach, { kind: 'meeting', data: { newLines: ['client secret words'] } }, { cookie: S.boss }); await new Promise(f => setTimeout(f, 300));
-    const r = await adm({ do: 'logs' }, S.boss), all = JSON.stringify(await (await D.col('logs')).find({}).toArray()); assert.equal(r.status, 200); assert.ok(r.j.logs.length > 15); assert.ok(r.j.logs.every((x, i, a) => !i || a[i - 1].at >= x.at));
+    const r = await adm({ do: 'logs' }, S.boss), raw = await (await D.col('logs')).find({}).toArray(), all = JSON.stringify(raw.map(D.readLog)); assert.doesNotMatch(JSON.stringify(raw.filter(x => x.kind !== 'visitor')), /What is DNS\?/, 'questions are encrypted in the database'); assert.equal(r.status, 200); assert.ok(r.j.logs.length > 15); assert.ok(r.j.logs.every((x, i, a) => !i || a[i - 1].at >= x.at));
     assert.match(all, /What is DNS\?/); assert.match(all, /Answer text/); assert.match(all, /"meeting"/); assert.doesNotMatch(all, /client secret words|long enough pw|setup-code/);
     await adm({ do: 'remove', id: S.id }, S.boss); assert.equal((await me(S.asha)).user.guest, true); assert.equal(await (await D.col('logs')).countDocuments({ uid: S.id }), 0);
     assert.equal((await adm({ do: 'overview' }, S.boss)).j.users, 4);

@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.25.1
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.0.0
 
 ## What it does
 
@@ -22,9 +22,15 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
+**Deep thinking:** in the + menu. Two models solve the question separately, then the answer is written after comparing and checking both. Slower, and better for hard questions.
+
+**Code:** coding questions go to the strongest free model first. Code blocks have Copy, and JavaScript and web pages have Run: they run in a sealed frame with no network, no storage and no access to the app.
+
+**Meeting notes:** after a call, "Write notes" gives a summary, decisions, action items with owner and date, open questions and risks, ready to copy or to paste into Jira. The notes are not saved on the server and do not go to Google.
+
 **Agent:** switch it on in the + menu and give a goal instead of a question. The AI plans, uses one tool after another (web search, links, weather, calculator, your documents, Jira, Bitbucket, Calendar), looks at each result and goes on until the goal is reached, with every step shown. It reads and prepares; it never sends, deletes or changes anything. Once it has opened something private, it stops using Google's free AI and the web for the rest of that run. Needs the "Agent and documents" privilege, 15 runs a day.
 
-**Documents (RAG):** add PDF, Word, text or code files (10 files of 4 MB each). They are cut into passages, and an embedding model inside this app turns each into numbers that stand for its meaning. A question then finds the passages that fit by meaning and by words, and the answer names the document. Text is stored encrypted.
+**Documents (RAG):** add PDF, Word, text or code files (25 files of 4 MB each). They are cut into passages, and an embedding model inside this app turns each into numbers that stand for its meaning. A question then finds the passages that fit by meaning and by words, and the answer names the document. Text is stored encrypted.
 
 **Long chats:** the newest messages are sent whole, and older ones only if they belong to the question, so a long chat fits the context window of a free model.
 
@@ -156,6 +162,9 @@ TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test   # also tests accounts, on 
 
 - API keys stay on the server and never reach the browser.
 - The server answers only signed-in people with the right privilege.
+- Questions and answers in the activity log, documents and connector keys are encrypted in the database (AES-256-GCM). The super admin can still read the activity log in the app.
+- Everyone can download their data, and everyone but the super admin can delete their account with everything in it, in Settings.
+- It is not end-to-end encrypted: the server and the AI services have to read a question to answer it. There is no SOC 2 or other certificate.
 - Links open only public internet addresses. Private and internal ones are refused, and text inside a page is treated as data, not instructions.
 - What a link contains is sent to the AI service. Do not paste company code without permission.
 - Settings, notes, questions, answers and practice replies are saved in the owner's MongoDB. Meeting captions are not saved at all.
@@ -176,6 +185,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.0.0 | Deep thinking, much stronger coding with Run, a five times larger context window, notes and action items for meetings, encrypted activity log, download of your own data |
 | 2.25.1 | Voice calls connect at once: a setting that the voice model refuses was removed |
 | 2.25.0 | Voice mode: a smooth liquid circle and a warmer voice |
 | 2.24.0 | Voice conversation with a natural voice and interruptions; much better hearing of Indian English and mixed languages |
@@ -221,9 +231,9 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 | 2.0.0 | Meeting and Practice modes |
 | 1.0.0 | Ask by voice, recording or text |
 
-## Next: 3.0.0
+## Next
 
-A desktop app for Windows and Linux for English listening and speaking practice, running open AI models on the computer itself, with no API keys.
+A native desktop app for Linux and Windows, for listening and speaking practice.
 
 ## Licenses and data
 
