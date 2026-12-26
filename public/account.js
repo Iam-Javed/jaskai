@@ -2,13 +2,14 @@
 import { $, el, hooks, opt, save, cfg, KEY, post, connect, boot, forget, say, thumb } from './app.js';
 import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
+import './apps.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();
 const btn = (t, f, c = 'btn') => { const b = el('button', c, t); b.type = 'button'; b.onclick = () => f(b); return b; };
 // A button that asks for a second tap before it does something that cannot be undone.
 const sure = (t, ask, f) => btn(t, b => { if (b.dataset.sure) return f(b); b.dataset.sure = 1; b.textContent = ask; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 4000); }, 'btn danger');
-const PERM = { ask: ['Ask', 'Voice and typed questions, with live data: news, prices, weather, trains'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], image: ['Pictures', 'Make pictures and show maps when asked'], links: ['Links', 'Read web pages and public code links in questions'], web: ['Web search', 'Used only with Claude or GPT answers'], gpt: ['GPT Instant', 'Paid: every answer uses your OpenAI credit'] };
+const PERM = { ask: ['Ask', 'Voice and typed questions, with live data: news, prices, weather, trains'], upload: ['Recordings', 'Upload a recording and get every question answered'], meeting: ['Meeting', 'Live captions and reply ideas'], practice: ['Practice', 'Scrum and interview practice'], image: ['Pictures', 'Make pictures and show maps when asked'], links: ['Links', 'Read web pages and public code links in questions'], web: ['Web search', 'Used only with Claude or GPT answers'], connect: ['Connectors', 'Their own Jira, Bitbucket, Google Calendar and WhatsApp messages'], gpt: ['GPT Instant', 'Paid: every answer uses your OpenAI credit'] };
 const MAIN = ['ask', 'upload', 'meeting', 'practice']; // the other privileges only add to Ask
 const ROLE = { super: 'P1 · Super admin', admin: 'P2 · Admin', user: 'P3 · User' };
 const when = d => d ? new Date(d).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
@@ -186,7 +187,7 @@ async function user() {
   draw(); A.scrollTop = 0;
 }
 let filter = { uid: '', name: '', kind: '' };
-const KIND = { ask: 'Asked a question', recording: 'Uploaded a recording', meeting: 'Used Meeting', practice: 'Practised', signin: 'Signed in', 'signin-failed': 'Failed sign-in', signup: 'Created an account', password: 'Password', admin: 'Admin change', visitor: 'Portfolio visitor', 'account-deleted': 'Account deleted' };
+const KIND = { ask: 'Asked a question', recording: 'Uploaded a recording', meeting: 'Used Meeting', practice: 'Practised', signin: 'Signed in', 'signin-failed': 'Failed sign-in', signup: 'Created an account', password: 'Password', admin: 'Admin change', connect: 'Connected apps', visitor: 'Portfolio visitor', 'account-deleted': 'Account deleted' };
 async function logs() {
   const box = el('div', 'rows'), sel = el('select'), bar = el('div', 'group'); sel.setAttribute('aria-label', 'Show'); for (const [k, t] of [['', 'Everything'], ...Object.entries(KIND)]) { const o = el('option', '', t); o.value = k; sel.append(o); } sel.value = filter.kind; sel.onchange = () => { filter.kind = sel.value; render(); };
   bar.append(sel); if (filter.uid) bar.append(btn('Show everyone', () => { filter = { uid: '', name: '', kind: filter.kind }; render(); })); A.replaceChildren(head('Activity', filter.uid ? 'Only ' + filter.name : 'Everyone, newest first'), bar, box); A.scrollTop = 0; const mine = filter;

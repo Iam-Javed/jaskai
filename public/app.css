@@ -206,3 +206,8 @@ div.row .peek{min-width:76px}
 @media(min-width:701px) and (min-height:641px){body[data-slim][data-mode=prac]:not([data-locked]){grid-template-rows:auto auto minmax(0,1fr) auto}}
 @media(min-width:701px) and (min-height:481px){body[data-home][data-mode=ask] #hello .under{position:static;height:auto;margin:6px 0 0;transform:none}}
 .home{scrollbar-width:thin;scrollbar-color:var(--card2) transparent}
+/* connectors */
+#apps{max-height:calc(88dvh/var(--z));overflow-y:auto;scrollbar-width:thin;width:min(520px,calc(calc(100vw/var(--z)) - 24px))}#apps .fine{margin-bottom:6px}#appsErr:empty{display:none}#appsErr.good{color:var(--green)}
+.app{border-top:1px solid var(--line);padding:14px 0}.app .line{align-items:center;flex-wrap:nowrap}.app small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.app small.on{color:var(--green)}.app small.off{color:var(--red)}.app .btn{flex:none}a.btn{display:inline-grid;place-items:center;color:var(--text);text-decoration:none}
+.app form{display:grid;gap:10px;margin-top:12px}.app ol{padding-left:20px;color:var(--muted);font-size:14px;display:grid;gap:5px}.app ol a{color:var(--link)}.app ol b{color:var(--text);font-weight:550}.app input{background:var(--card);border:0;border-radius:12px;min-height:46px;padding:0 14px;font-size:16px;width:100%}.app label{display:grid;gap:5px;font-size:14px;color:var(--muted)}
+.go2{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}.go2 .btn{background:var(--blue);color:#fff;border-radius:99px;padding:0 20px;font-size:calc(15px*var(--rd))}

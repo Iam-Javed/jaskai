@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.21.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.22.0
 
 ## What it does
 
@@ -17,6 +17,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 **Pictures and maps:** ask for a picture, such as "Draw a peacock at sunrise", and it is made by AI. Each person gets 3 a day unless the super admin changes it; a failed one does not count. Maps are real ones from Wikimedia Commons, not AI drawings, and do not count. The description goes to the picture service (Cloudflare or Pollinations.ai); the picture is kept only in your browser. Pictures of real people, sexual or violent content and fake documents are refused.
 
 **Live data:** anything that changes with time, such as news, prices, scores, who holds a post, versions or what is special today, is looked up before the answer, with its sources. If the AI is about to say that it cannot check, the app searches and asks again. The search query goes to Tavily, or Wikipedia if Tavily does not answer. Everyone with Ask has this.
+
+**Connectors:** each person can connect their own Jira, Bitbucket and Google Calendar. Access is read-only and needs the "Connectors" privilege. Keys are encrypted in the database and never sent back to the browser. What comes from these apps does not go to Google's free AI plan or to web search, and is not written to the activity log. Files that usually hold secrets are skipped, and keys found in code are hidden. For WhatsApp, the app prepares the message and the person presses send; it can also read a chat that the person exports. New calendar events are prepared the same way.
 
 **Weather and trains:** weather questions use live data. Questions about an Indian train's position or delay use live status when `RAILRADAR_API_KEY` is set. This is not an official Indian Railways service.
 
@@ -164,6 +166,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.22.0 | Connectors: Jira, Bitbucket and Google Calendar (read-only, each person connects their own), and WhatsApp messages ready to send |
 | 2.21.0 | Easy-to-read conversation with message bubbles instead of terminal text. Replies like a caring elder sibling, with emojis, and remembers more of the chat |
 | 2.20.1 | The free-tries note is no longer cut off for guests on wide screens |
 | 2.20.0 | New layout: compact side menu that folds away, pinned chats, account at the bottom, message box in the middle until the first question. Every section fits every screen, from small phones to wide monitors. Sharp festival pictures at full screen resolution |

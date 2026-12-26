@@ -71,15 +71,17 @@ export async function connect() {
 }
 
 /* ---------- asking ---------- */
+export const chatText = new Map(); // a WhatsApp chat someone shared, for one conversation. Only in memory, never stored
+export function shareChat(name, text) { openChat(null); const id = Date.now() + '-chat'; chat = id; chatText.set(id, text); const it = { id, c: id, q: `Read this WhatsApp chat (${name}). What is it about, and is anything waiting for me?`, st: 'wait', a: '', priv: true }; items.push(it); draw(true); pump(); }
 async function answer(it, onText, signal, onImage) {
   const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(-8).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
-  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }] }, signal);
+  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine) }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Error('The connection dropped before the answer finished.');
@@ -87,15 +89,16 @@ async function answer(it, onText, signal, onImage) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
-  p.done = answer({ q, src: 'mic' }, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
+  if (busy || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
+  const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
+  p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '' }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -108,6 +111,7 @@ async function pump() {
     if (early) { early.show = onText; if (early.text) onText(early.text); }
     const r = await (early ? early.done : answer(it, onText, ac.signal, i => showPic(it, i)));
     for (let i = 0; i < 40 && queued && !document.hidden && !ac.signal.aborted; i++) await frame(); // let the last words flow in
+    if (early) { it.btn = early.it.btn; it.priv = early.it.priv; }
     if (r.image && !pics.has(it.id)) showPic(it, r.image);
     if (r.text.trim() === 'NO_QUESTION') { items = items.filter(x => x !== it); if (!items.some(x => x.c === chat)) chat = null; say('I did not hear a question. Tap the microphone to try again.'); }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
@@ -158,6 +162,7 @@ function fill(it) {
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
   if (it.links?.length) { const s = b.appendChild(el('div', 'src cites')); s.setAttribute('aria-label', 'Sources'); for (const [site, x] of sites(it.links)) { const k = el('a', '', site); k.href = x.url; k.title = x.title || x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
+  if (it.btn?.length && it.st !== 'run') { const s = b.appendChild(el('div', 'go2')); for (const x of it.btn) { const k = el('a', 'btn', x.label); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
