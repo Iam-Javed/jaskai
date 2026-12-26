@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.18.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.18.1
 
 ## What it does
 
@@ -164,6 +164,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.18.1 | Answers the whole question when part of it is about the maker |
 | 2.18.0 | Talks like a person and meets the mood. Shares only the maker's name and profession. Festival look on real festival days only, with no settings |
 | 2.17.0 | "Is this you?": a device already signed in approves a new one by tapping the matching number. Google Authenticator is gone |
 | 2.16.0 | Guests can try it without an account: 2 typed questions, 2 voice questions, 2 practice rounds. Google Authenticator is part of every sign-in |
