@@ -16,7 +16,10 @@ test('common names open the right look', () => {
   for (const [n, id] of Object.entries({ ramzan: 'ramzan', Ramadan: 'ramzan', 'eid-ul-fitr': 'eid', Deepavali: 'diwali', pongal: 'sankranti', 'Raksha Bandhan': 'rakhi', dasara: 'dussehra' })) assert.equal(byName(n)?.id, id, n);
   for (const n of ['', null, 'nope', 'constructor', '__proto__']) assert.equal(byName(n), null);
 });
-test('every festival has a look, a scene and a tune', async () => {
-  const { SCENE, flying, standing, FLY, STAND } = await import('../public/scenes.js'), { TUNES } = await import('../public/sound.js'); const { readFileSync } = await import('node:fs'), look = readFileSync(new URL('../public/festive.js', import.meta.url), 'utf8');
-  for (const id of Object.keys(FESTIVALS)) { const s = SCENE[id]; assert.ok(s && FLY[s[0]] && STAND[s[2]] && TUNES[id], id); assert.match(look, new RegExp('\\b' + id + ': '), id); for (const u of [flying(s[0]), standing(s[2])]) assert.doesNotMatch(decodeURIComponent(u), /undefined|NaN/, id); }
+test('every festival has colours, a show with its pictures, and a sound for each moment', async () => {
+  const { SHOW, PICS, compose } = await import('../public/scenes.js'), { TUNES } = await import('../public/sound.js'), { readFileSync, existsSync } = await import('node:fs'), at = f => new URL('../public/' + f, import.meta.url), look = readFileSync(at('festive.js'), 'utf8'), snd = readFileSync(at('sound.js'), 'utf8');
+  for (const id of Object.keys(FESTIVALS)) {
+    assert.ok(SHOW[id] && PICS[id] && TUNES[id], id); assert.match(look, new RegExp('\\n  ' + id + ': \\['), id); assert.ok(PICS[id].length <= 8, id); for (const p of PICS[id]) assert.ok(existsSync(at('fest/' + p + '.webp')), p);
+    for (const W of [.46, 1.6]) { const s = compose(id, W, .12, .88, W < 1); assert.ok(s.n > 50 && s.n < 16000 && s.len <= 16, id + ' ' + s.n); assert.ok(s.data.every(Number.isFinite), id); for (const c of s.cues) assert.match(snd, new RegExp('\\n  ' + c.s + '\\(k, t'), c.s); }
+  }
 });

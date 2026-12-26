@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.18.1
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.19.0
 
 ## What it does
 
@@ -24,7 +24,7 @@ On Javed's portfolio, JaskAi also answers recruiters' questions about his work, 
 
 The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
 
-**Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, the decorations show once for about 12 seconds: a garland, something of the tradition flying past (Santa, kites, a flypast, a snake boat), a small scene and a short tune. The music is made in the browser, with no audio files, and stops when you use the microphone. There is no setting: the calendar decides. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
+**Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, a show plays once for about 15 seconds, in the order of the ritual: lamps lit from left to right, fireworks from the ground up, petals from above, a tricolour flypast, Holi powder, a Sankranti bonfire with kites. The graphics chip draws it from real physics (`public/scenes.js`); the small 3D pictures are in `public/fest`. The sound is made in the browser (`public/sound.js`), timed to the picture, and stops when you type or use the microphone. On ordinary days none of this is loaded. There is no setting: the calendar decides. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
 ## How it works
 
@@ -164,6 +164,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.19.0 | Festival shows look and sound real: lamps, fire, fireworks, colour powder, petals and snow with real physics, each in the order of its ritual, with matching sound |
 | 2.18.1 | Answers the whole question when part of it is about the maker |
 | 2.18.0 | Talks like a person and meets the mood. Shares only the maker's name and profession. Festival look on real festival days only, with no settings |
 | 2.17.0 | "Is this you?": a device already signed in approves a new one by tapping the matching number. Google Authenticator is gone |

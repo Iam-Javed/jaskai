@@ -5,6 +5,7 @@
   "regions": ["bom1"],
   "headers": [
     { "source": "/vad/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
+    { "source": "/fest/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
     {
       "source": "/(.*)",
       "headers": [

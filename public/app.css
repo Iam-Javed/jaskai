@@ -163,28 +163,12 @@ body:not([data-mode=admin]) .m-admin,body[data-mode=admin] .comp{display:none!im
   .back{display:block;font-size:17px}.ah{align-items:flex-start;flex-wrap:wrap}.ah .back{width:100%;text-align:left;min-height:36px}
 }
 @media(max-width:700px){.line{flex-wrap:wrap;gap:2px 14px}.peek,div.row .peek{max-width:100%;width:100%;text-align:left}}
-/* festivals: a garland row under the title bar, colours and slow shapes behind the glass. festive.js sets --blue, --link, --g1, --g2 */
-.fest{position:fixed;z-index:2;left:clamp(250px,25vw,340px);right:0;top:calc(60px + env(safe-area-inset-top));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);height:46px;overflow:hidden;contain:strict}
-.fest,#sky,#fly,#scene{opacity:0;transition:opacity .8s}[data-show] .fest,[data-show] #sky,[data-show] #scene{opacity:1}[data-show] #fly.pass{opacity:1}
-#greet{background:none;border:0;align-self:center;height:100%;padding:0 14px 2px;font-weight:650;font-size:15px;letter-spacing:-.01em;color:var(--link);white-space:nowrap}
-.swag{position:relative}.swag svg{position:absolute;left:0;top:0;fill:none;stroke:#ffffff59;stroke-width:1.2}
-.swag img{position:absolute;width:18px;height:25.500px;transform-origin:50% 0;animation:swing 3.4s ease-in-out infinite alternate;will-change:transform}
-@keyframes swing{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-#sky{position:fixed;z-index:-1;inset:60px 0 0;overflow:hidden;pointer-events:none;contain:strict}
-#sky i{position:absolute;top:-40px;animation:fall 20s linear infinite;will-change:transform,opacity}#sky i.up{animation-name:rise}
-#sky img,#sky b{display:block;width:100%;height:100%}#sky b{border-radius:50%;background:#fff}
-@keyframes fall{0%{transform:none;opacity:0}8%,85%{opacity:var(--o)}100%{transform:translate3d(var(--dx),105vh,0) rotate(var(--turn));opacity:0}}
-@keyframes rise{0%{transform:translate3d(0,105vh,0);opacity:0}8%,85%{opacity:var(--o)}100%{transform:translate3d(var(--dx),0,0) rotate(calc(var(--turn)/6));opacity:0}}
-[data-still] .fest *,[data-still] #sky *,body:has(dialog[open]) .fest *,body:has(dialog[open]) #sky *,body:has(#mic.live) #sky *{animation-play-state:paused}
-@media(max-width:700px){.fest{left:0;height:40px}#greet{font-size:14px;padding:0 10px 2px}.swag img{width:16px;height:22.700px}}
-@media(prefers-reduced-motion:reduce){#sky{display:none}}
-#fly{position:fixed;z-index:2;left:0;top:20%;width:clamp(170px,24vw,290px);pointer-events:none}#fly.low{top:auto;bottom:clamp(120px,24%,190px)}
-#fly div{transform:translate3d(-110%,0,0)}#fly img{display:block;width:100%;filter:drop-shadow(0 6px 10px #0008)}
-#fly.pass div{animation:cross 11s linear both;will-change:transform}#fly.pass img{animation:bob 1.7s ease-in-out infinite alternate;will-change:transform}
-@keyframes cross{from{transform:translate3d(-110%,30px,0)}to{transform:translate3d(105vw,-50px,0)}}#fly.low.pass div{animation-name:along}@keyframes along{from{transform:translate3d(-110%,0,0)}to{transform:translate3d(105vw,0,0)}}
-@keyframes bob{from{transform:translateY(-6px) rotate(-2.5deg)}to{transform:translateY(7px) rotate(2deg)}}
-#scene{position:absolute;right:max(14px,var(--r));bottom:calc(12px + var(--b));width:clamp(92px,11vw,150px);pointer-events:none}.out{position:relative}
-body:has(#mic.live) #fly{visibility:hidden}[data-still] #fly *,body:has(dialog[open]) #fly *{animation-play-state:paused!important}
-@media(max-width:700px){#fly{width:190px;top:31%}#fly.low{bottom:190px}#scene{width:88px;bottom:10px}}
+/* festivals: the show plays behind the text, in the part right of the side menu. festive.js sets --blue, --link, --g1, --g2 */
+.fest{position:fixed;z-index:2;left:clamp(250px,25vw,340px);right:0;top:calc(max(152px,19vh) + env(safe-area-inset-top));display:grid;place-items:center;pointer-events:none}
+.fest,#sky{opacity:0;transition:opacity 1s ease}[data-show] .fest,[data-show] #sky{opacity:1}
+#greet{pointer-events:auto;background:none;border:0;min-height:44px;padding:0 16px;font-weight:650;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.02em;color:#fff;text-shadow:0 0 24px color-mix(in srgb,var(--link) 75%,transparent),0 1px 10px #0009;white-space:nowrap;transform:translateY(8px);transition:transform 1.2s var(--ease)}[data-show] #greet{transform:none}
+[data-fest=christmas] .fest{top:29vh}[data-show] .home{text-shadow:0 1px 12px #000c,0 0 3px #0008}body{isolation:isolate}#sky{position:fixed;z-index:-1;inset:0 0 0 clamp(250px,25vw,340px);overflow:hidden;pointer-events:none;contain:strict}#sky canvas{display:block;width:100%;height:100%}
+.out{position:relative}
+@media(max-width:700px){.fest,#sky{left:0}}
 
 .pic{display:block;width:min(100%,440px);height:auto;border-radius:14px;margin:4px 0 12px;background:#fff1;animation:picIn .5s ease-out both}@keyframes picIn{from{opacity:0;transform:scale(.98)}}@media(prefers-reduced-motion:reduce){.pic{animation:none}}
