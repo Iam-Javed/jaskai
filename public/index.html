@@ -12,7 +12,7 @@
 <link rel="manifest" href="/app.webmanifest">
 <link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon.png">
 <link rel="stylesheet" href="/app.css">
-<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/side.js"><link rel="modulepreload" href="/apps.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js">
+<link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/side.js"><link rel="modulepreload" href="/apps.js"><link rel="modulepreload" href="/agent.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js">
 </head>
 <body>
 <header class="top">
@@ -70,13 +70,21 @@
   <p id="hear" role="status"></p>
   <div class="two m-meet" id="mctl"><button type="button" class="mic" id="tab"><i></i><span>Caption a meeting tab</span></button><button type="button" class="btn" id="room">Use microphone</button></div>
   <button type="button" class="btn m-prac" id="next">Next line</button>
+  <button type="button" class="chip m-ask" id="agentOn" title="Switch Agent off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg>Agent<i aria-hidden="true">×</i></button>
   <div class="field nomeet">
-    <button type="button" class="round m-ask" id="up" aria-label="Upload a recording" title="Upload a recording" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div id="plus" role="menu" hidden>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
+      <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, text or code</small></span></button>
+      <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
+      <button type="button" role="menuitem" id="pRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg><span>Upload a recording<small>Every question in it is answered</small></span></button>
+    </div>
+    <button type="button" class="round m-ask" id="up" aria-label="Add files or switch on Agent" title="Add files or switch on Agent" aria-haspopup="menu" aria-controls="plus" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="text" rows="1" aria-label="Type a question" placeholder="Ask anything"></textarea>
     <button type="button" class="round" id="mic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><i><b></b><b></b><b></b></i><span>Tap to speak</span></button>
     <button class="round go" id="send" aria-label="Ask" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
+  <input type="file" id="docFile" accept=".pdf,.docx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
 </form>
 
 <div id="pull" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/></svg></div>
@@ -104,6 +112,15 @@
   <p class="bad" id="appsErr" role="status"></p>
   <div id="appsList"></div>
   <input type="file" id="waFile" accept=".txt,text/plain" hidden>
+</dialog>
+
+<dialog id="docs" class="sheet" aria-label="My documents">
+  <div class="grab"></div>
+  <div class="head"><h2>My documents</h2><button class="link" id="docX">Done</button></div>
+  <p class="fine">Ask normally and JaskAi finds the right passage by itself. Up to 10 files of 4 MB. They are stored encrypted and never go to Google’s free AI. Check that you may share a work file before adding it.</p>
+  <p class="bad" id="docErr" role="status"></p>
+  <div id="docList"></div>
+  <button type="button" class="btn green-btn" id="docAdd">Add a document</button>
 </dialog>
 
 <dialog id="ok" aria-label="Before you start">

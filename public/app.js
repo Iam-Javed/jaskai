@@ -4,7 +4,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -50,10 +50,10 @@ function use(c) {
     if (c.accounts && hooks.onConfig?.(c) === false) { forget(); return; } cfg = c; save();
     if (!opt.chose || !cfg.providers.some(p => p.id === opt.prov)) opt.prov = cfg.providers[0]?.id || '';
     $('prov').replaceChildren(...cfg.providers.map(p => { const b = el('button', '', p.label); b.dataset.v = p.id; return b; }));
-    $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe; $('up').classList.toggle('locked', !allowed('upload'));
+    $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = false;
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
   }
-  hooks.onUse?.(c); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
+  hooks.onUse?.(c); hooks.onMode?.(); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
 // A phone in "Desktop site" mode pretends to be 980 wide, so everything is tiny. Keep the desktop layout, at a size people can read.
 export const phone = () => matchMedia('(max-width:700px),(max-height:480px)').matches;
@@ -74,14 +74,14 @@ export async function connect() {
 export const chatText = new Map(); // a WhatsApp chat someone shared, for one conversation. Only in memory, never stored
 export function shareChat(name, text) { openChat(null); const id = Date.now() + '-chat'; chat = id; chatText.set(id, text); const it = { id, c: id, q: `Read this WhatsApp chat (${name}). What is it about, and is anything waiting for me?`, st: 'wait', a: '', priv: true }; items.push(it); draw(true); pump(); }
 async function answer(it, onText, signal, onImage) {
-  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(-8).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
-  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine) }, signal);
+  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -40).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Error('The connection dropped before the answer finished.');
@@ -89,16 +89,16 @@ async function answer(it, onText, signal, onImage) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
+  if (busy || opt.agent || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
   const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
 function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
-  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '' }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, docs: null, tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -111,7 +111,7 @@ async function pump() {
     if (early) { early.show = onText; if (early.text) onText(early.text); }
     const r = await (early ? early.done : answer(it, onText, ac.signal, i => showPic(it, i)));
     for (let i = 0; i < 40 && queued && !document.hidden && !ac.signal.aborted; i++) await frame(); // let the last words flow in
-    if (early) { it.btn = early.it.btn; it.priv = early.it.priv; }
+    if (early) { it.btn = early.it.btn; it.priv = early.it.priv; it.docs = early.it.docs; }
     if (r.image && !pics.has(it.id)) showPic(it, r.image);
     if (r.text.trim() === 'NO_QUESTION') { items = items.filter(x => x !== it); if (!items.some(x => x.c === chat)) chat = null; say('I did not hear a question. Tap the microphone to try again.'); }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
@@ -155,13 +155,21 @@ function toEnd(jump) {
   if (gliding) return; const step = () => { const d = out.scrollHeight - out.clientHeight - out.scrollTop; if (d < 1) { gliding = 0; return; } const was = out.scrollTop; out.scrollTop = was + Math.max(1, d * .2); gliding = out.scrollTop > was ? requestAnimationFrame(step) : 0; }; gliding = requestAnimationFrame(step);
 }
 for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) out.addEventListener(e, () => { cancelAnimationFrame(gliding); gliding = 0; }, { passive: true });
+// What the agent did: its plan and every tool it used. Open while it works, folded when it is done.
+function trace(it, t) { const r = it.tr ??= { plan: [], steps: [] }; if (Array.isArray(t.plan)) r.plan = t.plan.slice(0, 6).map(String); else if (t.end) r.end = t.end; else { const s = { id: t.id, label: String(t.label), what: String(t.what || ''), state: t.state }, i = r.steps.findIndex(x => x.id === t.id); if (i < 0) r.steps.push(s); else r.steps[i] = s; } paint(it); }
+function work(it) {
+  const r = it.tr, d = el('details', 'work'), run = it.st === 'run', n = r.steps.length; d.open = r.open ?? run; d.append(el('summary', '', run ? 'Working on it' : `${n} step${n === 1 ? '' : 's'}${r.end ? ` in ${r.end.secs} s` : ''}`)); d.firstChild.onclick = () => { r.open = !d.open; };
+  if (r.plan.length) { const o = d.appendChild(el('ol', 'plan')); for (const p of r.plan) o.append(el('li', '', p)); } const u = d.appendChild(el('ul')); for (const s of r.steps) { const li = u.appendChild(el('li', s.state === 'run' && !run ? 'fail' : s.state)); li.append(el('b', '', s.label)); if (s.what) li.append(' ', el('span', '', s.what)); }
+  if (r.end?.window) d.append(el('p', '', `${r.end.model} · read ${r.end.used.toLocaleString('en-IN')} of ${r.end.window.toLocaleString('en-IN')} tokens at most`)); return d;
+}
 function fill(it) {
-  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } md(b, it.a);
-  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', it.a ? 'cur' : 'think')); }
+  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } if (it.tr && (it.tr.steps.length || it.tr.plan.length)) b.append(work(it)); md(b, it.a);
+  if (it.st === 'run') { const last = it.a && b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', it.a ? 'cur' : 'think')); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
   if (it.links?.length) { const s = b.appendChild(el('div', 'src cites')); s.setAttribute('aria-label', 'Sources'); for (const [site, x] of sites(it.links)) { const k = el('a', '', site); k.href = x.url; k.title = x.title || x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
+  if (it.docs?.length && it.st !== 'run') b.append(el('p', 'src', 'From your documents: ' + it.docs.join(', ')));
   if (it.btn?.length && it.st !== 'run') { const s = b.appendChild(el('div', 'go2')); for (const x of it.btn) { const k = el('a', 'btn', x.label); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
@@ -288,7 +296,7 @@ function parts(pcm) { // cut at the quietest moment in the last 10 s of each par
   res.push(pcm.subarray(at)); return res;
 }
 async function recording(f, src) {
-  $('up').disabled = true; say('Reading the recording…');
+  say('Reading the recording…');
   try {
     if (f.size > 200e6) throw Error('That file is over 200 MB. Split it first.');
     let buf; const ac = new AudioContext({ sampleRate: RATE });
@@ -305,9 +313,8 @@ async function recording(f, src) {
     say('Finding the questions…'); const { questions } = await (await post('extract', { text, provider: opt.prov })).json();
     if (!questions.length) return say('No questions found. It said: ' + text.slice(0, 300));
     questions.forEach(q => add(q, 'file')); say(`${questions.length} question${questions.length > 1 ? 's' : ''} found in ${f.name}`);
-  } catch (e) { say(e.message || 'Could not read the recording.', 1); } finally { $('up').disabled = false; }
+  } catch (e) { say(e.message || 'Could not read the recording.', 1); }
 }
-$('up').onclick = () => allowed('upload') ? $('file').click() : cfg.user.guest ? hooks.onTrial('Sign in to use Recordings.') : say('Recordings are locked for your account. The app owner can switch them on.', 1);
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recording(f, 'file'); };
 
 /* ---------- controls ---------- */

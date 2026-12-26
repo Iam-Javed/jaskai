@@ -1,0 +1,2 @@
+minilm.onnx, vocab.txt: sentence-transformers/all-MiniLM-L6-v2, Apache License 2.0 (LICENSE-model.txt). Converted to ONNX with int8 weights by the tryaii project.
+ort*: ONNX Runtime Web 1.31.1, Copyright Microsoft Corporation, MIT License.

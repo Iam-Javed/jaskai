@@ -3,6 +3,10 @@
   "framework": null,
   "outputDirectory": "public",
   "regions": ["bom1"],
+  "functions": {
+    "api/ask.js": { "includeFiles": "lib/model/**" },
+    "api/connect.js": { "includeFiles": "lib/model/**" }
+  },
   "headers": [
     { "source": "/vad/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },
     { "source": "/fest/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }] },

@@ -20,7 +20,7 @@ export function mode(m) {
   document.body.dataset.mode = opt.mode; document.body.toggleAttribute('data-locked', shut); $('gate').hidden = !shut; if (shut) { $('gateName').textContent = ABOUT[opt.mode][0] + ' is locked'; $('gateText').textContent = ABOUT[opt.mode][1] + (cfg.user?.guest ? ' Sign in to use it.' : ' Ask the app owner to switch it on for you.'); $('gateAgain').textContent = cfg.user?.guest ? 'Sign in' : 'Check again'; }
   $('barTitle').textContent = { meet: 'Meeting', prac: 'Practice', admin: 'Admin' }[opt.mode] || ''; for (const b of $('modes').children) { const no = !!cfg && !TABS[b.dataset.v](); b.classList.toggle('locked', no); if (no) b.title = cfg.user?.guest ? 'Sign in to use it.' : 'Locked. The app owner can switch it on.'; else b.removeAttribute('title'); } hooks.onMode?.(opt.mode); say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
-  $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Ask anything';
+  $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : opt.agent ? 'Give me a goal' : 'Ask anything';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();
 }
 const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (!phone()) $('text').focus(); };
