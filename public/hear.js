@@ -36,9 +36,9 @@ export function segmenter({ pause = 7, longest = 120, min = 0, hardPause = pause
     onLevel?.(rms, voiced > 0, loud);
   } };
 }
-export async function openAudio(stream, seg) {
+export async function openAudio(stream, seg, own = true) { // own: with the voice detector on this device
   const ac = new AudioContext({ sampleRate: RATE }); let detect = null, line = Promise.resolve(), closed = false;
-  loadVoiceDetector().then(make => { detect = make(); }).catch(e => console.warn('Voice detector not loaded', e));
+  if (own) loadVoiceDetector().then(make => { detect = make(); }).catch(e => console.warn('Voice detector not loaded', e));
   try {
     await ac.audioWorklet.addModule('/tap.js');
     const node = new AudioWorkletNode(ac, 'tap');
