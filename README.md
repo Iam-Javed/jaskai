@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (account needed) · **Current version:** 2.15.4
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.16.0
 
 ## What it does
 
@@ -49,7 +49,9 @@ The screen is 30% questions and 70% terminal-style answers. On phones the two ar
 
 ## Accounts and access
 
-People sign in with email and password, or with Google. A new account can use nothing until the super admin switches something on. Everything is managed in the app, under **Admin**.
+Without an account a person can try 2 typed questions, 2 voice questions and 2 practice rounds, and look at every section except Admin. After that an account is needed. All guests on one network share 12 tries a day, and all guests together 120.
+
+People sign in with email and password, or with Google, and then enter a code from Google Authenticator. They set it up at the first sign-in and get 8 backup codes. A device can be remembered for 30 days. The super admin can reset someone's authenticator; the super admin's own can be reset at the code screen with `APP_PASSCODE`. The saved keys are encrypted with a key made from `AUTH_KEY` or, if that is not set, `GOOGLE_CLIENT_SECRET`: if that value changes, people need a backup code or a reset. A new account can use nothing until the super admin switches something on. Everything is managed in the app, under **Admin**.
 
 | Role | Priority | Can use | Daily limit | People and privileges |
 |---|---|---|---|---|
@@ -94,7 +96,8 @@ Privileges: Ask, Recordings, Meeting, Practice, Links, Pictures, Web search, GPT
 ```
 api/          one small file per endpoint
 lib/core.mjs  AI, speech and the portfolio assistant
-lib/auth.mjs  accounts, roles, limits, admin
+lib/auth.mjs  accounts, guests, roles, limits, admin
+lib/totp.mjs  Google Authenticator codes and backup codes
 lib/db.mjs    MongoDB
 lib/links.mjs reads pasted links
 lib/pictures.mjs  pictures and maps
@@ -162,6 +165,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.16.0 | Guests can try it without an account: 2 typed questions, 2 voice questions, 2 practice rounds. Google Authenticator is part of every sign-in |
 | 2.15.4 | Hears better: whole sentences instead of pieces, no push towards technical words in Ask, a second try when unclear or in another language, and unclear words are shown for checking before they are sent |
 | 2.15.3 | Sources are up to three small links under the answer |
 | 2.15.2 | Says truthfully that its answers come from other companies' AI models |

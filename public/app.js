@@ -24,7 +24,7 @@ export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear'
 export async function api(path, init = {}) {
   const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
   if (r.ok) return r;
-  const j = await r.json().catch(() => ({})), e = Error(j.error || 'The server returned ' + r.status); if (j.paused) pause(true);
+  const j = await r.json().catch(() => ({})), e = Error(j.error || 'The server returned ' + r.status); if (j.paused) pause(true); if (j.signin) hooks.onTrial?.(e.message);
   if (r.status === 401 && path !== 'auth') { if (cfg?.accounts) hooks.onOut?.(); else lock(code ? e.message : ''); }
   throw e;
 }
@@ -43,7 +43,7 @@ export const allowed = p => !cfg?.user || cfg.user.perms.includes(p);
 // time, and it checks every request itself, so an old copy can never give more access.
 const LAST = 'jaskai-config';
 export const forget = () => { try { localStorage.removeItem(LAST); } catch {} };
-const shapeOf = c => JSON.stringify({ ...c, user: c.user && { ...c.user, usage: 0, limits: 0, prefs: 0, paused: 0 } });
+const shapeOf = c => JSON.stringify({ ...c, user: c.user && { ...c.user, left: 0, usage: 0, limits: 0, prefs: 0, paused: 0 } });
 function use(c) {
   if (cfg && shapeOf(cfg) === shapeOf(c)) cfg = c; // nothing on screen changes
   else {
@@ -53,7 +53,7 @@ function use(c) {
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = !cfg.transcribe; $('up').classList.toggle('locked', !allowed('upload'));
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
   }
-  if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
+  hooks.onUse?.(c); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
 export function boot() { // called once every part of the page is loaded
   try { const c = JSON.parse(localStorage.getItem(LAST)); if (c?.user?.id && c.user.id === uid && !cfg) use(c); } catch { forget(); }
@@ -83,7 +83,7 @@ async function answer(it, onText, signal, onImage) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || items.some(x => x.st === 'wait')) return; drop(); const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
+  if (busy || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
   p.done = answer({ q, src: 'mic' }, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
@@ -109,7 +109,7 @@ async function pump() {
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
     else Object.assign(it, { a: r.text.trim(), links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), cut: r.cut, st: 'ok' });
   } catch (e) { it.st = 'err'; it.err = ac.signal.aborted ? 'Stopped.' : e.message || 'Something went wrong.'; }
-  busy = false; ctl = null; draw(); if (!$('lock').open) pump();
+  busy = false; ctl = null; draw(); hooks.onDone?.(); if (!$('lock').open) pump();
 }
 
 /* ---------- pictures: kept in this browser only (IndexedDB), next to the question they belong to ---------- */
@@ -293,7 +293,7 @@ async function recording(f, src) {
     questions.forEach(q => add(q, 'file')); say(`${questions.length} question${questions.length > 1 ? 's' : ''} found in ${f.name}`);
   } catch (e) { say(e.message || 'Could not read the recording.', 1); } finally { $('up').disabled = false; }
 }
-$('up').onclick = () => allowed('upload') ? $('file').click() : say('Recordings are locked for your account. The app owner can switch them on.', 1);
+$('up').onclick = () => allowed('upload') ? $('file').click() : cfg.user.guest ? hooks.onTrial('Sign in to use Recordings.') : say('Recordings are locked for your account. The app owner can switch them on.', 1);
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recording(f, 'file'); };
 
 /* ---------- controls ---------- */

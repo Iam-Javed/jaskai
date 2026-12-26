@@ -17,15 +17,15 @@ export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () =
 const ABOUT = { ask: ['Ask', 'Ask by voice or text and get a direct answer.'], meet: ['Meeting', 'Live captions of a call, explained in simple English, with replies you can use.'], prac: ['Practice', 'Listen to scrum and interview lines in US and UK accents, reply, and get a score.'] };
 export function mode(m) {
   opt.mode = TABS[m] && (m !== 'admin' || !cfg || TABS.admin()) ? m : 'ask'; const shut = !!cfg && !TABS[opt.mode](); stopMic(); if (opt.mode !== 'meet') stopCapture(); speechSynthesis?.cancel();
-  document.body.dataset.mode = opt.mode; document.body.toggleAttribute('data-locked', shut); $('gate').hidden = !shut; if (shut) { $('gateName').textContent = ABOUT[opt.mode][0] + ' is locked'; $('gateText').textContent = ABOUT[opt.mode][1] + ' Ask the app owner to switch it on for you.'; }
-  $('barTitle').textContent = { meet: 'Meeting', prac: 'Practice', admin: 'Admin' }[opt.mode] || ''; for (const b of $('modes').children) { const no = !!cfg && !TABS[b.dataset.v](); b.classList.toggle('locked', no); if (no) b.title = 'Locked. The app owner can switch it on.'; else b.removeAttribute('title'); } hooks.onMode?.(opt.mode); say('');
+  document.body.dataset.mode = opt.mode; document.body.toggleAttribute('data-locked', shut); $('gate').hidden = !shut; if (shut) { $('gateName').textContent = ABOUT[opt.mode][0] + ' is locked'; $('gateText').textContent = ABOUT[opt.mode][1] + (cfg.user?.guest ? ' Sign in to use it.' : ' Ask the app owner to switch it on for you.'); $('gateAgain').textContent = cfg.user?.guest ? 'Sign in' : 'Check again'; }
+  $('barTitle').textContent = { meet: 'Meeting', prac: 'Practice', admin: 'Admin' }[opt.mode] || ''; for (const b of $('modes').children) { const no = !!cfg && !TABS[b.dataset.v](); b.classList.toggle('locked', no); if (no) b.title = cfg.user?.guest ? 'Sign in to use it.' : 'Locked. The app owner can switch it on.'; else b.removeAttribute('title'); } hooks.onMode?.(opt.mode); say('');
   hooks.onText = opt.mode === 'prac' ? reply : null; hooks.hold = opt.mode === 'prac';
   $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Ask anything';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();
 }
 const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (innerWidth > 700) $('text').focus(); };
 $('newChat').onclick = $('newTop').onclick = fresh; hooks.onPick = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); };
-$('gateAgain').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = 'Checking…'; await connect(); b.disabled = false; b.textContent = 'Check again'; };
+$('gateAgain').onclick = async e => { if (cfg?.user?.guest) return hooks.onTrial(''); const b = e.target; b.disabled = true; b.textContent = 'Checking…'; await connect(); b.disabled = false; b.textContent = 'Check again'; };
 $('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (innerWidth > 700 && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else mode(v); };
 
 /* ---------- meeting: capture ---------- */
@@ -110,7 +110,7 @@ async function next() {
   try {
     const r = await coach('line', { type: opt.pType, accent: opt.pAcc === 'en-GB' ? 'UK' : 'US', earlierLines: past.slice(-10), weakTopics: weak(), notes: opt.notes });
     if (!str(r.line)) throw Error('No line came back. Try again.');
-    cur = { ...r, answered: false }; past.push(r.line); const me = cur;
+    if (cfg?.user?.guest) connect(); cur = { ...r, answered: false }; past.push(r.line); const me = cur;
     const a = el('article'), t = a.appendChild(el('p', 'q', 'Listen first, then reply')), act = a.appendChild(el('div', 'act'));
     const only = f => () => { if (cur === me) f(); };
     act.append(button('Play again', only(() => speak(+opt.pRate))), button('Slower', only(() => speak(.6))), button('Show text', b => { t.textContent = me.line; b.remove(); const m = el('div'); inline(m.appendChild(el('p')), str(me.means)); idioms(m, me.idioms); act.before(m); }));

@@ -17,17 +17,29 @@ if (!skip) {
   for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) delete process.env[k];
   Object.assign(process.env, { MONGODB_URI: process.env.TEST_MONGODB_URI, MONGODB_DB: 'jaskai_test_' + Date.now(), SUPER_ADMIN_EMAIL: boss, APP_PASSCODE: CODE, GROQ_API_KEY: 'k', GROQ_BASE_URL: at, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 's', GOOGLE_TOKEN_URL: at + '/token', APP_URL: 'http://app.test' });
 }
-const A = skip ? {} : await import('../lib/auth.mjs'), C = skip ? {} : await import('../lib/core.mjs'), D = skip ? {} : await import('../lib/db.mjs');
+const A = skip ? {} : await import('../lib/auth.mjs'), C = skip ? {} : await import('../lib/core.mjs'), D = skip ? {} : await import('../lib/db.mjs'), T = await import('../lib/totp.mjs');
 let n = 0;
 const call = async (fn, body, { cookie = '', headers = {}, ip = '9.9.9.' + ++n, raw } = {}) => { const r = await fn(new Request('http://app.test/api/x', { method: 'POST', headers: { host: 'app.test', cookie, 'x-real-ip': ip, ...headers }, body: raw || JSON.stringify(body) })); const t = await r.text(); let j; try { j = JSON.parse(t.split('\n')[0]); } catch {} return { status: r.status, j, t, cookie: r.headers.getSetCookie()[0]?.split(';')[0], set: r.headers.getSetCookie() }; };
 const auth = (b, o) => call(A.auth, b, o), adm = (b, cookie) => call(A.admin, b, { cookie });
 const ask = (cookie, o) => call(C.ask, { messages: [{ role: 'user', content: 'What is DNS?' }] }, { cookie, ...o });
-const signup = (email, o = {}) => auth({ do: 'signup', email, name: 'Test', password: 'long enough pw', ...o });
+const jar = r => r.set.map(x => x.split(';')[0]).filter(x => !x.endsWith('=')).join('; ');
+const KEYS = {}, clock = () => { const real = Date.now; let add = 0; return { next: () => { add += 31_000; Date.now = () => real() + add; }, back: () => { Date.now = real; } }; };
+// Goes through the authenticator step like a person would.
+const second = async (r, email) => {
+  if (r.status !== 200 || !r.j.step) return r; const t = jar(r), s = await auth({ do: 'step' }, { cookie: t }); let code;
+  if (s.j.step === 'setup') { KEYS[email] = s.j.key; code = T.codeAt(s.j.key, T.stepNow()); } else { await (await D.col('users')).updateOne({ email }, { $set: { 'totp.last': 0 } }); code = T.codeAt(KEYS[email], T.stepNow()); }
+  const v = await auth({ do: 'verify', code }, { cookie: t }); return { ...v, cookie: v.set.find(x => x.startsWith('jaskai='))?.split(';')[0], set: v.set.filter(x => x.startsWith('jaskai=')) };
+};
+const first = (email, o = {}, c) => auth({ do: 'signup', email, name: 'Test', password: 'long enough pw', ...o }, c);
+const signup = async (email, o = {}) => second(await first(email, o), email);
+const login = async (email, password, o) => second(await auth({ do: 'login', email, password }, o), email);
 const me = cookie => C.config(new Request('http://app.test/api/config', { headers: { cookie } })).then(r => r.json());
 const google = async (claims, cookie0 = '') => {
   const s = await A.google(new Request('http://app.test/api/google', { headers: { host: 'app.test', cookie: cookie0 } })), u = new URL(s.headers.get('location')); who = { nonce: u.searchParams.get('nonce'), email_verified: true, ...claims };
   const c = s.headers.getSetCookie()[0].split(';')[0], r = await A.google(new Request(`http://app.test/api/google?code=x&state=${u.searchParams.get('state')}`, { headers: { host: 'app.test', cookie: c, 'x-real-ip': '8.8.8.' + ++n } }));
-  return { to: r.headers.get('location'), cookie: r.headers.getSetCookie().find(x => x.startsWith('jaskai='))?.split(';')[0], start: u };
+  let to = r.headers.get('location'), cookie = r.headers.getSetCookie().find(x => x.startsWith('jaskai='))?.split(';')[0];
+  if (/signin=step/.test(to)) { const v = await second({ status: 200, j: { step: 1 }, set: r.headers.getSetCookie() }, claims.email.toLowerCase()); cookie = v.cookie; if (v.status === 200) to = to.replace('step', 'ok'); }
+  return { to, cookie, start: u };
 };
 const S = {};
 test('accounts', { skip }, async t => {
@@ -41,7 +53,7 @@ test('accounts', { skip }, async t => {
   await t.test('a new account is signed in but can use nothing', async () => {
     const r = await signup('asha@example.com', { role: 'super', perms: ['ask'] }); S.asha = r.cookie; S.id = r.j.user.id; assert.equal(r.j.user.role, 'user'); assert.deepEqual(r.j.user.perms, []);
     assert.equal((await ask(S.asha)).status, 403); assert.equal((await call(C.coach, { kind: 'line', data: {} }, { cookie: S.asha })).status, 403); assert.equal((await call(C.extract, { text: 'x' }, { cookie: S.asha })).status, 403); assert.equal((await call(C.transcribe, 0, { cookie: S.asha, raw: 'x' })).status, 403);
-    assert.equal((await ask('')).status, 401); assert.equal((await ask('jaskai=made-up')).status, 401); assert.equal((await signup('asha@example.com')).status, 409);
+    assert.equal((await ask('jaskai=made-up')).status, 401); assert.equal((await signup('asha@example.com')).status, 409);
   });
   await t.test('pictures need the privilege, stop at 3 a day, and failed ones do not count', async () => {
     const real = globalThis.fetch, png = Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.alloc(3000)]); let ok = true, made = 0;
@@ -101,7 +113,7 @@ test('accounts', { skip }, async t => {
     await adm({ do: 'ai', on: true }, S.boss); assert.equal((await ask(S.asha)).status, 200); assert.equal((await me(S.asha)).user.paused, false);
   });
   await t.test('sign in, block, and too many tries', async () => {
-    const l = (p, ip) => auth({ do: 'login', email: 'asha@example.com', password: p }, { ip });
+    const l = (p, ip) => login('asha@example.com', p, { ip });
     assert.equal((await l('long enough pw', '7.7.7.1')).status, 200); assert.equal((await l('nope nope nope', '7.7.7.2')).status, 401); assert.equal((await auth({ do: 'login', email: 'nobody@example.com', password: 'x' })).j.error, (await l('bad', '7.7.7.3')).j.error);
     await adm({ do: 'save', id: S.id, blocked: true }, S.boss); assert.equal((await ask(S.asha)).status, 401); assert.equal((await l('long enough pw', '7.7.7.4')).status, 403); await adm({ do: 'save', id: S.id, blocked: false }, S.boss);
     let last; for (let i = 0; i < 9; i++) last = await l('guess', '6.6.6.6'); assert.equal(last.status, 429);
@@ -110,21 +122,54 @@ test('accounts', { skip }, async t => {
     let g = await google({ sub: '1', email: 'New@Example.com', name: 'New <b>' }); assert.match(g.to, /signin=ok/); assert.equal(g.start.searchParams.get('redirect_uri'), 'http://app.test/api/google'); assert.equal((await me(g.cookie)).user.email, 'new@example.com'); assert.deepEqual((await me(g.cookie)).user.perms, []);
     for (const bad of [{ nonce: 'x' }, { aud: 'other' }, { iss: 'https://evil' }, { exp: 1 }]) assert.match((await google({ sub: '2', email: 'x@example.com', ...bad })).to, /failed/); assert.match((await google({ sub: '2', email: 'x@example.com', email_verified: false })).to, /unverified/);
     const r = await A.google(new Request('http://app.test/api/google?code=x&state=forged', { headers: { host: 'app.test' } })); assert.match(r.headers.get('location'), /expired/);
-    const thief = await signup('victim@example.com'); g = await google({ sub: '3', email: 'victim@example.com' }); assert.match(g.to, /ok/); assert.equal((await me(thief.cookie)).user, null); assert.equal((await auth({ do: 'login', email: 'victim@example.com', password: 'long enough pw' })).status, 401);
+    const thief = await signup('victim@example.com'); g = await google({ sub: '3', email: 'victim@example.com' }); assert.match(g.to, /ok/); assert.equal((await me(thief.cookie)).user.guest, true); assert.equal((await auth({ do: 'login', email: 'victim@example.com', password: 'long enough pw' })).status, 401);
     g = await google({ sub: '4', email: boss }); const m = (await me(g.cookie)).user; assert.equal(m.role, 'super'); assert.equal(m.hasPass, true); assert.equal((await me(S.boss)).user.role, 'super');
+  });
+  await t.test('guests get two of each, then must sign in', async () => {
+    const c0 = await C.config(new Request('http://app.test/api/config', { headers: { host: 'app.test', 'x-real-ip': '5.5.5.5' } })), g = c0.headers.getSetCookie()[0].split(';')[0], u = (await c0.json()).user; assert.deepEqual(u.left, { text: 2, voice: 2, practice: 2 }); assert.deepEqual(u.perms, ['ask', 'practice']);
+    const go = (fn, b, o = {}) => call(fn, b, { cookie: g, ip: '5.5.5.5', ...o }), q = (spoken, o) => go(C.ask, { spoken, messages: [{ role: 'user', content: 'What is DNS?' }] }, o), hear = use => go(C.transcribe, 0, { raw: 'x', headers: { 'x-use': use } });
+    for (const s of [false, true]) { if (s) assert.equal((await hear('ask')).status, 200); assert.deepEqual([(await q(s)).status, (await q(s)).status], [200, 200]); const no = await q(s); assert.equal(no.status, 403); assert.equal(no.j.signin, true); assert.match(no.j.error, /Sign in/); }
+    assert.equal((await hear('ask')).j.signin, true, 'no more listening either'); assert.equal((await hear('practice')).status, 200);
+    for (const k of ['line', 'score']) assert.deepEqual([(await go(C.coach, { kind: k, data: {} })).status, (await go(C.coach, { kind: k, data: {} })).status, (await go(C.coach, { kind: k, data: {} })).status], [200, 200, 403], k);
+    for (const r of [await go(C.coach, { kind: 'meeting', data: {} }), await go(C.extract, { text: 'x' }), await hear('meeting'), await hear('upload')]) { assert.equal(r.status, 403); assert.equal(r.j.signin, true); }
+    assert.equal((await adm({ do: 'users' }, g)).status, 401); assert.equal((await auth({ do: 'prefs', prefs: {} }, { cookie: g })).status, 401);
+    const left = (await me(g)).user.left; assert.deepEqual(left, { text: 0, voice: 0, practice: 0 });
+    // New or made-up cookies do not give endless tries: everyone on one address shares 12 a day.
+    let ok = 0; for (let i = 0; i < 12; i++) { const c = (await C.config(new Request('http://app.test/api/config', { headers: { host: 'app.test' } }))).headers.getSetCookie()[0].split(';')[0]; if ((await q(false, { cookie: c })).status === 200) ok++; } assert.equal(ok, 6);
+    let f = 0; for (let i = 0; i < 5; i++) if ((await q(false, { cookie: 'jaskai_guest=fake' + i + '.x', ip: '5.5.5.6' })).status === 200) f++; assert.equal(f, 2, 'forged cookies count together');
+    await adm({ do: 'ai', on: false }, S.boss); assert.equal((await q(false, { cookie: '', ip: '5.5.5.7' })).status, 503); await adm({ do: 'ai', on: true }, S.boss);
+  });
+  await t.test('Google Authenticator: needed for every sign-in, codes work once, backup codes and resets', async () => {
+    assert.equal(T.codeAt(T.base32(Buffer.from('12345678901234567890')), 1), '287082', 'RFC 6238 example'); const mail = 'otp@example.com', c = clock();
+    try {
+      const a = await first(mail), t = jar(a); assert.equal(a.j.step, 'setup'); assert.ok(!a.set.some(x => x.startsWith('jaskai='))); assert.equal(a.j.user, undefined);
+      assert.equal((await ask('jaskai=' + t.split('=')[1])).status, 401, 'the ticket is not a sign-in'); const s = (await auth({ do: 'step' }, { cookie: t })).j; assert.match(s.qr, /^data:image\/png/); assert.match(s.uri, /^otpauth:\/\/totp\/JaskAi:otp%40example\.com\?secret=[A-Z2-7]{32}&issuer=JaskAi/);
+      assert.equal((await auth({ do: 'verify', code: '000000' }, { cookie: t })).status, 400); const v = await auth({ do: 'verify', code: T.codeAt(s.key, T.stepNow()), remember: true }, { cookie: t }); assert.equal(v.status, 200); assert.equal(v.j.codes.length, 8); assert.equal(v.j.user.twofa, true);
+      assert.equal((await auth({ do: 'step' }, { cookie: t })).status, 401, 'a ticket works once'); const dev = v.set.find(x => x.startsWith('jaskai_device=')).split(';')[0];
+      const row = JSON.stringify(await (await D.col('users')).findOne({ email: mail })); assert.ok(!row.includes(s.key) && !row.includes(v.j.codes[0]), 'nothing readable is stored');
+      const inn = cookie => auth({ do: 'login', email: mail, password: 'long enough pw' }, { cookie }); assert.ok((await inn(dev)).set.some(x => x.startsWith('jaskai=')), 'a remembered device skips the code');
+      let l = await inn(''); assert.equal(l.j.step, 'code'); const again = T.codeAt(s.key, T.stepNow()); assert.equal((await auth({ do: 'step' }, { cookie: jar(l) })).j.key, undefined); assert.equal((await auth({ do: 'verify', code: again }, { cookie: jar(l) })).status, 400, 'a used code is refused');
+      c.next(); assert.equal((await auth({ do: 'verify', code: T.codeAt(s.key, T.stepNow()) }, { cookie: jar(l) })).status, 200);
+      l = await inn(''); const b = v.j.codes[2].toLowerCase(); assert.equal((await auth({ do: 'verify', code: b }, { cookie: jar(l) })).status, 200); l = await inn(''); assert.equal((await auth({ do: 'verify', code: b }, { cookie: jar(l) })).status, 400, 'a backup code works once');
+      assert.equal((await auth({ do: 'verify', code: CODE }, { cookie: jar(l) })).status, 400, 'the setup code helps only the owner');
+      const id = (await adm({ do: 'users' }, S.boss)).j.users.find(x => x.email === mail); assert.equal(id.twofa, true); assert.equal((await adm({ do: 'authenticator', id: id.id }, S.boss)).status, 200); assert.equal((await inn(dev)).j.step, 'setup', 'a reset also forgets devices');
+      l = await inn(''); let last; for (let i = 0; i < 12; i++) last = await auth({ do: 'verify', code: '111111' }, { cookie: jar(l) }); assert.equal(last.status, 429);
+      const o = await auth({ do: 'login', email: boss, password: 'long enough pw' }); assert.equal(o.j.step, 'code'); assert.equal((await auth({ do: 'verify', code: CODE }, { cookie: jar(o) })).j.step, 'setup'); assert.equal((await auth({ do: 'step' }, { cookie: jar(o) })).j.step, 'setup');
+      S.boss = (await login(boss, 'long enough pw')).cookie; await adm({ do: 'remove', id: id.id }, S.boss);
+    } finally { c.back(); }
   });
   await t.test('password, settings, sign out and delete', async () => {
     const p = (b, c) => auth({ do: 'password', ...b }, { cookie: c }); assert.equal((await p({ next: 'another long pw' }, S.asha)).status, 401);
-    S.asha = (await auth({ do: 'login', email: 'asha@example.com', password: 'long enough pw' })).cookie; const other = (await auth({ do: 'login', email: 'asha@example.com', password: 'long enough pw' })).cookie;
-    assert.equal((await p({ current: 'wrong', next: 'another long pw' }, S.asha)).status, 403); assert.equal((await p({ current: 'long enough pw', next: 'short' }, S.asha)).status, 400); assert.equal((await p({ current: 'long enough pw', next: 'another long pw' }, S.asha)).status, 200); assert.equal((await me(other)).user, null);
+    S.asha = (await login('asha@example.com', 'long enough pw')).cookie; const other = (await login('asha@example.com', 'long enough pw')).cookie;
+    assert.equal((await p({ current: 'wrong', next: 'another long pw' }, S.asha)).status, 403); assert.equal((await p({ current: 'long enough pw', next: 'short' }, S.asha)).status, 400); assert.equal((await p({ current: 'long enough pw', next: 'another long pw' }, S.asha)).status, 200); assert.equal((await me(other)).user.guest, true);
     await auth({ do: 'prefs', prefs: { notes: 'Today: x', code: 'secret', auto: false } }, { cookie: S.asha }); const u = (await (await D.col('users')).findOne({ _id: S.id })); assert.deepEqual(u.prefs, { notes: 'Today: x', auto: false }); assert.doesNotMatch(JSON.stringify(u), /another long pw/);
-    assert.equal((await auth({ do: 'remove' }, { cookie: S.boss })).status, 403); assert.equal((await auth({ do: 'logout' }, { cookie: S.adm })).status, 200); assert.equal((await me(S.adm)).user, null);
+    assert.equal((await auth({ do: 'remove' }, { cookie: S.boss })).status, 403); assert.equal((await auth({ do: 'logout' }, { cookie: S.adm })).status, 200); assert.equal((await me(S.adm)).user.guest, true);
   });
   await t.test('logs hold questions and answers, never passwords or captions', async () => {
     await call(C.coach, { kind: 'meeting', data: { newLines: ['client secret words'] } }, { cookie: S.boss }); await new Promise(f => setTimeout(f, 300));
     const r = await adm({ do: 'logs' }, S.boss), all = JSON.stringify(await (await D.col('logs')).find({}).toArray()); assert.equal(r.status, 200); assert.ok(r.j.logs.length > 15); assert.ok(r.j.logs.every((x, i, a) => !i || a[i - 1].at >= x.at));
     assert.match(all, /What is DNS\?/); assert.match(all, /Answer text/); assert.match(all, /"meeting"/); assert.doesNotMatch(all, /client secret words|long enough pw|setup-code/);
-    await adm({ do: 'remove', id: S.id }, S.boss); assert.equal((await me(S.asha)).user, null); assert.equal(await (await D.col('logs')).countDocuments({ uid: S.id }), 0);
+    await adm({ do: 'remove', id: S.id }, S.boss); assert.equal((await me(S.asha)).user.guest, true); assert.equal(await (await D.col('logs')).countDocuments({ uid: S.id }), 0);
     assert.equal((await adm({ do: 'overview' }, S.boss)).j.users, 4);
   });
 });
