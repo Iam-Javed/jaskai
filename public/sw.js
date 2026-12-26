@@ -1,6 +1,6 @@
 // Keeps the app's own files on the device, so it opens at once, even on a slow network. Answers and accounts always
 // come from the server. The version must change with every release (a test checks it): then all files are fetched again.
-const V = 'jaskai-2.19.0';
+const V = 'jaskai-2.19.1';
 const FILES = ['/', '/app.css', '/account.js', '/app.js', '/hear.js', '/modes.js', '/side.js', '/festive.js', '/festivals.js', '/scenes.js', '/sound.js', '/tap.js', '/icon-192.png', '/app.webmanifest'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('jaskai-') && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));

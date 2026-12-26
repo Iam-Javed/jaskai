@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.19.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.19.1
 
 ## What it does
 
@@ -164,6 +164,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.19.1 | Switching a phone to "Desktop site" keeps you signed in and shows a readable size |
 | 2.19.0 | Festival shows look and sound real: lamps, fire, fireworks, colour powder, petals and snow with real physics, each in the order of its ritual, with matching sound |
 | 2.18.1 | Answers the whole question when part of it is about the maker |
 | 2.18.0 | Talks like a person and meets the mood. Shares only the maker's name and profession. Festival look on real festival days only, with no settings |

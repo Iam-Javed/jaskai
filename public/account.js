@@ -21,7 +21,9 @@ $('auth').addEventListener('cancel', e => { e.preventDefault(); if (!$('aLater')
 $('auth').addEventListener('close', () => { if (open) $('auth').showModal(); });
 const hideAuth = () => { open = false; if ($('auth').open) $('auth').close(); };
 // Someone else is using the page now: it starts again with their chats, behind a soft fade.
-function swap() { hideAuth(); document.body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }); setTimeout(() => location.reload(), 300); }
+function swap() { hideAuth(); document.body.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }); setTimeout(afresh, 300); }
+// Opens the app at its own address. A tab that came from Google would otherwise go back to Google's used link when it is reopened.
+let leaving = false, late = false; const afresh = () => { leaving = true; location.replace('/'); };
 hooks.onOut = () => { forget(); face('signBox'); showAuth('Please sign in again.', false); };
 // Guests: a few free tries, then an account is needed.
 let first = true; const leftOver = () => Object.values(cfg?.user?.left || {}).some(n => n > 0);
@@ -44,12 +46,13 @@ function enter(u) {
 hooks.onConfig = c => {
   $('goog').hidden = $('orLine').hidden = !c.google; const u = c.user;
   if (!u) { if (c.blocked) $('aErr').textContent = 'Your account is blocked. Contact the app owner.'; face('signBox'); showAuth(); return false; }
-  if (u.guest) { if (store.get('jaskai-user')) { store.del('jaskai-user'); swap(); return false; } clearInterval(poll); setTimeout(ready); return true; }
+  if (u.guest) { if (store.get('jaskai-user')) { store.del('jaskai-user'); swap(); return false; } clearInterval(poll); setTimeout(ready); if (late) { late = false; showAuth('', false); } return true; }
   if (enter(u)) { swap(); return false; }
   clearInterval(poll); if (!u.perms.some(p => MAIN.includes(p))) poll = setInterval(() => { if (!document.hidden) connect(); }, 30_000); // everything is locked: look by itself until the owner switches something on
-  hideAuth(); setTimeout(ready); setTimeout(look, 800); return true;
+  if (late) { late = false; $('aErr').textContent = ''; } hideAuth(); setTimeout(ready); setTimeout(look, 800); return true;
 };
 function ready() {
+  if (leaving) return;
   $('modes').lastElementChild.hidden = !TABS.admin(); const h = new Date().getHours(), first = (cfg.user.name || '').trim().split(/\s+/)[0]; $('hi').textContent = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}${first ? ', ' + first : ''}`;
   mode(opt.mode); festive(); welcome(); account(); sent = shape();
 }
@@ -75,7 +78,7 @@ async function second() {
   const stop = e => { turn++; face('signBox'); $('aErr').textContent = e.message; };
   while (me === turn) {
     try {
-      const s = await auth({ do: 'wait' }); if (me !== turn) return; if (s.user) { turn++; $('wNum').classList.add('yes'); $('wText').textContent = 'Approved. Welcome back.'; navigator.vibrate?.(12); await new Promise(f => setTimeout(f, 650)); hello(); return void await connect(); }
+      const s = await auth({ do: 'wait' }); if (me !== turn) return; if (s.user) { turn++; $('wNum').classList.add('yes'); $('wText').textContent = 'Approved. Welcome back.'; navigator.vibrate?.(12); await new Promise(f => setTimeout(f, 650)); hello(); return viaGoogle ? afresh() : void await connect(); }
       viaGoogle = s.google; $('wNum').textContent = s.number; $('wText').textContent = `Open JaskAi where you are signed in${s.on.length ? ` (${s.on.join(', ')})` : ''} and tap this number.`; $('wLost').textContent = viaGoogle ? 'I can’t use that device. Sign in and sign it out' : 'I can’t use that device';
     } catch (e) { if (me === turn && e.message !== 'Failed to fetch') return stop(e); }
     await new Promise(f => setTimeout(f, 2000));
@@ -97,7 +100,7 @@ export function line() { const last = +store.get('jaskai-line'); let i; do i = M
 { const h = new Date().getHours(); $('hi').textContent = `Good ${h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}`; } // at once, so nothing jumps when the server answers
 line(); for (const b of ['newChat', 'newTop']) $(b).addEventListener('click', line);
 const SAY = { setup: 'Google sign-in is not set up yet.', cancelled: 'Google sign-in was cancelled.', expired: 'That took too long. Please try again.', failed: 'Google sign-in did not work. Please try again.', unverified: 'Google has not verified that email.', blocked: 'Your account is blocked. Contact the app owner.', slow: 'Too many tries. Please wait a while.', database: 'The database cannot be reached right now.' };
-const back = new URLSearchParams(location.search).get('signin'); if (back) { if (back === 'ok') hello(); history.replaceState(null, '', '/'); if (back === 'wait') setTimeout(second); if (Object.hasOwn(SAY, back)) { $('aErr').textContent = SAY[back]; setTimeout(() => showAuth('', false)); } }
+const back = new URLSearchParams(location.search).get('signin'); if (back) { history.replaceState(null, '', '/'); if (back === 'ok') { hello(); afresh(); } if (back === 'wait') setTimeout(second); if (Object.hasOwn(SAY, back)) { $('aErr').textContent = SAY[back]; late = true; } }
 async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); forget(); location.reload(); }
 
 /* ---------- settings follow the account ---------- */

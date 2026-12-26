@@ -55,6 +55,9 @@ function use(c) {
   }
   hooks.onUse?.(c); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
+// A phone in "Desktop site" mode pretends to be 980 wide, so everything is tiny. Keep the desktop layout, at a size people can read.
+function fit() { const w = innerWidth, real = Math.min(screen.width, w * Math.min(1, visualViewport?.scale || 1)), z = matchMedia('(pointer:coarse)').matches && w > 700 && real < 600 && real < w * .75 ? Math.min(1.75, w / real * .7) : 1; document.documentElement.style.setProperty('--z', z.toFixed(2)); }
+fit(); addEventListener('resize', fit);
 export function boot() { // called once every part of the page is loaded
   try { const c = JSON.parse(localStorage.getItem(LAST)); if (c?.user?.id && c.user.id === uid && !cfg) use(c); } catch { forget(); }
 }
