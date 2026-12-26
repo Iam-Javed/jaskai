@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.23.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.24.0
 
 ## What it does
 
@@ -19,6 +19,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 **Live data:** anything that changes with time, such as news, prices, scores, who holds a post, versions or what is special today, is looked up before the answer, with its sources. If the AI is about to say that it cannot check, the app searches and asks again. The search query goes to Tavily, or Wikipedia if Tavily does not answer. Everyone with Ask has this.
 
 **Connectors:** each person can connect their own Jira, Bitbucket and Google Calendar. Access is read-only and needs the "Connectors" privilege. Keys are encrypted in the database and never sent back to the browser. What comes from these apps does not go to Google's free AI plan or to web search, and is not written to the activity log. Files that usually hold secrets are skipped, and keys found in code are hidden. Jira and Bitbucket connect with one Atlassian login when it is set up (see Setup), or with an API token. For WhatsApp, a person saves their number and the people they write to; the app prepares the message, opens the right chat, and the person presses send; it can also read a chat that the person exports. New calendar events are prepared the same way.
+
+**Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
 **Agent:** switch it on in the + menu and give a goal instead of a question. The AI plans, uses one tool after another (web search, links, weather, calculator, your documents, Jira, Bitbucket, Calendar), looks at each result and goes on until the goal is reached, with every step shown. It reads and prepares; it never sends, deletes or changes anything. Once it has opened something private, it stops using Google's free AI and the web for the rest of that run. Needs the "Agent and documents" privilege, 15 runs a day.
 
@@ -174,6 +176,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.24.0 | Voice conversation with a natural voice and interruptions; much better hearing of Indian English and mixed languages |
 | 2.23.0 | Agent mode, documents with embeddings and search by meaning (RAG), context window for long chats, one login for Jira and Bitbucket, WhatsApp number and people |
 | 2.22.0 | Connectors: Jira, Bitbucket and Google Calendar (read-only, each person connects their own), and WhatsApp messages ready to send |
 | 2.21.0 | Easy-to-read conversation with message bubbles instead of terminal text. Replies like a caring elder sibling, with emojis, and remembers more of the chat |

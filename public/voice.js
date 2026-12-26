@@ -1,0 +1,94 @@
+// Voice mode: a spoken conversation. The microphone stays open, JaskAi answers with a voice, and it can be interrupted.
+// Two engines: live (Google's Live API, voice to voice) and private (speech to text, an answer, a voice of this device).
+// Private is used for chats with private data, and when live is not available.
+import { $, cfg, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
+import { openAudio, segmenter, RATE } from './hear.js';
+import { orb } from './orb.js';
+const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
+const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', mute: 'Microphone is off' };
+let call = null; // the running conversation
+
+const b64 = f => { const b = new Uint8Array(f.length * 2), v = new DataView(b.buffer); for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
+const pcm = s => { const t = atob(s), n = t.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { let x = t.charCodeAt(i * 2) | t.charCodeAt(i * 2 + 1) << 8; if (x > 32767) x -= 65536; f[i] = x / 32768; } return f; };
+
+async function begin() {
+  if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
+  if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
+  stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0 };
+  c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 512; c.an.connect(c.out.destination); c.play = new Set(); c.at = 0;
+  if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); // lets a phone speak later without another tap
+  $('vYou').textContent = $('vMe').textContent = $('vText').value = ''; $('vMute').setAttribute('aria-pressed', false); hooks.status = 'voice on'; document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); box.showModal(); set(c, 'wait');
+  c.orb = orb($('orb').firstElementChild, () => c.level, () => c.state === 'think' || c.state === 'wait'); const wave = new Uint8Array(256); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 256) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; $('orb').style.setProperty('--lv', c.level.toFixed(2)); requestAnimationFrame(beat); })();
+  navigator.wakeLock?.request('screen').then(w => { if (call === c) c.lock = w; else w.release(); }).catch(() => {});
+  let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
+  if (call !== c) return mic.getTracks().forEach(t => t.stop()); c.mic = mic; mic.getAudioTracks()[0].onended = () => { if (call === c) end('The microphone was disconnected.'); };
+  try { c.shut = await openAudio(mic, { cut() {}, push: (b, speech) => sound(c, b, speech) }); } catch { mic.getTracks().forEach(t => t.stop()); end('This browser cannot process live sound. Use Chrome, Edge or Safari.'); return; }
+  if (call !== c) return c.shut(); cfg.live && !isPrivate() ? live(c) : plain(c);
+}
+function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
+const words = (you, me) => { if (you != null) $('vYou').textContent = you; if (me != null) $('vMe').textContent = me; const b = $('vCap'); b.scrollTop = b.scrollHeight; };
+function sound(c, b, speech) { // every 0.1 s of microphone sound
+  if (call !== c) return; let s = 0; for (const v of b) s += v * v; if (c.state === 'listen') c.level = c.mute ? 0 : Math.min(1, Math.sqrt(s / b.length) * 9);
+  if (c.mute) return; if (c.seg) { if (c.state === 'listen') c.seg.push(b, speech); return; }
+  if (c.ready && c.ws.readyState === 1) c.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(b), mimeType: `audio/pcm;rate=${RATE}` } } })); else { c.early.push(b.slice()); if (c.early.length > 80) c.early.shift(); } // words said while connecting are not lost
+}
+export function end(why) {
+  const c = call; if (!c) return; if (c.you || c.me) keep(c); call = null; c.ac.abort(); c.orb?.(); quiet(c); c.shut?.(); if (!c.shut) c.mic?.getTracks().forEach(t => t.stop()); if (c.ws) { c.ws.onclose = c.ws.onmessage = null; c.ws.close(); } clearInterval(c.watch); window.speechSynthesis?.cancel(); c.out.close().catch(() => {}); c.lock?.release().catch(() => {}); hooks.status = ''; pill(); if (box.open) box.close(); say(why || '', !!why); hooks.onDone?.();
+}
+
+/* ---------- live: voice to voice ---------- */
+function quiet(c) { for (const s of c.play) { s.onended = null; try { s.stop(); } catch {} } c.play.clear(); c.at = 0; }
+function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match(/rate=(\d+)/)?.[1] || 24000; if (!f.length) return; const b = c.out.createBuffer(1, f.length, rate), s = c.out.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(c.an); c.at = Math.max(c.at, c.out.currentTime + .06); s.start(c.at); c.at += b.duration; c.play.add(s); if (c.state !== 'speak') set(c, 'speak'); s.onended = () => { c.play.delete(s); if (!c.play.size && c.over && call === c) { set(c, 'listen'); if (c.renew) again(c); } }; }
+function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l); send({ do: 'log', q, a }).catch(() => {}); }
+const again = c => { c.renew = false; const w = c.ws; if (w) { w.onclose = w.onmessage = null; w.close(); } live(c); }; // the service ends a line after some minutes, so a new one takes over and knows the conversation
+async function live(c) {
+  c.ready = false; c.over = true; let d; try { d = await send({ do: 'start', messages: pastTurns() }, c.ac.signal); } catch (e) { if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); return plain(c); }
+  if (call !== c) return; const w = c.ws = new WebSocket(d.url), late = setTimeout(() => { if (!c.ready && c.ws === w) w.close(); }, 9000); let line = Promise.resolve();
+  w.onopen = () => w.send(JSON.stringify({ setup: { model: d.model } }));
+  w.onmessage = e => { line = line.then(async () => { if (call !== c || c.ws !== w) return; let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch { return; } heard(c, w, m); }); };
+  w.onclose = e => { clearTimeout(late); if (call !== c || c.ws !== w) return; send({ do: 'note', what: `closed ${e.code} ${e.reason || ''}` }).catch(() => {}); const was = c.ready; c.ready = false; if (c.you || c.me) keep(c); if (was && c.fails++ < 3) live(c); else { quiet(c); plain(c); } };
+}
+function heard(c, w, m) {
+  if (m.setupComplete) { c.ready = true; for (const b of c.early) w.send(JSON.stringify({ realtimeInput: { audio: { data: b64(b), mimeType: `audio/pcm;rate=${RATE}` } } })); c.early = []; if (c.typed) { type(c, c.typed); c.typed = ''; } if (c.state === 'wait') set(c, 'listen'); return; }
+  if (m.goAway) { c.renew = true; if (c.over && !c.play.size) again(c); return; }
+  if (m.toolCall) return void tools(c, w, m.toolCall.functionCalls || []);
+  const s = m.serverContent; if (!s) return;
+  if (s.interrupted) { c.hush = false; quiet(c); if (c.me) keep(c); c.over = true; set(c, 'listen'); }
+  if (s.inputTranscription?.text) { if (c.me && c.over) { c.me = ''; } if (!c.you) words('', ''); c.you += s.inputTranscription.text; words(c.you.trim()); }
+  if (s.modelTurn || s.outputTranscription) c.over = false;
+  if (s.outputTranscription?.text) { c.me += s.outputTranscription.text; words(null, c.me.trim()); }
+  for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) speak(c, p.inlineData);
+  if (s.turnComplete) { c.over = true; c.hush = false; c.fails = 0; keep(c); if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
+}
+async function tools(c, w, calls) {
+  if (!c.play.size) set(c, 'think');
+  const mine = calls.find(f => f.name === 'private_question'); if (mine) { const q = String(mine.args?.question || c.you).trim(); c.you = c.me = ''; w.onclose = w.onmessage = null; w.close(); c.ws = null; c.ready = false; quiet(c); plain(c, q); return; } // private things are never sent to Google's free plan
+  const functionResponses = await Promise.all(calls.map(async f => { let r; try { const d = await send({ do: 'tool', name: f.name, args: f.args }, c.ac.signal); c.links.push(...(d.sources || [])); r = d.text; } catch (e) { r = 'It failed: ' + e.message; } return { id: f.id, name: f.name, response: { result: r } }; }));
+  if (call === c && c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses } }));
+}
+
+/* ---------- private: speech to text, an answer, a voice of this device ---------- */
+const spoken = t => t.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*_`#>]/g, '').replace(/^\s*[-•]\s*/gm, '').replace(/https?:\S+/g, '').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').replace(/\s+/g, ' ').trim();
+const tongue = t => /[\u0c00-\u0c7f]/.test(t) ? 'te-IN' : /[\u0900-\u097f]/.test(t) ? 'hi-IN' : /[\u0b80-\u0bff]/.test(t) ? 'ta-IN' : 'en-IN';
+function plain(c, question) {
+  if (call !== c) return; c.live = false; c.ready = false; c.ws = null; c.early = [];
+  c.seg ??= segmenter({ pause: 10, longest: 250, onClip: async p => { if (call !== c || c.state !== 'listen') return; set(c, 'think'); try { const r = await listenTo(p, 'ask'); if (call !== c) return; if (r.text) talk(c, r.text); else set(c, 'listen'); } catch (e) { fail(c, e); } } });
+  if (question) talk(c, question); else if (c.typed) { const t = c.typed; c.typed = ''; talk(c, t); } else set(c, 'listen');
+}
+function fail(c, e) { if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); set(c, 'listen', e.message); }
+async function talk(c, q) {
+  const turn = c.turn = {}, ac = c.now = new AbortController(), S = window.speechSynthesis; let done = false, at = 0, open = 0; words(q, ''); set(c, 'think'); const mine = () => call === c && c.turn === turn;
+  const over = () => { if (mine() && done && !open) { clearInterval(c.watch); set(c, 'listen'); } };
+  const voice = t => { t = spoken(t); if (!t || !S) return; const u = new SpeechSynthesisUtterance(t), l = tongue(t), v = S.getVoices().filter(x => x.lang.replace('_', '-').startsWith(l)); u.lang = l; u.voice = v.find(x => /natural|neural|online|google/i.test(x.name)) || v[0] || null; open++; let ended = false; u.onend = u.onerror = () => { if (ended) return; ended = true; open--; over(); }; (turn.keep ??= []).push(u); S.speak(u); if (mine()) set(c, 'speak'); };
+  try { await converse(q, t => { if (!mine()) return; words(null, spoken(t)); let m; while ((m = t.slice(at).match(/^[\s\S]{25,}?[.!?।\n](?=\s|$)/))) { voice(m[0]); at += m[0].length; } turn.all = t; }, ac.signal); if (!mine()) return; voice((turn.all || '').slice(at)); done = true;
+    clearInterval(c.watch); let idle = 0; c.watch = setInterval(() => { if (!mine()) return clearInterval(c.watch); idle = S && (S.speaking || S.pending) ? 0 : idle + 1; if (idle > 3 && open) { open = 0; over(); } }, 400); over(); // some phones forget to say that they finished
+  } catch (e) { if (mine()) fail(c, e); }
+}
+
+/* ---------- controls ---------- */
+function type(c, t) { if (c.seg) { stop(c); return talk(c, t); } if (!c.ready) { c.typed = t; return; } quiet(c); if (c.me) keep(c); c.you = t; words(t, ''); set(c, 'think'); c.ws.send(JSON.stringify({ realtimeInput: { text: t } })); }
+function stop(c) { c.turn = null; c.now?.abort(); window.speechSynthesis?.cancel(); clearInterval(c.watch); }
+$('talk').onclick = begin; $('vEnd').onclick = () => end(); box.addEventListener('cancel', e => { e.preventDefault(); end(); }); box.addEventListener('close', () => end());
+$('orb').onclick = () => { const c = call; if (!c || !['speak', 'think'].includes(c.state)) return; navigator.vibrate?.(8); if (c.seg) stop(c); else { c.hush = !c.over; quiet(c); } set(c, 'listen'); }; // hush: what still arrives of that answer is not played
+$('vMute').onclick = () => { const c = call; if (!c) return; c.mute = !c.mute; $('vMute').setAttribute('aria-pressed', c.mute); $('vMute').setAttribute('aria-label', c.mute ? 'Turn the microphone on' : 'Mute the microphone'); c.mic?.getAudioTracks().forEach(t => { t.enabled = !c.mute; }); if (c.mute && c.ready) c.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); if (c.state === 'listen') set(c, 'listen'); };
+$('vForm').onsubmit = e => { e.preventDefault(); const t = $('vText').value.trim(), c = call; if (!t || !c) return; $('vText').value = ''; type(c, t); };

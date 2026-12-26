@@ -4,6 +4,7 @@ import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
 import './apps.js';
 import './agent.js';
+import './voice.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();

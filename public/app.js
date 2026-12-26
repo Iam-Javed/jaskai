@@ -87,6 +87,15 @@ async function answer(it, onText, signal, onImage) {
   if (!done) throw Error('The connection dropped before the answer finished.');
   return { text, image, sources, cut };
 }
+// For voice mode: what was said becomes part of the chat.
+export const isPrivate = () => items.some(x => x.c === chat && x.priv);
+export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-5).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
+export const spokenTurn = (q, a, links) => { turn(q || '(voice)', { st: 'ok', a, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
+export async function converse(q, onText, signal) {
+  const it = turn(q, { st: 'run', step: '' }); try { const r = await answer(it, t => { if ('NO_QUESTION'.startsWith(t.trim())) return; it.a = t; paint(it); onText(t); }, signal), t = r.text.trim(); if (!t || t === 'NO_QUESTION') { items = items.filter(x => x !== it); return ''; } Object.assign(it, { a: t, links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), st: 'ok' }); return t; }
+  catch (e) { it.st = 'err'; it.err = signal.aborted ? 'Stopped.' : e.message; throw e; } finally { draw(); }
+}
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
   if (busy || opt.agent || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
@@ -233,7 +242,7 @@ function speech() {
   r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
 }
 // Accurate hearing: clips go to Whisper on the server, with a list of technical words.
-const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms) });
+const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms), ...(isPrivate() && { 'x-private': '1' }) });
 export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
 // One tap: listen, stop 2 s after the voice ends, answer. The text and the answer are prepared during that pause.
 async function smart() {
