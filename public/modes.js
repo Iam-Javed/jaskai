@@ -1,6 +1,6 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
 import { openMenu, closeMenu } from './side.js';
-import { $, el, hooks, openChat, connect, opt, save, cfg, allowed, pill, say, post, inline, stopMic, listenTo, thumb } from './app.js';
+import { $, el, hooks, openChat, connect, opt, save, cfg, allowed, pill, say, post, inline, phone, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
@@ -23,10 +23,10 @@ export function mode(m) {
   $('text').placeholder = opt.mode === 'prac' ? 'Your reply' : 'Ask anything';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.v === opt.mode); thumb(); save();
 }
-const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (innerWidth > 700) $('text').focus(); };
+const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (!phone()) $('text').focus(); };
 $('newChat').onclick = $('newTop').onclick = fresh; hooks.onPick = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); };
 $('gateAgain').onclick = async e => { if (cfg?.user?.guest) return hooks.onTrial(''); const b = e.target; b.disabled = true; b.textContent = 'Checking…'; await connect(); b.disabled = false; b.textContent = 'Check again'; };
-$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (innerWidth > 700 && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else { mode(v); glide(); } };
+$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (!phone() && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else { mode(v); glide(); } };
 // On a phone the new section glides in while the menu slides away.
 function glide() { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; for (const e of document.querySelectorAll('main.term, section.qs, #comp')) if (e.offsetParent) e.animate([{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }); }
 

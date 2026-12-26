@@ -29,7 +29,10 @@ hooks.onOut = () => { forget(); face('signBox'); showAuth('Please sign in again.
 let first = true; const leftOver = () => Object.values(cfg?.user?.left || {}).some(n => n > 0);
 hooks.onTrial = why => { if (!cfg?.user?.guest) return; face('signBox'); pick('signup'); showAuth(why, false); connect(); };
 $('aLater').onclick = () => { hideAuth(); if (!cfg?.user?.guest || !cfg) connect(); }; $('signTop').onclick = () => { face('signBox'); pick('login'); showAuth('', !leftOver()); };
+const ROLES = { super: 'Super admin', admin: 'Admin', user: 'Signed in' };
+function me(u) { const n = u.guest ? 'Guest' : (u.name || u.email || '').trim(); $('meName').textContent = n; $('meRole').textContent = u.guest ? 'Not signed in' : ROLES[u.role] || ''; $('meDot').textContent = n.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase(); }
 hooks.onUse = c => {
+  if (c.user) me(c.user);
   const g = !!c.user?.guest, l = c.user?.left; $('signTop').hidden = !g; $('trial').hidden = !g; if (!g) return;
   $('trial').textContent = `Free: ${l.text} text · ${l.voice} voice · ${l.practice} practice`;
   const none = !Object.values(l).some(x => x > 0); if (none) $('trial').textContent = 'Free tries used. Sign in to continue.'; $('aLater').hidden = none;
@@ -125,7 +128,7 @@ $('openSet').addEventListener('click', async () => { if (!cfg?.user) return; try
 
 /* ---------- admin panel ---------- */
 let data = null, page = 'overview', chosen = '';
-const A = $('aout'), phone = () => innerWidth <= 700, show = v => { document.body.dataset.adm = v; };
+const A = $('aout'), show = v => { document.body.dataset.adm = v; };
 hooks.onMode = m => { if (m === 'admin' && cfg?.user?.role === 'super') { show('list'); load(); } };
 const head = (t, sub) => { const h = el('div', 'ah'), b = btn('‹ Back', () => show('list'), 'link back'), d = el('div'); d.append(el('h2', '', t)); if (sub) d.append(el('p', 'dim', sub)); h.append(b, d); return h; };
 const fail = e => { A.replaceChildren(head('Something went wrong'), el('p', 'bad', e.message), btn('Try again', load)); };

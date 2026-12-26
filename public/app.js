@@ -4,7 +4,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -56,7 +56,8 @@ function use(c) {
   hooks.onUse?.(c); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
 // A phone in "Desktop site" mode pretends to be 980 wide, so everything is tiny. Keep the desktop layout, at a size people can read.
-function fit() { const w = innerWidth, real = Math.min(screen.width, w * Math.min(1, visualViewport?.scale || 1)), z = matchMedia('(pointer:coarse)').matches && w > 700 && real < 600 && real < w * .75 ? Math.min(1.75, w / real * .7) : 1; document.documentElement.style.setProperty('--z', z.toFixed(2)); }
+export const phone = () => matchMedia('(max-width:700px),(max-height:480px)').matches;
+export function fit() { const w = innerWidth, real = Math.min(screen.width, w * Math.min(1, visualViewport?.scale || 1)), z = matchMedia('(pointer:coarse)').matches && w > 700 && real < 600 && real < w * .75 ? Math.min(1.300, w / real * .5) : 1; document.documentElement.style.setProperty('--z', z.toFixed(2)); const side = document.body.hasAttribute('data-fold') ? 0 : $('side').offsetWidth; document.body.toggleAttribute('data-slim', !phone() && w / z - side < 860); }
 fit(); addEventListener('resize', fit);
 export function boot() { // called once every part of the page is loaded
   try { const c = JSON.parse(localStorage.getItem(LAST)); if (c?.user?.id && c.user.id === uid && !cfg) use(c); } catch { forget(); }
@@ -171,15 +172,20 @@ function removeChat(id, li) {
   if (items.some(x => x.c === id && x.st === 'run')) ctl?.abort();
   li.animate([{}, { opacity: 0, transform: 'translateX(-12px)' }], { duration: still(), easing: 'ease-in' }).onfinish = () => { items = items.filter(x => x.c !== id); if (chat === id) openChat(null); else draw(); };
 }
+const PIN = 'M9 3.500h6l-.8 6 3.300 3.500H6.500l3.300-3.500zM12 13v7.500', BIN = 'M5 7h14M10 4h4M7 7l.8 12a1.500 1.500 0 0 0 1.500 1.400h5.400a1.500 1.500 0 0 0 1.500-1.400L17 7M10.500 11v5.500M13.500 11v5.500';
+function icon(d) { const n = 'http://www.w3.org/2000/svg', s = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p); return s; }
+// On a wide screen the message box waits in the middle and slides down with the first question.
+function home(v) { if (document.body.hasAttribute('data-home') === v) return; const c = $('comp'), y = c.getBoundingClientRect().top; document.body.toggleAttribute('data-home', v); const d = (y - c.getBoundingClientRect().top) / (+getComputedStyle(document.documentElement).getPropertyValue('--z') || 1); if (Math.abs(d) > 4 && !lessMotion.matches && !first) c.animate([{ transform: `translate3d(0,${d}px,0)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.32,.72,0,1)' }); }
 function draw(newest) {
   const s = newest || near(), ids = new Set(items.map(x => x.id)), chats = new Map(); for (const it of items) { const c = chats.get(it.c); if (c) c.push(it); else chats.set(it.c, [it]); }
   for (const [id, n] of arts) if (!ids.has(id)) { n.remove(); arts.delete(id); unhang(id); }
   for (const [id, n] of rows) if (!chats.has(id)) { n.remove(); rows.delete(id); }
   // The side list: one line for each chat, the latest first.
-  const order = [...chats].sort((a, b) => items.indexOf(b[1].at(-1)) - items.indexOf(a[1].at(-1))); let shown = 0;
+  const order = [...chats].sort((a, b) => opt.pins.includes(b[0]) - opt.pins.includes(a[0]) || items.indexOf(b[1].at(-1)) - items.indexOf(a[1].at(-1))); let shown = 0;
   order.forEach(([id, list], i) => {
     let li = rows.get(id);
-    if (!li) { li = el('li'); rows.set(id, li); const g = el('button', 'pick', list[0].q), d = el('button', 'del', '×'); g.title = list[0].q; g.onclick = () => { openChat(id); hooks.onPick?.(); }; d.setAttribute('aria-label', 'Delete chat: ' + list[0].q); d.onclick = () => removeChat(id, li); li.append(g, d); }
+    if (!li) { li = el('li'); rows.set(id, li); const g = el('button', 'pick', list[0].q), d = el('button', 'del'), p = el('button', 'pin'); p.append(icon(PIN)); d.append(icon(BIN)); p.onclick = () => { opt.pins = opt.pins.includes(id) ? opt.pins.filter(x => x !== id) : [...opt.pins, id].slice(-50); draw(); }; g.title = list[0].q; g.onclick = () => { openChat(id); hooks.onPick?.(); }; d.setAttribute('aria-label', 'Delete chat: ' + list[0].q); d.onclick = () => removeChat(id, li); li.append(g, p, d); }
+    const pinned = opt.pins.includes(id); li.classList.toggle('pinned', pinned); li.children[1].title = pinned ? 'Unpin' : 'Pin to the top'; li.children[1].setAttribute('aria-label', (pinned ? 'Unpin chat: ' : 'Pin chat: ') + list[0].q);
     if ($('list').children[i] !== li) $('list').insertBefore(li, $('list').children[i] || null);
     li.classList.toggle('on', id === chat); li.dataset.st = list.some(x => ['run', 'wait'].includes(x.st)) ? 'run' : list.at(-1).st; if (id === chat) li.firstChild.setAttribute('aria-current', 'true'); else li.firstChild.removeAttribute('aria-current');
     li.hidden = !!wantedText && !list.some(x => (x.q + ' ' + x.a).toLowerCase().includes(wantedText)); shown += !li.hidden;
@@ -188,7 +194,7 @@ function draw(newest) {
     if (!arts.has(it.id)) { const a = el('article'); a.hidden = it.c !== chat; arts.set(it.id, a); out.append(a); }
     const sig = it.st + it.a.length + it.err; const a = arts.get(it.id); if (a.dataset.sig !== sig) { a.dataset.sig = sig; fill(it); }
   }
-  $('none').hidden = !!shown; $('none').textContent = chats.size ? 'No chat matches that.' : 'Your questions will show here.'; $('clear').hidden = !chats.size; $('hello').hidden = !!chat && chats.has(chat); $('out').hidden = !$('hello').hidden;
+  $('none').hidden = !!shown; $('none').textContent = chats.size ? 'No chat matches that.' : 'Your questions will show here.'; $('clear').hidden = !chats.size; $('hello').hidden = !!chat && chats.has(chat); $('out').hidden = !$('hello').hidden; home(!$('hello').hidden);
   if (s) toEnd(first); first = false; pill(); save();
 }
 
@@ -321,7 +327,7 @@ $('openSet').onclick = () => { $('set').showModal(); thumb(); };
 // Phones: pull the settings sheet down to close it.
 let from = null, by = 0;
 const calm = () => { $('set').classList.remove('drag'); $('set').style.removeProperty('--drag'); from = null; by = 0; };
-$('set').addEventListener('touchstart', e => { from = innerWidth <= 700 && $('set').scrollTop <= 0 && !e.target.closest('input,textarea,select,.seg') ? e.touches[0].clientY : null; by = 0; }, { passive: true });
+$('set').addEventListener('touchstart', e => { from = phone() && $('set').scrollTop <= 0 && !e.target.closest('input,textarea,select,.seg') ? e.touches[0].clientY : null; by = 0; }, { passive: true });
 $('set').addEventListener('touchmove', e => { if (from == null) return; by = Math.max(0, e.touches[0].clientY - from); if (by > 4) { e.preventDefault(); $('set').classList.add('drag'); $('set').style.setProperty('--drag', by + 'px'); } }, { passive: false });
 $('set').addEventListener('touchend', () => { if (from == null) return; const shut = by > 110; $('set').classList.remove('drag'); if (shut) $('set').close(); setTimeout(calm, shut ? 500 : 0); });
 addEventListener('keydown', e => { if (!(e.metaKey || e.ctrlKey) || document.querySelector('dialog[open]')) return; if (e.key === 'k') { e.preventDefault(); $('text').focus(); } if (e.key === ',') { e.preventDefault(); $('openSet').click(); } });

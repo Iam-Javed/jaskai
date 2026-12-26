@@ -30,11 +30,14 @@ let shown = null, ending = 0, run = 0, scenes = null, sound = null; // shown: th
 const VOICE = '#mic,#tab,#room,#next'; // never over your voice
 
 // The show plays once for about 15 seconds, then makes room. Speaking, typing, asking or opening the menu ends it at once.
-function endShow(now) { run++; clearTimeout(ending); if (bar.hidden) return; root.toggleAttribute('data-show', false); ending = setTimeout(() => { bar.hidden = sky.hidden = true; scenes?.stop(); }, now ? 260 : 1000); }
+function endShow(now) { run++; clearTimeout(ending); if (bar.hidden) return; root.toggleAttribute('data-show', false); hello(''); ending = setTimeout(() => { bar.hidden = sky.hidden = true; scenes?.stop(); }, now ? 260 : 1000); }
+// On the start page the festival wish takes the place of the greeting while the show plays.
+let usual = '';
+function hello(wish) { const h = $('hi'), name = h.textContent.match(/,\s*(.+)$/)?.[1]; if (wish) { usual ||= h.textContent; h.textContent = wish + (name ? ', ' + name : ''); } else if (usual) { h.textContent = usual; usual = ''; } else return; h.classList.remove('swapin'); void h.offsetWidth; h.classList.add('swapin'); }
 const quiet = () => { endShow(true); sound?.hush(); };
 async function show({ loud = true } = {}) {
-  const id = shown?.id; if (!LOOK[id]) return; endShow(true); clearTimeout(ending); scenes?.stop(); const my = ++run; $('greet').textContent = shown.hi; bar.hidden = sky.hidden = false;
-  const box = sky.getBoundingClientRect(), up = $('comp').getBoundingClientRect(), floor = up.height ? Math.min(.3, Math.max(.05, (box.bottom - up.top + 14) / box.height)) : .1, top = 1 - (document.querySelector('.top').getBoundingClientRect().bottom - box.top + 12) / box.height; let playing = null;
+  const id = shown?.id; if (!LOOK[id]) return; endShow(true); clearTimeout(ending); scenes?.stop(); const my = ++run; $('greet').textContent = shown.hi; hello(shown.hi); bar.hidden = sky.hidden = false;
+  const box = sky.getBoundingClientRect(), up = $('comp').getBoundingClientRect(), floor = up.height && box.bottom - up.bottom < 40 ? Math.min(.3, Math.max(.05, (box.bottom - up.top + 14) / box.height)) : .05, top = 1 - (document.querySelector('.top').getBoundingClientRect().bottom - box.top + 12) / box.height; let playing = null;
   try { [scenes, sound] = await Promise.all([import('./scenes.js'), import('./sound.js')]); if (my !== run) return; if (loud) sound.prepare(id);
     if (!calm.matches) playing = await scenes.start(id, sky, { floor, top, ready: s => { root.toggleAttribute('data-show', true); if (loud) sound.play(id, { skip: VOICE, show: s }); }, done: () => { if (my === run) endShow(); } });
   } catch (e) { console.warn('festival show', e); } // an old device: the greeting and the tune still come
@@ -43,7 +46,7 @@ async function show({ loud = true } = {}) {
 $('comp').addEventListener('input', quiet); hooks.onAsk = quiet; $('menu').addEventListener('click', quiet);
 addEventListener('pointerdown', e => { if (e.target.closest?.(VOICE)) quiet(); }, true);
 addEventListener('visibilitychange', () => { if (document.hidden) sound?.hush(); });
-$('greet').onclick = () => { sound?.hush(); show(); };
+$('greet').onclick = () => { sound?.hush(); show(); }; $('hi').addEventListener('click', () => { if (root.hasAttribute('data-show')) $('greet').onclick(); });
 // Only right after signing in. ?festival=diwali also shows it once, to look at a festival early.
 export function welcome() {
   let due = !!asked && !seen; seen = true; try { due ||= !!sessionStorage.getItem('jaskai-hello'); sessionStorage.removeItem('jaskai-hello'); } catch {}
