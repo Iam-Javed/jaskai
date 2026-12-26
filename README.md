@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.20.1
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.21.0
 
 ## What it does
 
@@ -22,7 +22,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 On Javed's portfolio, JaskAi also answers recruiters' questions about his work, by voice or text.
 
-The screen is 30% questions and 70% terminal-style answers. On phones the two are stacked.
+Questions show as bubbles on the right, replies as plain, easy-to-read text. In Meeting and Practice the two panes sit side by side, or one above the other on small screens.
 
 **Festival look:** the app changes its colours by itself for 19 Indian festivals, by the date in India. Between festivals it returns to its normal look. Right after signing in, a show plays once for about 15 seconds, in the order of the ritual: lamps lit from left to right, fireworks from the ground up, petals from above, a tricolour flypast, Holi powder, a Sankranti bonfire with kites. The graphics chip draws it from real physics (`public/scenes.js`); the small 3D pictures are in `public/fest`. The sound is made in the browser (`public/sound.js`), timed to the picture, and stops when you type or use the microphone. On ordinary days none of this is loaded. There is no setting: the calendar decides. To see one early, open the app with `?festival=diwali`. Names and dates are in `public/festivals.js`; moving dates are filled in up to 2036. Ramzan, Eid and Bakrid can shift by a day with the moon sighting.
 
@@ -164,6 +164,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 2.21.0 | Easy-to-read conversation with message bubbles instead of terminal text. Replies like a caring elder sibling, with emojis, and remembers more of the chat |
 | 2.20.1 | The free-tries note is no longer cut off for guests on wide screens |
 | 2.20.0 | New layout: compact side menu that folds away, pinned chats, account at the bottom, message box in the middle until the first question. Every section fits every screen, from small phones to wide monitors. Sharp festival pictures at full screen resolution |
 | 2.19.1 | Switching a phone to "Desktop site" keeps you signed in and shows a readable size |

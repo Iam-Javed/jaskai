@@ -1,6 +1,6 @@
 /* JaskAi: one window, flush panes and soft glass, like a Mac app. On phones: iOS bars and sheets. */
 /* --z: a phone in "Desktop site" mode shows the page tiny, so app.js makes it bigger. Sizes tied to the screen are divided by it. */
-:root{--z:1;color-scheme:dark;--bg:#0b0b0f;--side:rgba(38,38,44,.55);--bar:rgba(24,24,28,.72);--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.1);--line:rgba(255,255,255,.09);--text:#f5f5f7;--muted:#a1a1a8;--green:#30d158;--blue:#0a84ff;--g1:#0a3d8f;--g2:#5e3bd1;--link:#64b0ff;--red:#ff6961;--amber:#ffd60a;--mono:ui-monospace,'SF Mono',SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace;--sw:clamp(250px,calc(34vw/var(--z)),300px);--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI','Noto Sans',Roboto,Helvetica,Arial,sans-serif;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);--ease:cubic-bezier(.32,.72,0,1);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
+:root{--z:1;--rd:clamp(1,calc(var(--z)*var(--z)),1.350);color-scheme:dark;--bg:#0b0b0f;--side:rgba(38,38,44,.55);--bar:rgba(24,24,28,.72);--card:rgba(255,255,255,.06);--card2:rgba(255,255,255,.1);--line:rgba(255,255,255,.09);--text:#f5f5f7;--muted:#a1a1a8;--green:#30d158;--blue:#0a84ff;--g1:#0a3d8f;--g2:#5e3bd1;--link:#64b0ff;--red:#ff6961;--amber:#ffd60a;--mono:ui-monospace,'SF Mono',SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace;--sw:clamp(250px,calc(34vw/var(--z)),300px);--sans:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Noto Sans',Helvetica,Arial,'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif;--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1);--ease:cubic-bezier(.32,.72,0,1);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{zoom:var(--z)}html,body{height:100%;overflow:hidden;overscroll-behavior:none}
@@ -60,21 +60,23 @@ body:not([data-mode=ask]) #list li.on:not(:hover){background:none}
 body[data-mode=ask] .term,body[data-locked] .term{grid-column:2/4}body[data-locked] .qs,body[data-locked] .out,body[data-locked] .comp,body[data-locked] #hello{display:none!important}
 .home{flex:1;display:grid;place-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;overflow-y:auto;animation:pop .5s var(--ease)}.home h2{font-size:clamp(25px,calc(3.4vw/var(--z)),34px);font-weight:600;letter-spacing:-.03em;overflow-wrap:anywhere}.home p{color:var(--muted);font-size:17px;max-width:38ch;text-wrap:balance}.home .btn{margin-top:12px}
 .big-lock{width:60px;height:60px;border-radius:50%;background:var(--card);display:grid;place-items:center;margin-bottom:6px}.big-lock svg{width:27px;height:27px}
-.out{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px clamp(16px,calc(2.6vw/var(--z)),32px) calc(24px + var(--b));font:15px/1.7 var(--mono);scrollbar-width:thin;scrollbar-color:var(--card2) transparent}
+.out{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px clamp(16px,calc(2.6vw/var(--z)),32px) calc(24px + var(--b));font:400 calc(17px*var(--rd))/1.62 var(--sans);letter-spacing:-.003em;color:#ececf1;scrollbar-width:thin;scrollbar-color:var(--card2) transparent}
 .out:focus-visible{outline-offset:-3px}
 .hello{color:var(--muted)}
-.cur{display:inline-block;width:.6em;height:1.1em;border-radius:2px;background:var(--green);vertical-align:text-bottom;animation:blink 1.1s infinite}
-body[data-mode=ask] .out>*{width:min(100%,820px);margin-inline:auto}
-article{max-width:86ch;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--line);animation:pop .55s var(--ease);scroll-margin-top:16px}
-article:last-child{border:0;margin-bottom:0}
-article .q{color:var(--link);margin-bottom:10px;overflow-wrap:anywhere}article .q::before{content:"$ ";color:var(--green)}
-article p,article li{overflow-wrap:anywhere}article p{margin-bottom:10px}article b{color:#fff}
-article ul,article ol{padding-left:3ch;margin-bottom:10px}article li{margin-bottom:4px}article li::marker{color:var(--green)}
-article code{background:var(--card2);border-radius:6px;padding:1px 6px}
-article pre{background:var(--card);border-radius:12px;padding:14px 16px;overflow-x:auto;margin-bottom:12px}article pre code{background:none;padding:0}
+.cur{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--text);vertical-align:1px;animation:blink 1.1s infinite}
+.think{display:inline-block;width:34px;height:8px;vertical-align:2px;background:radial-gradient(circle,var(--muted) 3.500px,transparent 4px) 0 0/13px 8px;animation:think 1.2s ease-in-out infinite}@keyframes think{50%{opacity:.35;transform:translateX(2px)}}
+body[data-mode=ask] .out>*{width:min(100%,740px);margin-inline:auto}
+article{max-width:740px;padding-bottom:10px;margin-bottom:26px;animation:pop .55s var(--ease);scroll-margin-top:16px}
+article:last-child{margin-bottom:0}
+/* what they said: a soft bubble on the right. The reply is plain text, wide and easy to read */
+article .q{width:fit-content;max-width:min(85%,560px);margin:0 0 18px auto;padding:10px 16px;border-radius:20px 20px 6px 20px;background:color-mix(in srgb,var(--blue) 34%,#1d1d24);color:#fff;line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap}
+article p,article li{overflow-wrap:anywhere}article p{margin-bottom:14px;text-wrap:pretty}article b{color:#fff;font-weight:620}
+article ul,article ol{padding-left:24px;margin-bottom:14px}article li{margin-bottom:8px;padding-left:4px}article li::marker{color:var(--muted)}
+article code,article pre{font-family:var(--mono);font-size:.86em;line-height:1.6;letter-spacing:0}article code{background:var(--card2);border-radius:6px;padding:1px 6px}
+article pre{background:var(--card);border-radius:12px;padding:14px 16px;overflow-x:auto;margin-bottom:12px}article pre code{background:none;padding:0;font-size:1em}
 .src{font-size:13px;color:var(--muted)}.src a{display:block;color:var(--link);text-decoration:none;padding:4px 0;overflow-wrap:anywhere}.src a:hover{text-decoration:underline}
 .cites{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.cites a{display:inline-block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 11px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.4}.cites a:hover{color:var(--link);text-decoration:none}
-.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.act button{background:var(--card2);border:0;border-radius:99px;min-height:36px;padding:0 16px;font:550 13px var(--sans)}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.act button{background:var(--card);color:var(--muted);border:0;border-radius:99px;min-height:36px;padding:0 16px;font:550 calc(13px*var(--rd)) var(--sans)}
 @media(pointer:coarse){.act button{min-height:44px}}
 
 .comp{grid-area:comp;display:grid;gap:10px;width:min(100%,852px);margin-inline:auto;padding:8px 16px calc(16px + var(--b))}
@@ -91,7 +93,7 @@ article pre{background:var(--card);border-radius:12px;padding:14px 16px;overflow
 .two{display:grid;gap:8px}
 .field{display:flex;align-items:flex-end;gap:4px;background:#1f1f24;border-radius:29px;padding:6px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s}
 .field:focus-within{box-shadow:inset 0 0 0 2px var(--blue)}
-#text{flex:1;border:0;background:none;outline:0;resize:none;font-size:16px;line-height:24px;padding:10px 12px;height:44px;max-height:116px}#text::placeholder{color:var(--muted)}
+#text{flex:1;border:0;background:none;outline:0;resize:none;font-size:calc(16px*min(1.200,var(--rd)));line-height:24px;padding:10px 12px;height:44px;max-height:116px}#text::placeholder{color:var(--muted)}
 .round{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;display:grid;place-items:center}
 .round svg{width:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.go{background:var(--blue);color:#fff}
 

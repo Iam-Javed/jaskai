@@ -72,7 +72,7 @@ export async function connect() {
 
 /* ---------- asking ---------- */
 async function answer(it, onText, signal, onImage) {
-  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(-5).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(-8).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
   const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }] }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
@@ -153,7 +153,7 @@ function toEnd(jump) {
 for (const e of ['wheel', 'touchstart', 'pointerdown', 'keydown']) out.addEventListener(e, () => { cancelAnimationFrame(gliding); gliding = 0; }, { passive: true });
 function fill(it) {
   const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } md(b, it.a);
-  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', 'cur')); }
+  if (it.st === 'run') { const last = b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', it.a ? 'cur' : 'think')); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
