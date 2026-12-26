@@ -202,3 +202,5 @@ body:not([data-mode=admin]) .m-admin,body[data-mode=admin] .comp{display:none!im
 div.row .peek{min-width:76px}
 @media(max-width:700px) and (min-height:641px){body[data-mode=prac]:not([data-locked]){grid-template-rows:auto auto minmax(0,1fr) auto}}
 @media(min-width:701px) and (min-height:641px){body[data-slim][data-mode=prac]:not([data-locked]){grid-template-rows:auto auto minmax(0,1fr) auto}}
+@media(min-width:701px) and (min-height:481px){body[data-home][data-mode=ask] #hello .under{position:static;height:auto;margin:6px 0 0;transform:none}}
+.home{scrollbar-width:thin;scrollbar-color:var(--card2) transparent}
