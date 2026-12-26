@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.25.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 2.25.1
 
 ## What it does
 
@@ -176,7 +176,8 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
-| 2.25.0 | Voice mode: a smooth liquid circle, and a warmer voice that follows the mood of the speaker |
+| 2.25.1 | Voice calls connect at once: a setting that the voice model refuses was removed |
+| 2.25.0 | Voice mode: a smooth liquid circle and a warmer voice |
 | 2.24.0 | Voice conversation with a natural voice and interruptions; much better hearing of Indian English and mixed languages |
 | 2.23.0 | Agent mode, documents with embeddings and search by meaning (RAG), context window for long chats, one login for Jira and Bitbucket, WhatsApp number and people |
 | 2.22.0 | Connectors: Jira, Bitbucket and Google Calendar (read-only, each person connects their own), and WhatsApp messages ready to send |
