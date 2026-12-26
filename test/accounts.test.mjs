@@ -17,28 +17,26 @@ if (!skip) {
   for (const k of ['OPENAI_API_KEY', 'ANTHROPIC_API_KEY']) delete process.env[k];
   Object.assign(process.env, { MONGODB_URI: process.env.TEST_MONGODB_URI, MONGODB_DB: 'jaskai_test_' + Date.now(), SUPER_ADMIN_EMAIL: boss, APP_PASSCODE: CODE, GROQ_API_KEY: 'k', GROQ_BASE_URL: at, GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 's', GOOGLE_TOKEN_URL: at + '/token', APP_URL: 'http://app.test' });
 }
-const A = skip ? {} : await import('../lib/auth.mjs'), C = skip ? {} : await import('../lib/core.mjs'), D = skip ? {} : await import('../lib/db.mjs'), T = await import('../lib/totp.mjs');
+const A = skip ? {} : await import('../lib/auth.mjs'), C = skip ? {} : await import('../lib/core.mjs'), D = skip ? {} : await import('../lib/db.mjs');
 let n = 0;
 const call = async (fn, body, { cookie = '', headers = {}, ip = '9.9.9.' + ++n, raw } = {}) => { const r = await fn(new Request('http://app.test/api/x', { method: 'POST', headers: { host: 'app.test', cookie, 'x-real-ip': ip, ...headers }, body: raw || JSON.stringify(body) })); const t = await r.text(); let j; try { j = JSON.parse(t.split('\n')[0]); } catch {} return { status: r.status, j, t, cookie: r.headers.getSetCookie()[0]?.split(';')[0], set: r.headers.getSetCookie() }; };
 const auth = (b, o) => call(A.auth, b, o), adm = (b, cookie) => call(A.admin, b, { cookie });
 const ask = (cookie, o) => call(C.ask, { messages: [{ role: 'user', content: 'What is DNS?' }] }, { cookie, ...o });
 const jar = r => r.set.map(x => x.split(';')[0]).filter(x => !x.endsWith('=')).join('; ');
-const KEYS = {}, clock = () => { const real = Date.now; let add = 0; return { next: () => { add += 31_000; Date.now = () => real() + add; }, back: () => { Date.now = real; } }; };
-// Goes through the authenticator step like a person would.
+// Signs in on a new device: another device of the same person taps the number.
 const second = async (r, email) => {
-  if (r.status !== 200 || !r.j.step) return r; const t = jar(r), s = await auth({ do: 'step' }, { cookie: t }); let code;
-  if (s.j.step === 'setup') { KEYS[email] = s.j.key; code = T.codeAt(s.j.key, T.stepNow()); } else { await (await D.col('users')).updateOne({ email }, { $set: { 'totp.last': 0 } }); code = T.codeAt(KEYS[email], T.stepNow()); }
-  const v = await auth({ do: 'verify', code }, { cookie: t }); return { ...v, cookie: v.set.find(x => x.startsWith('jaskai='))?.split(';')[0], set: v.set.filter(x => x.startsWith('jaskai=')) };
+  if (r.status !== 200 || !r.j.step) return r; const t = jar(r); await (await D.col('sessions')).updateOne({ stage: 'wait', uid: (await (await D.col('users')).findOne({ email }))._id }, { $set: { ok: true } });
+  const v = await auth({ do: 'wait' }, { cookie: t }); return { ...v, cookie: v.set.find(x => x.startsWith('jaskai='))?.split(';')[0], set: v.set.filter(x => x.startsWith('jaskai=')) };
 };
 const first = (email, o = {}, c) => auth({ do: 'signup', email, name: 'Test', password: 'long enough pw', ...o }, c);
-const signup = async (email, o = {}) => second(await first(email, o), email);
+const signup = async (email, o = {}) => { const v = await first(email, o); return { ...v, set: v.set.filter(x => x.startsWith('jaskai=')) }; };
 const login = async (email, password, o) => second(await auth({ do: 'login', email, password }, o), email);
 const me = cookie => C.config(new Request('http://app.test/api/config', { headers: { cookie } })).then(r => r.json());
 const google = async (claims, cookie0 = '') => {
   const s = await A.google(new Request('http://app.test/api/google', { headers: { host: 'app.test', cookie: cookie0 } })), u = new URL(s.headers.get('location')); who = { nonce: u.searchParams.get('nonce'), email_verified: true, ...claims };
   const c = s.headers.getSetCookie()[0].split(';')[0], r = await A.google(new Request(`http://app.test/api/google?code=x&state=${u.searchParams.get('state')}`, { headers: { host: 'app.test', cookie: c, 'x-real-ip': '8.8.8.' + ++n } }));
   let to = r.headers.get('location'), cookie = r.headers.getSetCookie().find(x => x.startsWith('jaskai='))?.split(';')[0];
-  if (/signin=step/.test(to)) { const v = await second({ status: 200, j: { step: 1 }, set: r.headers.getSetCookie() }, claims.email.toLowerCase()); cookie = v.cookie; if (v.status === 200) to = to.replace('step', 'ok'); }
+  if (/signin=wait/.test(to)) { const v = await second({ status: 200, j: { step: 1 }, set: r.headers.getSetCookie() }, claims.email.toLowerCase()); cookie = v.cookie; if (v.status === 200) to = to.replace('wait', 'ok'); }
   return { to, cookie, start: u };
 };
 const S = {};
@@ -139,24 +137,21 @@ test('accounts', { skip }, async t => {
     let f = 0; for (let i = 0; i < 5; i++) if ((await q(false, { cookie: 'jaskai_guest=fake' + i + '.x', ip: '5.5.5.6' })).status === 200) f++; assert.equal(f, 2, 'forged cookies count together');
     await adm({ do: 'ai', on: false }, S.boss); assert.equal((await q(false, { cookie: '', ip: '5.5.5.7' })).status, 503); await adm({ do: 'ai', on: true }, S.boss);
   });
-  await t.test('Google Authenticator: needed for every sign-in, codes work once, backup codes and resets', async () => {
-    assert.equal(T.codeAt(T.base32(Buffer.from('12345678901234567890')), 1), '287082', 'RFC 6238 example'); const mail = 'otp@example.com', c = clock();
-    try {
-      const a = await first(mail), t = jar(a); assert.equal(a.j.step, 'setup'); assert.ok(!a.set.some(x => x.startsWith('jaskai='))); assert.equal(a.j.user, undefined);
-      assert.equal((await ask('jaskai=' + t.split('=')[1])).status, 401, 'the ticket is not a sign-in'); const s = (await auth({ do: 'step' }, { cookie: t })).j; assert.match(s.qr, /^data:image\/png/); assert.match(s.uri, /^otpauth:\/\/totp\/JaskAi:otp%40example\.com\?secret=[A-Z2-7]{32}&issuer=JaskAi/);
-      assert.equal((await auth({ do: 'verify', code: '000000' }, { cookie: t })).status, 400); const v = await auth({ do: 'verify', code: T.codeAt(s.key, T.stepNow()), remember: true }, { cookie: t }); assert.equal(v.status, 200); assert.equal(v.j.codes.length, 8); assert.equal(v.j.user.twofa, true);
-      assert.equal((await auth({ do: 'step' }, { cookie: t })).status, 401, 'a ticket works once'); const dev = v.set.find(x => x.startsWith('jaskai_device=')).split(';')[0];
-      const row = JSON.stringify(await (await D.col('users')).findOne({ email: mail })); assert.ok(!row.includes(s.key) && !row.includes(v.j.codes[0]), 'nothing readable is stored');
-      const inn = cookie => auth({ do: 'login', email: mail, password: 'long enough pw' }, { cookie }); assert.ok((await inn(dev)).set.some(x => x.startsWith('jaskai=')), 'a remembered device skips the code');
-      let l = await inn(''); assert.equal(l.j.step, 'code'); const again = T.codeAt(s.key, T.stepNow()); assert.equal((await auth({ do: 'step' }, { cookie: jar(l) })).j.key, undefined); assert.equal((await auth({ do: 'verify', code: again }, { cookie: jar(l) })).status, 400, 'a used code is refused');
-      c.next(); assert.equal((await auth({ do: 'verify', code: T.codeAt(s.key, T.stepNow()) }, { cookie: jar(l) })).status, 200);
-      l = await inn(''); const b = v.j.codes[2].toLowerCase(); assert.equal((await auth({ do: 'verify', code: b }, { cookie: jar(l) })).status, 200); l = await inn(''); assert.equal((await auth({ do: 'verify', code: b }, { cookie: jar(l) })).status, 400, 'a backup code works once');
-      assert.equal((await auth({ do: 'verify', code: CODE }, { cookie: jar(l) })).status, 400, 'the setup code helps only the owner');
-      const id = (await adm({ do: 'users' }, S.boss)).j.users.find(x => x.email === mail); assert.equal(id.twofa, true); assert.equal((await adm({ do: 'authenticator', id: id.id }, S.boss)).status, 200); assert.equal((await inn(dev)).j.step, 'setup', 'a reset also forgets devices');
-      l = await inn(''); let last; for (let i = 0; i < 12; i++) last = await auth({ do: 'verify', code: '111111' }, { cookie: jar(l) }); assert.equal(last.status, 429);
-      const o = await auth({ do: 'login', email: boss, password: 'long enough pw' }); assert.equal(o.j.step, 'code'); assert.equal((await auth({ do: 'verify', code: CODE }, { cookie: jar(o) })).j.step, 'setup'); assert.equal((await auth({ do: 'step' }, { cookie: jar(o) })).j.step, 'setup');
-      S.boss = (await login(boss, 'long enough pw')).cookie; await adm({ do: 'remove', id: id.id }, S.boss);
-    } finally { c.back(); }
+  await t.test('a new device needs a yes from one that is signed in', async () => {
+    const mail = 'two@example.com', a = await first(mail), one = a.set.find(x => x.startsWith('jaskai=')).split(';')[0], dev = a.set.find(x => x.startsWith('jaskai_device=')).split(';')[0]; assert.equal(a.j.step, undefined, 'the first device has nobody to ask');
+    const UA = 'Mozilla/5.0 (Windows NT 10.0) Chrome/150.0', inn = (cookie = '') => auth({ do: 'login', email: mail, password: 'long enough pw' }, { cookie, headers: { 'user-agent': UA, 'x-vercel-ip-city': 'Chennai' } }), wait = c => auth({ do: 'wait' }, { cookie: c }), asked = async (c = one) => (await auth({ do: 'asked' }, { cookie: c })).j.ask, say = (id, pick, c = one) => auth({ do: 'answer', id, pick }, { cookie: c });
+    assert.equal((await inn(dev)).j.step, undefined, 'a remembered device is not asked about'); assert.equal(await asked(), null);
+    let l = await inn(), t = jar(l), w = (await wait(t)).j, q = await asked(); assert.equal(l.j.step, 'wait'); assert.ok(!l.set.some(x => x.startsWith('jaskai='))); assert.equal(l.j.user, undefined); assert.equal((await ask('jaskai=' + t.split('=')[1])).status, 401, 'the ticket opens nothing');
+    assert.equal(q.choices.length, 3); assert.ok(q.choices.includes(w.number)); assert.equal(q.on, 'Chrome on Windows'); assert.equal(q.place, 'Chennai'); assert.equal(JSON.stringify(q).includes('number'), false, 'the right number is not given away');
+    assert.equal((await say(q.id, w.number, S.boss)).status, 404, 'only the same person can answer'); assert.equal((await auth({ do: 'answer', id: q.id, pick: w.number }, { cookie: t })).status, 401, 'the new device cannot approve itself'); assert.equal((await wait(t)).j.user, undefined);
+    assert.equal((await say(q.id, w.number)).j.yes, true); const v = await wait(t); assert.equal(v.j.user.email, mail); assert.ok(v.set.some(x => x.startsWith('jaskai_device='))); assert.equal((await wait(t)).status, 401, 'a ticket works once');
+    for (const pick of [false, 'wrong']) { l = await inn(); t = jar(l); w = (await wait(t)).j; q = await asked(); assert.equal((await say(q.id, pick || q.choices.find(x => x !== w.number))).j.yes, false); assert.equal((await say(q.id, w.number)).status, 404, 'one answer only'); assert.equal((await wait(t)).status, 403); }
+    l = await inn(); assert.equal((await auth({ do: 'instead' }, { cookie: jar(l) })).status, 403, 'a password alone cannot skip it');
+    const g = await A.google(new Request('http://app.test/api/google', { headers: { host: 'app.test' } })), st = new URL(g.headers.get('location')).searchParams; who = { sub: '77', email: mail, email_verified: true, nonce: st.get('nonce') }; await (await D.col('users')).updateOne({ email: mail }, { $set: { verified: true } });
+    const back = await A.google(new Request('http://app.test/api/google?code=x&state=' + st.get('state'), { headers: { host: 'app.test', cookie: g.headers.getSetCookie()[0].split(';')[0] } })); assert.match(back.headers.get('location'), /signin=wait/); const gt = back.headers.getSetCookie().find(x => x.startsWith('jaskai_wait=')).split(';')[0];
+    assert.equal((await auth({ do: 'instead' }, { cookie: gt })).j.user.email, mail); assert.equal((await me(one)).user.guest, true, 'the other devices are signed out');
+    let last; for (let i = 0; i < 9; i++) last = await inn(); assert.equal(last.status, 429, 'nobody can be flooded with questions');
+    await adm({ do: 'remove', id: a.j.user.id }, S.boss);
   });
   await t.test('password, settings, sign out and delete', async () => {
     const p = (b, c) => auth({ do: 'password', ...b }, { cookie: c }); assert.equal((await p({ next: 'another long pw' }, S.asha)).status, 401);

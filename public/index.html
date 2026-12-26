@@ -57,7 +57,7 @@
 
 <main class="term" aria-label="Answers">
   <img id="scene" alt="" aria-hidden="true" hidden>
-  <div class="home m-ask" id="hello"><h2 id="hi">Hello</h2><p>What would you like to know?</p><p class="trial" id="trial" hidden></p></div>
+  <div class="home m-ask" id="hello"><h2 id="hi">Hello</h2><p id="hiSub"></p><div class="under"><p class="trial" id="trial" hidden></p></div></div>
   <div class="home" id="gate" hidden><span class="big-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></span><h2 id="gateName"></h2><p id="gateText"></p><button class="btn" id="gateAgain">Check again</button></div>
   <div class="out m-ask" id="out" tabindex="0"></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello"><span class="green">$</span> meanings and replies print here <i class="cur"></i></p></div>
@@ -118,18 +118,15 @@
     <button type="button" class="link" id="aLater" hidden>Not now, keep looking around</button>
     <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service.</p>
   </div>
-  <form class="card" id="stepBox" hidden>
-    <img src="/icon-192.png" alt=""><h2 id="sTitle"></h2><p class="sub" id="sText"></p>
-    <div id="sNew" hidden><img id="sQr" alt="QR code for Google Authenticator"><a class="btn big" id="sOpen">Open in Google Authenticator</a><p class="fine">On this phone, tap the button. On a computer, scan the code with the phone. Or type this key in the app:</p><button type="button" class="key" id="sKey" title="Copy the key"></button></div>
-    <label class="six">6-digit code<input id="sCode" autocomplete="one-time-code" inputmode="numeric" maxlength="60" required></label>
-    <label class="tick"><input type="checkbox" class="sw" id="sKeep" checked><span>Do not ask again on this device for 30 days</span></label>
-    <p class="bad" id="sErr" role="alert"></p><button class="btn green-btn big" id="sGo">Continue</button>
-    <button type="button" class="link" id="sLost">Lost your phone? Use a backup code</button><button type="button" class="link" id="sBack">Back to sign in</button>
-  </form>
-  <div class="card" id="codesBox" hidden>
-    <img src="/icon-192.png" alt=""><h2>Save your backup codes</h2><p class="sub">Each code signs you in once if you lose your phone. They are shown only now.</p>
-    <pre id="cList"></pre><button type="button" class="btn big" id="cCopy">Copy codes</button><button type="button" class="btn green-btn big" id="cDone">I saved them</button>
+  <div class="card" id="waitBox" hidden>
+    <img src="/icon-192.png" alt=""><h2>Is it you?</h2><p class="sub" id="wText"></p>
+    <p class="bignum" id="wNum" role="status"></p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>
+    <p class="bad" id="wErr" role="alert"></p><button type="button" class="link" id="wLost">I can’t use that device</button><button type="button" class="link" id="wBack">Back to sign in</button>
   </div>
+</dialog>
+
+<dialog id="you" aria-label="Is this you signing in?">
+  <div class="okbox"><h2>Is this you signing in?</h2><p id="yWho"></p><p>Tap the number shown there.</p><div class="picks" id="yPick"></div><button class="btn danger" id="yNo">No, it’s not me</button></div>
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">

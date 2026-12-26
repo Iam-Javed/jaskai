@@ -31,7 +31,7 @@ export async function api(path, init = {}) {
 // The owner turned AI answers off. Say so, and look every 30 s if they are back.
 let paused = false, look = 0;
 function pause(v) {
-  if (v === paused) return; paused = v; clearInterval(look); down = v ? 'The app owner has turned AI answers off. They will work again once they are turned on.' : ''; say(v ? '' : 'AI answers are back on.');
+  if (v === paused) return; paused = v; clearInterval(look); down = v ? 'AI answers are off right now.' : ''; say(v ? '' : 'AI answers are back on.');
   if (v) look = setInterval(async () => { if (document.hidden) return; try { const c = await (await api('config')).json(); if (c.user) pause(!!c.user.paused); } catch {} }, 30_000);
 }
 export const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });

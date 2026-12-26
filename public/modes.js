@@ -26,7 +26,9 @@ export function mode(m) {
 const fresh = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); openChat(null); if (innerWidth > 700) $('text').focus(); };
 $('newChat').onclick = $('newTop').onclick = fresh; hooks.onPick = () => { closeMenu(); if (opt.mode !== 'ask') mode('ask'); };
 $('gateAgain').onclick = async e => { if (cfg?.user?.guest) return hooks.onTrial(''); const b = e.target; b.disabled = true; b.textContent = 'Checking…'; await connect(); b.disabled = false; b.textContent = 'Check again'; };
-$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (innerWidth > 700 && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else mode(v); };
+$('modes').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (!v) return; closeMenu(); if (v === opt.mode) return; if (innerWidth > 700 && document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(() => mode(v)); else { mode(v); glide(); } };
+// On a phone the new section glides in while the menu slides away.
+function glide() { if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; for (const e of document.querySelectorAll('main.term, section.qs, #comp')) if (e.offsetParent) e.animate([{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.32,.72,0,1)' }); }
 
 /* ---------- meeting: capture ---------- */
 let cap = null, agreed = false, lines = [], fails = 0;
