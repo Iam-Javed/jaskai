@@ -1,4 +1,5 @@
 import { RATE, segmenter, openAudio, loadVoiceDetector } from './hear.js';
+import { net, onNet, mark, back, steady, isLost, lostError, squeeze, pack, solve, remembered, GONE } from './net.js';
 export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
@@ -10,7 +11,7 @@ const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', p
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
 export const opt = { ...DEF, ...saved.opt };
 let code = saved.code || '';
-let items = (saved.items || []).filter(x => x.st !== 'none').map(x => ({ ...x, c: x.c || x.id, ...(['run', 'wait'].includes(x.st) && { st: 'err', err: 'Interrupted by a page reload.' }) })); // c: the chat it belongs to
+let items = (saved.items || []).filter(x => x.st !== 'none').map(x => ({ ...x, c: x.c || x.id, ...(['run', 'wait'].includes(x.st) && ((x.st === 'wait' || x.hold) && !x.priv && Date.now() - parseInt(x.id, 10) < 86_400_000 ? { st: 'wait', hold: false } : { st: 'err', err: 'Interrupted by a page reload.' })) /* what waited for the network still goes out */ })); // c: the chat it belongs to
 let chat = null; try { chat = sessionStorage.getItem('jaskai-chat'); if (!items.some(x => x.c === chat)) chat = null; } catch {} // null: a new, empty chat
 // The open chat is kept whole. Of the other chats, the newest 200 questions.
 const kept = () => { const mine = items.filter(x => x.c === chat).slice(-600), other = items.filter(x => x.c !== chat).slice(-200), all = new Set([...other, ...mine]); return items.filter(x => all.has(x)); };
@@ -18,13 +19,13 @@ export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt
 
 let writing = false, ready = null;
 export let cfg = null; let busy = false, ctl = null, live = false;
-export const pill = () => { const s = live || hooks.status ? 'live' : busy || writing ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; $('mic').lastElementChild.textContent = live ? 'Listening…' : writing ? 'One moment…' : busy ? 'Answering…' : 'Tap to speak'; $('mic').title = $('mic').lastElementChild.textContent; document.body.toggleAttribute('data-live', live); };
+export const pill = () => { const s = net.lost ? 'busy' : live || hooks.status ? 'live' : busy || writing ? 'busy' : ''; $('pill').className = 'pill ' + s; $('pill').textContent = net.lost ? 'no internet' : hooks.status || { live: 'listening', busy: 'answering', '': 'ready' }[s]; $('mic').lastElementChild.textContent = live ? 'Listening…' : writing ? 'One moment…' : busy ? 'Answering…' : 'Tap to speak'; $('mic').title = $('mic').lastElementChild.textContent; document.body.toggleAttribute('data-live', live); };
 let down = ''; // why the server cannot answer, if it cannot
 export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear').textContent = t; $('hear').className = bad ? 'bad' : ''; };
 
 /* ---------- server ---------- */
 export async function api(path, init = {}) {
-  const r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } });
+  let r; try { r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } }); } catch (e) { if (isLost(e)) { mark(true); throw lostError(); } throw e; } mark(false);
   if (r.ok) return r;
   const j = await r.json().catch(() => ({})), e = Error(j.error || 'The server returned ' + r.status); if (j.paused) pause(true); if (j.signin) hooks.onTrial?.(e.message);
   if (r.status === 401 && path !== 'auth') { if (cfg?.accounts) hooks.onOut?.(); else lock(code ? e.message : ''); }
@@ -36,7 +37,8 @@ function pause(v) {
   if (v === paused) return; paused = v; clearInterval(look); down = v ? 'AI answers are off right now.' : ''; say(v ? '' : 'AI answers are back on.');
   if (v) look = setInterval(async () => { if (document.hidden) return; try { const c = await (await api('config')).json(); if (c.user) pause(!!c.user.paused); } catch {} }, 30_000);
 }
-export const post = (path, o, signal) => api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) });
+export const post = async (path, o, signal) => { const { body, headers } = await squeeze(JSON.stringify(o)); return api(path, { method: 'POST', signal, headers: { 'content-type': 'application/json', ...headers }, body }); };
+onNet(lost => { pill(); if (lost) say(GONE + ' What you ask is kept and goes out by itself when it is back.'); else { say(''); if (!cfg) connect(); else pump(); } });
 function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
 $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
@@ -72,7 +74,8 @@ const indiaDay = () => Math.floor((Date.now() + 19_800_000) / 86_400_000); let d
 export async function connect() {
   try { const c = await (await api('config')).json(); down = ''; use(c); if (cfg === c && c.user) try { localStorage.setItem(LAST, JSON.stringify(c)); } catch {} } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
-    down = e.message === 'Failed to fetch' ? 'Cannot reach the server. Check your connection.' : e.message; say('');
+    if (isLost(e)) return say(GONE + ' JaskAi connects by itself when it is back.'); // questions wait
+    down = e.message; say('');
     for (const it of items) if (it.st === 'wait') { it.st = 'err'; it.err = down; } draw();
   }
 }
@@ -80,18 +83,25 @@ export async function connect() {
 /* ---------- asking ---------- */
 export const chatText = new Map(); // a WhatsApp chat someone shared, for one conversation. Only in memory, never stored
 export function shareChat(name, text) { openChat(null); const id = Date.now() + '-chat'; chat = id; chatText.set(id, text); const it = { id, c: id, q: `Read this WhatsApp chat (${name}). What is it about, and is anything waiting for me?`, st: 'wait', a: '', priv: true }; items.push(it); draw(true); pump(); }
-async function answer(it, onText, signal, onImage) {
-  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > 280_000) past.splice(0, 2);
-  const r = await post('ask', { provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined, deep: it.deep || undefined }, signal);
+// Without a network the question waits and is asked again by itself. Asking again is not counted twice.
+const answer = (it, onText, signal, onImage) => { const id = it.id || Date.now() + '-' + Math.random().toString(36).slice(2, 8); let known = ''; return steady(go => known ? { text: known, image: null, sources: [], cut: false } : askOnce(it, onText, signal, onImage, id, go > 0), { signal, onHold: () => { known = solve(it.q); if (known) { it.by = 'Worked out on this device'; return true; } it.hold = true; it.step = GONE + ' This question is safe and goes out by itself when the network is back.'; const o = remembered(it.q, items.filter(x => x !== it)); it.old = o ? { q: o.q, a: o.a } : null; paint(it); save(); }, onBack: () => { it.hold = false; it.old = null; it.step = known ? '' : 'The network is back. Asking again…'; paint(it); } }); };
+async function askOnce(it, onText, outer, onImage, id, retry) {
+  const ac = new AbortController(), signal = ac.signal, stop = () => ac.abort(), cutOff = lost => lost && ac.abort(); if (outer.aborted) stop(); outer.addEventListener('abort', stop); let quiet = 0; const alive = () => { clearTimeout(quiet); quiet = setTimeout(stop, 75_000); }; alive(); offs.add(cutOff);
+  try { return await askNow(it, onText, signal, onImage, id, retry, alive); } catch (e) { if (outer.aborted) throw e; if (isLost(e) || signal.aborted) { if (!net.lost && signal.aborted) throw Error('The answer took too long. Tap Retry.'); throw lostError(); } throw e; } finally { clearTimeout(quiet); offs.delete(cutOff); outer.removeEventListener('abort', stop); }
+}
+const offs = new Set(); onNet(lost => { for (const f of offs) f(lost); });
+async function askNow(it, onText, signal, onImage, id, retry, alive) {
+  const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > (net.slow ? 30_000 : 280_000)) past.splice(0, 2);
+  const r = await post('ask', { once: id, retry, provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined, deep: it.deep || undefined }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
-    const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
+    let c; try { c = await rd.read(); } catch (e) { if (e.name === 'AbortError') throw e; mark(!navigator.onLine); throw lostError(); } alive(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
       if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
-  if (!done) throw Error('The connection dropped before the answer finished.');
+  if (!done) throw Object.assign(Error('The connection dropped before the answer finished.'), { lost: true });
   return { text, image, sources, cut };
 }
 // For voice mode: what was said becomes part of the chat.
@@ -190,6 +200,7 @@ function work(it) {
 function fill(it) {
   const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } if (it.tr && (it.tr.steps.length || it.tr.plan.length)) b.append(work(it)); md(b, it.a);
   if (it.st === 'run') { const last = it.a && b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', it.a ? 'cur' : 'think')); }
+  if (it.hold && it.old) { b.append(el('p', 'src', `Until then, your saved answer to “${it.old.q.slice(0, 90)}”:`)); const o = b.appendChild(el('div', 'old')); md(o, it.old.a); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
@@ -261,8 +272,8 @@ function speech() {
   r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
 }
 // Accurate hearing: clips go to Whisper on the server, with a list of technical words.
-const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang === 'auto' ? '' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms), ...(isPrivate() && { 'x-private': '1' }) });
-export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
+const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': net.slow ? 'adpcm' : 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang === 'auto' ? '' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms), ...(isPrivate() && { 'x-private': '1' }) });
+export const listenTo = (pcm, use = '') => { const id = Math.random().toString(36).slice(2, 14); return steady(async go => { const headers = { ...sttHeaders(use), 'x-once': id, ...(go && { 'x-retry': '1' }) }; return (await api('transcribe', { method: 'POST', headers, body: headers['x-audio-ext'] === 'adpcm' ? pack(pcm) : wav(pcm) })).json(); }, { onHold: () => say(GONE + ' What you said is kept and is written down when it is back.') }); };
 // One tap: listen, stop 2 s after the voice ends, answer. The text and the answer are prepared during that pause.
 async function smart() {
   let s; try { s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }

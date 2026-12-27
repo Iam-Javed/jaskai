@@ -1,7 +1,7 @@
 // Keeps the app's own files on the device, so it opens at once, even on a slow network. Answers and accounts always
 // come from the server. The version must change with every release (a test checks it): then all files are fetched again.
-const V = 'jaskai-3.9.0';
-const FILES = ['/', '/app.css', '/account.js', '/app.js', '/hear.js', '/modes.js', '/side.js', '/apps.js', '/agent.js', '/voice.js', '/memory.js', '/song.js', '/sing.js', '/sing-dsp.js', '/orb.js', '/festive.js', '/festivals.js', '/scenes.js', '/sound.js', '/tap.js', '/icon-192.png', '/app.webmanifest'];
+const V = 'jaskai-3.10.0';
+const FILES = ['/', '/app.css', '/account.js', '/app.js', '/hear.js', '/net.js', '/modes.js', '/side.js', '/apps.js', '/agent.js', '/voice.js', '/memory.js', '/song.js', '/sing.js', '/sing-dsp.js', '/orb.js', '/festive.js', '/festivals.js', '/scenes.js', '/sound.js', '/tap.js', '/icon-192.png', '/app.webmanifest'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('jaskai-') && k !== V).map(k => caches.delete(k)))).then(() => clients.claim())));
 addEventListener('fetch', e => {

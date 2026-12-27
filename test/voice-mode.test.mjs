@@ -39,6 +39,14 @@ test('voice mode', { skip }, async t => {
     await adm({ do: 'save', id, role: 'admin' }); assert.equal((await me()).limits.call, null); for (let i = 0; i < 8; i++) assert.equal((await song()).status, 200); assert.equal((await start()).status, 200); for (let i = 0; i < 25; i++) assert.equal((await go(C.voice, { do: 'song' }, boss)).status, 200);
     await adm({ do: 'save', id, role: 'user', perms: [], limits: null });
   });
+  await t.test('group calls wait longer, answer everybody, and learn nothing', async () => {
+    await go(C.voice, { do: 'start', group: true }, boss); const s = made.at(-1).bidiGenerateContentSetup, p = s.systemInstruction.parts[0].text; assert.match(p, /THIS IS A GROUP CALL/); assert.match(p, /one reply that covers everybody/); assert.equal(s.realtimeInputConfig.automaticActivityDetection.silenceDurationMs, 1100);
+    await go(C.voice, { do: 'start' }, boss); const o = made.at(-1).bidiGenerateContentSetup; assert.doesNotMatch(o.systemInstruction.parts[0].text, /THIS IS A GROUP CALL/); assert.match(o.systemInstruction.parts[0].text, /WHEN MORE THAN ONE PERSON/); assert.equal(o.realtimeInputConfig.automaticActivityDetection.silenceDurationMs, 600);
+  });
+  await t.test('the same question after a broken network counts once', async () => {
+    const id = (await (await D.db()).collection('users').findOne({ email: 'asha@example.com' }))._id; await go(A.admin, { do: 'save', id, perms: ['ask'] }, boss); const used = async () => (await (await C.config(new Request('https://app.test/api/config', { headers: { host: 'app.test', cookie: asha } }))).json()).user.usage.ai, ask = o => go(C.ask, { messages: [{ role: 'user', content: 'hello there' }], ...o }, asha), t0 = await used();
+    await ask({ once: 'q1' }); await new Promise(f => setTimeout(f, 80)); await ask({ once: 'q1', retry: true }); await ask({ once: 'q1', retry: true }); assert.equal(await used(), t0 + 1); await ask({ once: 'q1', retry: true, messages: [{ role: 'user', content: 'another one' }] }); assert.equal(await used(), t0 + 2, 'other words count'); await ask({ once: 'q2' }); assert.equal(await used(), t0 + 3); await go(A.admin, { do: 'save', id, perms: [] }, boss);
+  });
   await t.test('a failed start costs nothing', async () => { down = true; const r = await go(C.voice, { do: 'start' }, boss); assert.equal(r.status, 501); down = false; });
   await t.test('tools answer, and never about the maker', async () => { assert.match((await go(C.voice, { do: 'tool', name: 'look_up', args: { query: 'some fact' } }, boss)).j.text, /fact/); assert.match((await go(C.voice, { do: 'tool', name: 'look_up', args: { query: 'Javed Basha phone' } }, boss)).j.text, /Not allowed/); assert.equal((await go(C.voice, { do: 'tool', name: 'rm' }, boss)).status, 400); });
   await t.test('questions are heard by Gemini, everything private by Whisper', async () => {

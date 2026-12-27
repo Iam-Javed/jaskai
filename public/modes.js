@@ -1,4 +1,5 @@
 // Version 2: Meeting (captions + simple English) and Practice (US/UK voices). Ask mode lives in app.js.
+import { net, steady } from './net.js';
 import { openMenu, closeMenu } from './side.js';
 import { $, el, hooks, openChat, connect, opt, save, cfg, allowed, pill, say, post, inline, phone, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
@@ -117,10 +118,14 @@ function speak(rate) {
 }
 window.speechSynthesis?.getVoices();
 function weak() { const w = Object.entries(opt.weak).filter(([, s]) => s < 7).map(([t]) => t).slice(-6); $('pWeak').textContent = w.length ? 'Practise more: ' + w.join(', ') : 'Topics you score low on will show here and come back in later rounds.'; return w; }
+// Some lines are fetched in advance and kept on the device, so practice goes on while the network is away. A guest's tries are not spent on that.
+const line = () => coach('line', { type: opt.pType, accent: opt.pAcc === 'en-GB' ? 'UK' : 'US', earlierLines: [...past, ...ahead().map(x => x.line)].slice(-10), weakTopics: weak(), notes: opt.notes });
+const ahead = () => { const k = opt.pType + opt.pAcc; if (opt.ahead?.k !== k) opt.ahead = { k, list: [] }; return opt.ahead.list; };
+let filling = false; async function fillUp() { if (filling) return; filling = true; try { while (ahead().length < 3 && !net.lost) { const l = ahead(), r = await line(); if (!str(r.line)) break; l.push({ line: r.line, means: str(r.means), idioms: r.idioms, topic: str(r.topic) }); save(); } } catch {} filling = false; }
 async function next() {
   if (working) return; working = true; $('next').disabled = true; say('Preparing the next line…');
   try {
-    const r = await coach('line', { type: opt.pType, accent: opt.pAcc === 'en-GB' ? 'UK' : 'US', earlierLines: past.slice(-10), weakTopics: weak(), notes: opt.notes });
+    const r = ahead().shift() || await line(); if (cfg?.user && !cfg.user.guest) fillUp();
     if (!str(r.line)) throw Error('No line came back. Try again.');
     if (cfg?.user?.guest) connect(); cur = { ...r, answered: false }; past.push(r.line); const me = cur;
     const a = el('article'), t = a.appendChild(el('p', 'q', 'Listen first, then reply')), act = a.appendChild(el('div', 'act'));
@@ -134,7 +139,7 @@ async function reply(text) {
   if (!cur || cur.answered) { $('text').value = text; $('text').dispatchEvent(new Event('input')); return say('Press Next line first.', 1); }
   const me = cur; me.answered = true; stopMic(); speechSynthesis?.cancel(); const a = el('article'); a.append(el('p', 'q', text)); const p = a.appendChild(el('p', 'said', 'Checking your reply… ')); print($('pout'), a); $('pout').scrollTop = 1e9;
   try {
-    const r = await coach('score', { type: opt.pType, line: me.line, reply: text }), n = Math.max(1, Math.min(10, Math.round(+r.score) || 1)); p.remove();
+    const r = await steady(() => coach('score', { type: opt.pType, line: me.line, reply: text }), { onHold: () => { p.textContent = 'No internet. Your reply is kept and scored when it is back. '; }, onBack: () => { p.textContent = 'Checking your reply… '; } }), n = Math.max(1, Math.min(10, Math.round(+r.score) || 1)); p.remove();
     a.append(el('p', 'score', n + '/10'), el('p', '', r.understood ? 'You understood the line.' : 'You missed the meaning: ' + str(me.means)));
     for (const [k, v] of [['Good', r.good], ['Fix', r.fix], ['Better reply', r.better]]) if (str(v)) inline(a.appendChild(el('p')), `**${k}:** ${v}`);
     a.append(el('p', 'said', 'They said: ' + me.line)); if (str(me.topic)) { delete opt.weak[me.topic]; opt.weak[me.topic] = n; opt.weak = Object.fromEntries(Object.entries(opt.weak).slice(-40)); }

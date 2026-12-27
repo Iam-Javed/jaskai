@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.9.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.10.0
 
 ## What it does
 
@@ -23,6 +23,10 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 **Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. The voice is an Indian woman's by default; say "male voice" or "British accent" and it changes during the call. No voice copies a real person. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
 **Singing:** say or type "sing a song" and it sings at once, in the language and mood you want. The voice model only speaks the words; JaskAi's own singing engine, on your device, puts each syllable on a note of a raga and on the beat, holds the vowels, and plays tanpura, tabla and flute. It makes up a new song each time. Words of film and album songs belong to their writers, so for those it sings a new song with the same feeling. It needs the live voice; in private chats it writes the song instead.
+
+**Slow or broken internet:** the app opens from the device. A question asked without a network is kept and goes out by itself when it is back, also after the app was closed; asking again is not counted twice. Until then it shows a similar answer from earlier chats, and does sums, the time and the date itself. Calls stay open for up to 10 minutes. Practice keeps three lines ready. On a slow network, speech is sent in a quarter of the size, chats are zipped, and calls use a light mode.
+
+**Several people:** in a call, JaskAi keeps a list of what each person asked, can be interrupted by anyone, and answers everybody in one reply, in order. The Group button gives people a little more time to join in. Nothing is learned about anyone in a group.
 
 **Mimicry:** "mimic me" plays you back as a friendly roast, made from how you really talk in the chat. It copies the manner, not your voice. It also plays characters, such as a news reader or a strict teacher, but not real, named people.
 
