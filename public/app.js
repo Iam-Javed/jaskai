@@ -40,6 +40,9 @@ export const post = (path, o, signal) => api(path, { method: 'POST', signal, hea
 function lock(msg) { $('lockErr').textContent = msg; if (!$('lock').open) $('lock').showModal(); }
 $('lock').addEventListener('cancel', e => e.preventDefault());
 $('lockForm').onsubmit = e => { e.preventDefault(); code = $('code').value; $('code').value = ''; $('lock').close(); connect(); };
+// The version and the AI models behind it, opened from the number next to the name.
+function about() { if (!cfg?.models) return; $('aboutV').textContent = 'JaskAi ' + cfg.version; $('aboutL').replaceChildren(...cfg.models.map(m => { const li = el('li'); li.append(el('span', '', m.what), el('b', '', m.name)); return li; })); $('about').showModal(); }
+$('ver').onclick = about; $('aboutX').onclick = () => $('about').close(); $('about').addEventListener('click', e => { if (e.target === $('about')) $('about').close(); });
 export const allowed = p => !cfg?.user || cfg.user.perms.includes(p);
 // The last answer of the server is kept, so a signed-in person sees the app at once. The server is asked at the same
 // time, and it checks every request itself, so an old copy can never give more access.
@@ -55,7 +58,7 @@ function use(c) {
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = false;
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
   }
-  hooks.onUse?.(c); hooks.onMode?.(); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
+  $('ver').textContent = c.version ? c.version.split('.').slice(0, 2).join('.') : ''; $('ver').hidden = !c.version; hooks.onUse?.(c); hooks.onMode?.(); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
 // A phone in "Desktop site" mode pretends to be 980 wide, so everything is tiny. Keep the desktop layout, at a size people can read.
 export const phone = () => matchMedia('(max-width:700px),(max-height:480px)').matches;
@@ -85,7 +88,7 @@ async function answer(it, onText, signal, onImage) {
     const c = await rd.read(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Error('The connection dropped before the answer finished.');
@@ -95,7 +98,7 @@ async function answer(it, onText, signal, onImage) {
 export const isPrivate = () => items.some(x => x.c === chat && x.priv);
 export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-200).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
 const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
-export const spokenTurn = (q, a, links) => { turn(q || '(voice)', { st: 'ok', a, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
+export const spokenTurn = (q, a, links, by) => { turn(q || '(voice)', { st: 'ok', a, by, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
 // Something that takes a moment and ends as an answer in the chat.
 export async function job(q, step, work) { const it = turn(q, { st: 'run', step }), ac = ctl = new AbortController(); try { const r = await Promise.race([work(t => { it.step = t; paint(it); }, ac.signal), new Promise((_, no) => ac.signal.addEventListener('abort', () => no(Error('Stopped.'))))]); Object.assign(it, { a: r.text, links: (r.sources || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5), st: 'ok' }); } catch (e) { it.st = 'err'; it.err = e.message; } draw(); }
 export async function converse(q, onText, signal) {
@@ -113,7 +116,7 @@ function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return ho
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, docs: null, tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, docs: null, by: '', tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -126,7 +129,7 @@ async function pump() {
     if (early) { early.show = onText; if (early.text) onText(early.text); }
     const r = await (early ? early.done : answer(it, onText, ac.signal, i => showPic(it, i)));
     for (let i = 0; i < 40 && queued && !document.hidden && !ac.signal.aborted; i++) await frame(); // let the last words flow in
-    if (early) { it.btn = early.it.btn; it.priv = early.it.priv; it.docs = early.it.docs; }
+    if (early) { it.btn = early.it.btn; it.priv = early.it.priv; it.docs = early.it.docs; it.by = early.it.by; }
     if (r.image && !pics.has(it.id)) showPic(it, r.image);
     if (r.text.trim() === 'NO_QUESTION') { items = items.filter(x => x !== it); if (!items.some(x => x.c === chat)) chat = null; say('I did not hear a question. Tap the microphone to try again.'); }
     else if (!r.text.trim()) throw Error('The AI returned an empty answer.');
@@ -200,6 +203,7 @@ function fill(it) {
   // Thumbs teach the app owner what to improve. A private chat has none, so nothing of it leaves.
   if (it.st === 'ok' && cfg?.accounts && !cfg.user.guest && !it.priv && !it.tr) { if (it.fb) act.append(el('span', 'dim fbk', it.fb === 'up' ? 'Thanks 🙂' : 'Thanks, noted')); else for (const [t, l, v] of [['👍', 'Good answer', 'up'], ['👎', 'Not a good answer', 'down']]) { bt(t, () => { if (v === 'up') { it.fb = 'up'; save(); paint(it); post('auth', { do: 'feedback', good: true }).catch(() => {}); return; } const f = el('form', 'why'), i = f.appendChild(el('input')); i.placeholder = 'What should be better?'; i.maxLength = 240; i.setAttribute('aria-label', i.placeholder); f.append(el('button', 'btn', 'Send')); f.onsubmit = e => { e.preventDefault(); it.fb = 'down'; save(); paint(it); post('auth', { do: 'feedback', good: false, q: it.q, a: it.a.slice(0, 600), why: i.value.trim() || undefined }).catch(e => say(e.message, 1)); }; a.querySelector('.why')?.remove(); a.append(f); i.focus({ preventScroll: true }); }); act.lastChild.setAttribute('aria-label', l); act.lastChild.title = l; } }
   if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = it.pic = ''; pics.delete(it.id); it.links = []; draw(); pump(); });
+  if (it.st === 'ok' && it.by) { const x = act.appendChild(el('button', 'by', it.by)); x.type = 'button'; x.title = 'The AI model that wrote this answer'; x.onclick = about; }
 }
 function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }
 let first = true, wantedText = '';

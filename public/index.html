@@ -17,7 +17,7 @@
 <body>
 <header class="top">
   <button class="ico only-phone" id="menu" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h11"/></svg></button>
-  <div class="brand"><h1>JaskAi</h1><b id="barTitle"></b><span class="pill" id="pill" role="status">ready</span></div>
+  <div class="brand"><h1>JaskAi</h1><button id="ver" title="Version and AI models" aria-label="Version and AI models" hidden></button><b id="barTitle"></b><span class="pill" id="pill" role="status">ready</span></div>
   <button class="signtop" id="signTop" hidden>Sign in</button>
   <button class="ico" id="newTop" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18 3.500l2.500 2.500L12 14.500l-3.500 1 1-3.500z"/></svg></button>
 </header>
@@ -133,6 +133,13 @@
   <ul id="memList"></ul>
   <form id="memForm"><input id="memText" placeholder="Remember that…" aria-label="Something to remember" maxlength="200" autocomplete="off"><button class="btn">Add</button></form>
   <button type="button" class="btn danger" id="memClear">Forget everything</button>
+</dialog>
+
+<dialog id="about" class="sheet" aria-label="Version and AI models">
+  <div class="grab"></div>
+  <div class="head"><h2 id="aboutV">JaskAi</h2><button class="link" id="aboutX">Done</button></div>
+  <ul id="aboutL"></ul>
+  <p class="fine">JaskAi is the app. The AI models are made by other companies, and JaskAi picks one for each question. The one that answered is named under the answer.</p>
 </dialog>
 
 <dialog id="docs" class="sheet" aria-label="My documents">

@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.7.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.8.0
 
 ## What it does
 
@@ -193,6 +193,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.8.0 | Shows its version next to the name and the exact AI model under every answer, and answers "which model are you" exactly |
 | 3.7.0 | Real singing: every syllable on a sa re ga ma note and on the beat, with tanpura, tabla and flute |
 | 3.6.1 | Songs are always newly made up, never lines of film songs; mimicry leaves worries and family out; typed questions in a call are kept in the chat |
 | 3.6.0 | Mimicry: "mimic me" gives a friendly roast of how you talk; characters such as a news reader or cricket commentator |
