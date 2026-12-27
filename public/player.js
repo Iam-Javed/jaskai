@@ -41,7 +41,7 @@ let busy = false; async function song(q) {
 }
 async function play(q) {
   if (busy) return; busy = true; stopMic(); window.speechSynthesis?.cancel(); say('Finding the song… 🎵');
-  try { const r = await original({ q }); say(''); note(q, r.list.length ? `🎵 Playing **${r.song.title}**${r.song.artist ? ` by ${r.song.artist}` : ''}` : `I could not find **${r.song.title}** to play here. Try another song. 🎵`); if (r.list.length) video($('dock'), r, { onNext: () => play(NEXT) }); hooks.onDone?.(); } catch (e) { say(e.message, 1); } busy = false;
+  try { const r = await original({ q }); say(''); note(q, r.list.length ? `🎵 Playing **${r.song.title}**${r.song.artist ? ` by ${r.song.artist}` : ''}` : `I could not find an official video of **${r.song.title}** that can play here. Try another song. 🎵`); if (r.list.length) video($('dock'), r, { onNext: () => play(NEXT) }); hooks.onDone?.(); } catch (e) { say(e.message, 1); } busy = false;
 }
 const spent = () => cfg.user?.guest && !(cfg.user.left?.voice > 0);
 hooks.onSing = q => { if (!cfg || !allowed('ask') || !asksSong(q)) return false; if (!asksPlay(q)) song(q); else if (isPrivate()) return false; else if (spent()) hooks.onTrial('You have used your free voice questions and songs for today. Sign in, or come back after midnight.'); else play(q); return true; };

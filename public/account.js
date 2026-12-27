@@ -1,5 +1,5 @@
 // Sign-in, the waiting screen, account settings and the admin panel. The server checks everything again.
-import { greeting } from './greet.js';
+import { text, call } from './greet.js';
 import { $, el, hooks, opt, save, cfg, KEY, post, connect, boot, forget, say, thumb } from './app.js';
 import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
@@ -8,7 +8,6 @@ import './agent.js';
 import './song.js';
 import './voice.js';
 import { openMemory } from './memory.js';
-let callName = ''; // first name, for the greeting
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();
@@ -63,7 +62,7 @@ hooks.onConfig = c => {
 };
 function ready() {
   if (leaving) return;
-  $('modes').lastElementChild.hidden = !TABS.admin(); callName = (cfg.user.name || '').trim().split(/\s+/)[0]; $('hi').textContent = greeting(callName);
+  $('modes').lastElementChild.hidden = !TABS.admin(); $('hi').textContent = call(cfg.user.name);
   mode(opt.mode); festive(); welcome(); account(); sent = shape();
 }
 
@@ -107,11 +106,11 @@ setInterval(() => { if (Date.now() - touched < 300_000) look(); }, 6000); for (c
 /* ---------- a different line under the greeting every time ---------- */
 const LINES = ['What’s on your mind?', 'Where shall we start?', 'Ask me anything.', 'What are we solving today?', 'Got a question? Just say it.', 'How can I help?', 'What are you curious about?', 'Ready when you are.', 'What would you like to learn?', 'Let’s figure it out together.', 'Tell me what you need.', 'What’s next?', 'Stuck on something?', 'Let’s get things done.', 'Big or small, ask away.', 'What’s the plan today?'];
 export function line() { const last = +store.get('jaskai-line'); let i; do i = Math.floor(Math.random() * LINES.length); while (i === last); store.set('jaskai-line', i); $('hiSub').textContent = LINES[i]; }
-$('hi').textContent = greeting(callName); setInterval(() => { const t = greeting(callName); if ($('hi').textContent !== t) $('hi').textContent = t; }, 60_000); // at once, so nothing jumps when the server answers
+$('hi').textContent = text(); setInterval(() => { const t = text(); if ($('hi').textContent !== t) $('hi').textContent = t; }, 60_000); // at once, so nothing jumps when the server answers
 line(); for (const b of ['newChat', 'newTop']) $(b).addEventListener('click', line);
 const SAY = { setup: 'Google sign-in is not set up yet.', cancelled: 'Google sign-in was cancelled.', expired: 'That took too long. Please try again.', failed: 'Google sign-in did not work. Please try again.', unverified: 'Google has not verified that email.', blocked: 'Your account is blocked. Contact the app owner.', slow: 'Too many tries. Please wait a while.', database: 'The database cannot be reached right now.' };
 const back = new URLSearchParams(location.search).get('signin'); if (back) { history.replaceState(null, '', '/'); if (back === 'ok') { hello(); afresh(); } if (back === 'wait') setTimeout(second); if (Object.hasOwn(SAY, back)) { $('aErr').textContent = SAY[back]; late = true; } }
-async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); forget(); location.reload(); }
+async function leave() { try { await auth({ do: 'logout' }); } catch {} store.del(KEY); store.del('jaskai-user'); call(''); forget(); location.reload(); }
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;

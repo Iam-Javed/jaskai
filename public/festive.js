@@ -1,5 +1,6 @@
 // The festival look: colours that change by themselves with the date in India, and once after signing in a show of light,
 // flowers or fire with its own sound. The show (scenes.js) and the sound (sound.js) load only on a festival day.
+import { text, setWish } from './greet.js';
 import { $, hooks, opt } from './app.js';
 import { byName, festivalOn } from './festivals.js';
 
@@ -32,8 +33,7 @@ const VOICE = '#mic,#tab,#room,#next'; // never over your voice
 // The show plays once for about 15 seconds, then makes room. Speaking, typing, asking or opening the menu ends it at once.
 function endShow(now) { run++; clearTimeout(ending); if (bar.hidden) return; root.toggleAttribute('data-show', false); hello(''); ending = setTimeout(() => { bar.hidden = sky.hidden = true; scenes?.stop(); }, now ? 260 : 1000); }
 // On the start page the festival wish takes the place of the greeting while the show plays.
-let usual = '';
-function hello(wish) { const h = $('hi'), name = h.textContent.match(/,\s*(.+)$/)?.[1]; if (wish) { usual ||= h.textContent; h.textContent = wish + (name ? ', ' + name : ''); } else if (usual) { h.textContent = usual; usual = ''; } else return; h.classList.remove('swapin'); void h.offsetWidth; h.classList.add('swapin'); }
+function hello(wish) { if (!setWish(wish)) return; const h = $('hi'); h.textContent = text(); h.classList.remove('swapin'); void h.offsetWidth; h.classList.add('swapin'); }
 const quiet = () => { endShow(true); sound?.hush(); };
 async function show({ loud = true } = {}) {
   const id = shown?.id; if (!LOOK[id]) return; endShow(true); clearTimeout(ending); scenes?.stop(); const my = ++run; $('greet').textContent = shown.hi; hello(shown.hi); bar.hidden = sky.hidden = false;

@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.15.1 | Songs come only from official channels: no edits, parodies, covers or re-uploads. Your name is in the greeting at once |
 | 3.15.0 | The home screen greets by the time of day, with a random fun line |
 | 3.14.2 | Corrected: the new version really opens at once |
 | 3.14.1 | A new version opens at once, not only at the second visit |
