@@ -4,7 +4,7 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
-import { pick, count, none, show, close as shut, playing } from './player.js';
+import { pick, count, none, show, original, named, video, close as shut, playing } from './player.js';
 import { crowd } from './voices.js';
 import { net, onNet, back, isLost, steady } from './net.js';
 import { record, name } from './song.js';
@@ -35,7 +35,7 @@ async function begin() {
   c.ear = { cut() {}, push: (b, speech) => sound(c, b, speech) }; try { c.shut = await openAudio(mic, c.ear, !c.rich); } catch { mic.getTracks().forEach(t => t.stop()); end('This browser cannot process live sound. Use Chrome, Edge or Safari.'); return; }
   if (call !== c) return c.shut(); c.rich ? live(c) : plain(c); if (net.slow && !c.rich && !isPrivate() && c.state === 'listen') $('vState').textContent = 'Light call for slow internet. Speak now';
 }
-function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (c.song ? TEXT.sing : c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
+function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (c.song ? (c.song === 'play' ? 'Playing 🎵' : TEXT.sing) : c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
 const words = (you, me) => { if (you != null) $('vYou').textContent = you; if (me != null) $('vMe').textContent = me; const b = $('vCap'); b.scrollTop = b.scrollHeight; };
 function sound(c, b, speech) { // every 0.1 s of microphone sound
   if (call !== c) return; let s = 0; for (const v of b) s += v * v; if (c.state === 'listen') c.level = c.mute ? 0 : Math.min(1, Math.sqrt(s / b.length) * 9);
@@ -97,10 +97,19 @@ async function song(c, want, answer) {
   const over = () => { if (call !== c) return; c.song = false; delete box.dataset.song; shut(); set(c, 'listen'); if (c.renew) again(c); }; show($('vSong'), s, { onDone: over, onNext: () => { c.song = false; song(c, {}, () => over()); } });
   answer('Your song is playing now. Say nothing at all until the person speaks to you again.');
 }
+// The original of a song during a call, by its singer.
+async function play(c, want, answer) {
+  quiet(c); set(c, 'think', ''); $('vState').textContent = 'Finding the song… 🎵'; let r; try { r = await original(want, c.ac.signal); } catch (e) { return answer('No song now. Say this kindly in one sentence, in their language: ' + e.message); } if (call !== c) return;
+  if (!r.list.length) return answer(`${r.song.title} was not found. Say so in one sentence and offer another song.`);
+  c.me = `🎵 Playing ${named(r)}`; c.hush = true; words(null, c.me); keep(c); c.song = 'play'; box.dataset.song = ''; set(c, 'listen');
+  const over = () => { if (call !== c) return; c.song = false; delete box.dataset.song; shut(); set(c, 'listen'); if (c.renew) again(c); }; video($('vSong'), r, { onDone: over, onNext: () => { c.song = false; play(c, { q: 'play another song', language: r.song.language }, () => over()); } });
+  answer('The original is playing now. Say nothing at all until the person speaks to you again.');
+}
 async function tools(c, w, calls) {
   const v = calls.find(f => f.name === 'change_voice'); if (v) return voiceTo(c, String(v.args?.gender).toLowerCase(), v.args?.accent);
   const people = calls.find(f => f.name === 'several_people'), answer = (f, result) => { if (call === c && c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: { result } }] } })); };
   if (people) { c.crowd ??= crowd(); group(c, c.crowd.set(people.args?.now === true)); answer(people, 'Noted. Do not mention it. Go on and answer everything that is still open.'); if (calls.length === 1) return; calls = calls.filter(f => f !== people); }
+  const wish = calls.find(f => f.name === 'play_song'); if (wish) return void play(c, { title: wish.args?.title, artist: wish.args?.artist, film: wish.args?.film, language: wish.args?.language }, r => answer(wish, r));
   const sung = calls.find(f => f.name === 'sing_song'); if (sung) return void song(c, { language: sung.args?.language, mood: sung.args?.mood }, r => answer(sung, r));
   if (!c.play.size) set(c, 'think');
   const tune = calls.find(f => f.name === 'hear_song'); if (tune) { // the microphone of a call filters music out, so it is opened again without the filter
