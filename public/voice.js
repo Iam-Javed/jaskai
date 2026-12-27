@@ -4,12 +4,12 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
-import { pickSong, show, close as shut, playing } from './player.js';
+import { pick, count, none, show, close as shut, playing } from './player.js';
 import { crowd } from './voices.js';
 import { net, onNet, back, isLost, steady } from './net.js';
 import { record, name } from './song.js';
 const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
-const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', sing: 'Playing the original song 🎵', mute: 'Microphone is off' };
+const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', sing: 'Singing 🎶', mute: 'Microphone is off' };
 let call = null; // the running conversation
 
 const b64 = f => { const b = new Uint8Array(f.length * 2), v = new DataView(b.buffer); for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
@@ -90,19 +90,18 @@ function voiceTo(c, gender, accent) {
 }
 const who = () => { $('vWho').textContent = (opt.vg === 'male' ? 'Male' : 'Female') + ' voice'; };
 $('vWho').onclick = () => { if (call) voiceTo(call, opt.vg === 'male' ? 'female' : 'male'); };
-// The original song during a call. The microphone rests while it plays; closing it, typing or the end of the song brings the talk back.
+// A song during a call. The microphone rests while it plays; closing it, typing or the end of the song brings the talk back.
 async function song(c, want, answer) {
-  quiet(c); set(c, 'think', ''); $('vState').textContent = 'Finding the song… 🎵'; let r; try { r = await pickSong(want, c.ac.signal); } catch (e) { return answer('No song now. Say this kindly in one sentence, in their language: ' + e.message); } if (call !== c) return;
-  c.links.push({ title: 'Open on YouTube', url: r.list[0] ? 'https://www.youtube.com/watch?v=' + r.list[0].id : r.link }); if (!r.list.length) return answer(`No playable video of ${r.song.title} was found. Say so in one sentence and offer another song.`);
-  c.me = `🎵 Playing the original: ${r.song.title}${r.song.artist ? ` by ${r.song.artist}` : ''}`; c.hush = true; words(null, c.me); keep(c); c.song = true; box.dataset.song = ''; set(c, 'listen');
-  const over = () => { if (call !== c) return; c.song = false; delete box.dataset.song; shut(); set(c, 'listen'); if (c.renew) again(c); }; show($('vSong'), r, { onDone: over, onNext: () => { c.song = false; song(c, { q: 'another song', language: r.song.language }, () => over()); } });
-  answer('The original recording is playing now. Say nothing at all until the person speaks to you again.');
+  quiet(c); set(c, 'think', ''); let s; try { s = await pick(want); if (!s) return answer(none); await count(c.ac.signal); } catch (e) { return answer('No song now. Say this kindly in one sentence, in their language: ' + e.message); } if (call !== c) return;
+  c.me = `🎶 Singing ${s.title}`; c.hush = true; words(null, c.me); keep(c); c.song = true; box.dataset.song = ''; set(c, 'listen');
+  const over = () => { if (call !== c) return; c.song = false; delete box.dataset.song; shut(); set(c, 'listen'); if (c.renew) again(c); }; show($('vSong'), s, { onDone: over, onNext: () => { c.song = false; song(c, {}, () => over()); } });
+  answer('Your song is playing now. Say nothing at all until the person speaks to you again.');
 }
 async function tools(c, w, calls) {
   const v = calls.find(f => f.name === 'change_voice'); if (v) return voiceTo(c, String(v.args?.gender).toLowerCase(), v.args?.accent);
   const people = calls.find(f => f.name === 'several_people'), answer = (f, result) => { if (call === c && c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: f.id, name: f.name, response: { result } }] } })); };
   if (people) { c.crowd ??= crowd(); group(c, c.crowd.set(people.args?.now === true)); answer(people, 'Noted. Do not mention it. Go on and answer everything that is still open.'); if (calls.length === 1) return; calls = calls.filter(f => f !== people); }
-  const sung = calls.find(f => f.name === 'play_song'); if (sung) return void song(c, { title: sung.args?.title, artist: sung.args?.artist, film: sung.args?.film, language: sung.args?.language }, r => answer(sung, r));
+  const sung = calls.find(f => f.name === 'sing_song'); if (sung) return void song(c, { language: sung.args?.language, mood: sung.args?.mood }, r => answer(sung, r));
   if (!c.play.size) set(c, 'think');
   const tune = calls.find(f => f.name === 'hear_song'); if (tune) { // the microphone of a call filters music out, so it is opened again without the filter
     set(c, 'think', ''); $('vState').textContent = 'Listening to the music…'; let result; c.shut?.(); c.shut = null; try { const got = await name(await record(), c.ac.signal); c.links.push(...(got.sources || [])); result = got.text; } catch (e) { result = 'It did not work: ' + e.message; } if (call !== c) return;

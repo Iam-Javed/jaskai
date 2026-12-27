@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.13.0 | YouTube is gone. JaskAi has its own song player for its own songs, inside the app |
 | 3.12.0 | Memes: when the talk is funny, JaskAi answers with a fitting meme, in words or as a card |
 | 3.11.0 | "Sing a song" plays the original recording in YouTube's player; the computer singing is gone. Group or single is noticed without a button |
 | 3.10.0 | Slow and broken internet: questions, voice and calls wait and go on by themselves, much less data is sent, practice lines are kept ready, and asking again is never counted twice. Group calls: takes the wishes of several people and answers all of them together |

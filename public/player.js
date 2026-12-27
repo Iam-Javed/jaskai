@@ -1,22 +1,24 @@
-// The original song, in YouTube's own player. It is made only when a song is asked for, so nothing of YouTube loads before.
-import { $, el, cfg, opt, save, api, allowed, hooks, say, isPrivate, stopMic, note } from './app.js';
+// JaskAi's own songs, played inside JaskAi. They are files in public/songs, described in list.json:
+// [{ "file": "name.mp3", "title": "", "language": "Telugu", "mood": "happy" }]. Nothing is taken from other sites.
+import { $, el, cfg, opt, save, api, allowed, hooks, say, stopMic, note } from './app.js';
 import { asksSong } from './hear.js';
-const AT = 'https://www.youtube.com', heard = []; let now = null;
+const heard = []; let now = null, all = null;
+const SAYS = { Telugu: /telugu|\bpa+ta\b|పాట|తెలుగు/i, Hindi: /hindi|ga+na\b|geet|गाना|गीत/i, Tamil: /tamil|pa+ttu|பாட்டு/i, English: /english/i }, MOOD = { sad: /sad|cry|breakup|heart ?broken|emotional/i, romantic: /love|romantic/i, happy: /happy|party|dance|fun|birthday/i, calm: /calm|sleep|lullaby|soft|peace/i, devotional: /devotional|god|bhakti|prayer/i };
+const find = (map, q) => Object.keys(map).find(k => map[k].test(q)) || '';
+export const none = 'I do not have a song of my own to sing yet. My first ones are on the way. 🎶';
+export async function pick({ q = '', language, mood } = {}) { // the best fit that was not heard lately; null: there is no song yet
+  if (!all?.length) try { const l = await (await fetch('/songs/list.json', { cache: 'no-cache' })).json(); all = (Array.isArray(l) ? l : []).filter(s => /^[\w-]+\.(mp3|m4a|ogg|wav)$/.test(s?.file) && s.title); } catch { all = null; } if (!all?.length) return null;
+  const asked = find(SAYS, `${q} ${language || ''}`), l = asked || opt.songLang, m = find(MOOD, `${q} ${mood || ''}`); if (asked) { opt.songLang = asked; save(); }
+  const score = s => (l && s.language === l ? 4 : 0) + (m && s.mood === m ? 2 : 0) + (q && q.toLowerCase().includes(s.title.toLowerCase()) ? 20 : 0) - (heard.includes(s.file) ? 8 + heard.indexOf(s.file) / 100 : 0) + Math.random(); const s = [...all].sort((a, b) => score(b) - score(a))[0]; heard.splice(0, heard.length, ...heard.filter(x => x !== s.file), s.file); if (heard.length >= all.length) heard.shift(); return s;
+}
+export const count = signal => api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: '{"do":"song"}' }); // against the daily number of calls and songs
+export function show(host, song, { onDone, onNext } = {}) {
+  close(); const me = now = { onDone }, card = me.card = el('section', 'player'), head = card.appendChild(el('div', 'pHead')), a = me.audio = card.appendChild(el('audio')), tip = card.appendChild(el('p', 'fine')); card.setAttribute('aria-label', 'Song'); head.append(el('p', '', song.title)); const bt = (t, f) => { const b = head.appendChild(el('button', 'btn', t)); b.type = 'button'; b.onclick = f; }; bt('Next song', onNext); bt('Close', () => close(true));
+  a.controls = true; a.src = '/songs/' + song.file; a.onended = () => close(true); a.onerror = () => { if (now === me) { close(true); say('That song could not be loaded. Please try again.', 1); } }; host.append(card); a.play().catch(() => { if (now === me) tip.textContent = 'Tap ▶ to start.'; }); a.onplay = () => { tip.textContent = ''; };
+}
+export function close(told) { const me = now; if (!me) return; now = null; me.audio.onerror = null; me.audio.pause(); me.card.remove(); if (told) me.onDone?.(); }
 export const playing = () => now;
-export const pickSong = async (want, signal) => { const r = await (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ do: 'song', language: opt.songLang || undefined, skip: heard.slice(-15), ...want }) })).json(); heard.push(r.song.title); if (r.said) { opt.songLang = r.song.language; save(); } return r; };
-// host: where it is shown. onDone: the song ended or was closed.
-export function show(host, r, { onDone, onNext } = {}) {
-  close(); const me = now = { r, at: 0, onDone, started: false }, card = me.card = el('section', 'player'); card.setAttribute('aria-label', 'Song'); const head = card.appendChild(el('div', 'pHead')), name = head.appendChild(el('p')), box = card.appendChild(el('div', 'pBox')), tip = card.appendChild(el('p', 'fine'));
-  name.append(el('b', '', r.song.title), el('span', '', r.song.artist ? ' · ' + r.song.artist : '')); const bt = (t, f) => { const b = head.appendChild(el('button', 'btn', t)); b.type = 'button'; b.onclick = f; return b; }; if (onNext) bt('Next song', onNext); bt('Close', () => close(true));
-  const load = () => { const v = r.list[me.at]; clearTimeout(me.late); if (!v) { box.remove(); tip.textContent = ''; const a = tip.appendChild(el('a', '', 'This song cannot be played here. Open it on YouTube')); a.href = r.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; return onDone?.(); }
-    const f = me.frame = el('iframe'); f.title = v.title; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.src = `${AT}/embed/${v.id}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-    const tell = () => { for (const m of [{ event: 'listening', id: 1, channel: 'widget' }, { event: 'command', func: 'addEventListener', args: ['onError'] }, { event: 'command', func: 'addEventListener', args: ['onStateChange'] }]) f.contentWindow?.postMessage(JSON.stringify(m), AT); }; f.onload = () => { tell(); setTimeout(tell, 700); }; box.replaceChildren(f); me.late = setTimeout(() => { if (now !== me || me.started) return; tip.textContent = 'Tap ▶ on the video if it did not start by itself. Or '; const a = tip.appendChild(el('a', '', 'open it on YouTube')); a.href = 'https://www.youtube.com/watch?v=' + v.id; a.target = '_blank'; a.rel = 'noopener noreferrer'; }, 5000); };
-  me.next = () => { me.at++; load(); }; me.tip = tip; host.append(card); load(); return me;
-}
-addEventListener('message', e => { const me = now; if (e.origin !== AT || !me || e.source !== me.frame?.contentWindow) return; let m; try { m = JSON.parse(e.data); } catch { return; } const st = m.event === 'onStateChange' ? m.info : m.info?.playerState; if (m.event === 'onError') return me.next(); if (st === 1) { me.started = true; me.tip.textContent = ''; } if (st === 0 && me.started && !me.over) { me.over = true; me.onDone?.(); } }); // an error means: this video may not be shown here, so the next one is tried
-export function close(told) { const me = now; if (!me) return; now = null; clearTimeout(me.late); me.card.remove(); if (told) me.onDone?.(); }
 let busy = false; async function song(q) {
-  if (busy) return; busy = true; stopMic(); window.speechSynthesis?.cancel(); say('Finding the song… 🎵');
-  try { const r = await pickSong({ q }); say(''); note(q, r.list.length ? `🎵 Playing the original: **${r.song.title}**${r.song.artist ? ` by ${r.song.artist}` : ''}` : `I could not find a video of **${r.song.title}** that can play here. Open it on YouTube below. 🎵`, [{ title: 'Open on YouTube', url: r.list[0] ? 'https://www.youtube.com/watch?v=' + r.list[0].id : r.link }]); if (r.list.length) show($('dock'), r, { onNext: () => song(/\b(random|any)\b/i.test(q) || asksSong(q) ? q : 'another song') }); hooks.onDone?.(); } catch (e) { say(e.message, 1); } busy = false;
+  if (busy) return; busy = true; stopMic(); window.speechSynthesis?.cancel(); try { const s = await pick({ q }); if (!s) note(q, none); else { await count(); note(q, `🎶 Singing **${s.title}**`); show($('dock'), s, { onNext: () => song('another song') }); hooks.onDone?.(); } } catch (e) { say(e.message, 1); } busy = false;
 }
-hooks.onSing = q => !isPrivate() && !!cfg && allowed('ask') && asksSong(q) && (cfg.user?.guest && !(cfg.user.left?.voice > 0) ? hooks.onTrial('You have used your free voice questions and songs for today. Sign in, or come back after midnight.') : song(q), true);
+hooks.onSing = q => !!cfg && allowed('ask') && asksSong(q) && (song(q), true);
