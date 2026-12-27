@@ -60,7 +60,7 @@ function use(c) {
     $('provBox').hidden = cfg.providers.length < 2; $('up').hidden = false;
     segs(); say(cfg.providers.length ? '' : 'Setup needed: add GROQ_API_KEY (free), OPENAI_API_KEY or ANTHROPIC_API_KEY in Vercel, then redeploy.', 1);
   }
-  $('ver').textContent = c.version ? c.version.split('.').slice(0, 2).join('.') : ''; $('ver').hidden = !c.version; hooks.onUse?.(c); hooks.onMode?.(); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
+  $('ver').textContent = c.version || ''; $('ver').hidden = !c.version; hooks.onUse?.(c); hooks.onMode?.(); if (paused !== !!c.user?.paused) { if (c.user?.paused) pause(true); else pause(false); } pump();
 }
 // A phone in "Desktop site" mode pretends to be 980 wide, so everything is tiny. Keep the desktop layout, at a size people can read.
 export const phone = () => matchMedia('(max-width:700px),(max-height:480px)').matches;
@@ -108,6 +108,7 @@ async function askNow(it, onText, signal, onImage, id, retry, alive) {
 export const isPrivate = () => items.some(x => x.c === chat && x.priv);
 export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-200).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
 const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
+export const note = (q, a, links) => { turn(q, { st: 'ok', a, src: '', links }); save(); }; // an answer that the app itself gives
 export const spokenTurn = (q, a, links, by) => { turn(q || '(voice)', { st: 'ok', a, by, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
 // Something that takes a moment and ends as an answer in the chat.
 export async function job(q, step, work) { const it = turn(q, { st: 'run', step }), ac = ctl = new AbortController(); try { const r = await Promise.race([work(t => { it.step = t; paint(it); }, ac.signal), new Promise((_, no) => ac.signal.addEventListener('abort', () => no(Error('Stopped.'))))]); Object.assign(it, { a: r.text, links: (r.sources || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5), st: 'ok' }); } catch (e) { it.st = 'err'; it.err = e.message; } draw(); }

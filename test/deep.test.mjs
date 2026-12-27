@@ -21,5 +21,5 @@ test('feelings and standing instructions are part of every answer, and Groq stil
 test('mimicry and songs get their rules only when they are asked for', async () => { answer = () => 'Ha!';
   for (const q of ['mimic me', 'roast me', 'do some mimicry', 'talk like me', 'how do I talk?', 'nalaaga maatladu', 'meri nakal karo', 'నాలాగ మాట్లాడు']) { await ask(q); assert.match(ai[0].sys, /ASK FOR MIMICRY/, q); assert.match(ai[0].sys, /never a stammer/); }
   await ask('more', {}, [{ role: 'user', content: 'mimic me' }, { role: 'assistant', content: 'Ha!' }]); assert.match(ai[0].sys, /ASK FOR MIMICRY/);
-  await ask('sing a song'); assert.match(ai[0].sys, /ASK YOU TO SING/); await ask('What is DNS?'); assert.doesNotMatch(ai[0].sys, /MIMICRY|TO SING/);
+  await ask('sing a song'); assert.match(ai[0].sys, /ASK YOU TO SING OR PLAY/); await ask('What is DNS?'); assert.doesNotMatch(ai[0].sys, /MIMICRY|TO SING/);
 });
