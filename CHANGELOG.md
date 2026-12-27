@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.13.1 | Naming a song no longer links to YouTube |
 | 3.13.0 | YouTube is gone. JaskAi has its own song player for its own songs, inside the app |
 | 3.12.0 | Memes: when the talk is funny, JaskAi answers with a fitting meme, in words or as a card |
 | 3.11.0 | "Sing a song" plays the original recording in YouTube's player; the computer singing is gone. Group or single is noticed without a button |
