@@ -4,6 +4,7 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE, asksSong, MORE } from './hear.js';
 import { orb } from './orb.js';
+import { singer } from './sing.js';
 import { record, name } from './song.js';
 const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
 const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', sing: 'Singing 🎶 Tap the circle to stop', mute: 'Microphone is off' };
@@ -45,8 +46,10 @@ export function end(why) {
 }
 
 /* ---------- live: voice to voice ---------- */
-function quiet(c) { for (const s of c.play) { s.onended = null; try { s.stop(); } catch {} } c.play.clear(); c.at = 0; }
-function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match(/rate=(\d+)/)?.[1] || 24000; if (!f.length) return; const b = c.out.createBuffer(1, f.length, rate), s = c.out.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(c.an); c.at = Math.max(c.at, c.out.currentTime + .06); s.start(c.at); c.at += b.duration; c.play.add(s); if (c.state !== 'speak') set(c, 'speak'); s.onended = () => { c.play.delete(s); if (!c.play.size && c.over && call === c) { set(c, 'listen'); if (c.renew) again(c); } }; }
+function quiet(c) { for (const s of c.play) { s.onended = null; try { s.stop(); } catch {} } c.play.clear(); c.at = 0; c.tune = null; }
+// A song has its own player. It stands in the list of what is playing like any other sound, so stopping works the same.
+function music(c, mood, scale) { quiet(c); const t = singer(c.out, c.an, { mood, scale, male: opt.vg === 'male' }); c.tune = t; c.song = true; c.play.add(t); t.onended = () => { send({ do: 'note', what: `song ended, ${t.lines} lines, ${scale ? 'band called' : 'started alone'}` }).catch(() => {}); c.play.delete(t); if (c.tune === t) c.tune = null; if (call === c && !c.play.size && c.over) { set(c, 'listen'); if (c.renew) again(c); } }; t.failed = () => { send({ do: 'note', what: 'song engine failed' }).catch(() => {}); c.play.delete(t); if (c.tune === t) c.tune = null; }; set(c, 'speak'); }
+function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match(/rate=(\d+)/)?.[1] || 24000; if (!f.length) return; if (c.tune) { if (!c.tune.closed && rate === 24000) return c.tune.push(f); quiet(c); } const b = c.out.createBuffer(1, f.length, rate), s = c.out.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(c.an); c.at = Math.max(c.at, c.out.currentTime + .06); s.start(c.at); c.at += b.duration; c.play.add(s); if (c.state !== 'speak') set(c, 'speak'); s.onended = () => { c.play.delete(s); if (!c.play.size && c.over && call === c) { set(c, 'listen'); if (c.renew) again(c); } }; }
 function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l); send({ do: 'log', q, a }).catch(() => {}); }
 const again = c => { c.renew = false; const w = c.ws; if (w) { w.onclose = w.onmessage = null; w.close(); } live(c); }; // the service ends a line after some minutes, so a new one takes over and knows the conversation
 const start = c => send({ do: 'start', basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns() }, c.ac.signal);
@@ -64,12 +67,12 @@ function heard(c, w, m) {
   const s = m.serverContent; if (!s) return;
   if (s.interrupted) { c.hush = false; quiet(c); if (c.me) keep(c); c.over = true; set(c, 'listen'); }
   if (s.inputTranscription?.text) { if (c.me && c.over) { c.me = ''; } if (!c.you) words('', ''); c.you += s.inputTranscription.text; words(c.you.trim()); }
-  if ((s.modelTurn || s.outputTranscription) && c.over) { c.sang = c.song; c.song = c.over = false; }
+  if ((s.modelTurn || s.outputTranscription) && c.over) { c.sang = c.song; c.song = !!c.tune && !c.tune.closed; c.over = false; }
   if (!c.over && !c.song && (asksSong(c.you) || c.sang && MORE.test(c.you))) { c.song = true; if (c.state === 'speak') set(c, 'speak'); }
   if (s.outputTranscription?.text) { c.me += s.outputTranscription.text; words(null, c.me.trim()); }
-  for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) speak(c, p.inlineData);
+  for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) { if (c.song && !c.tune && !c.play.size) music(c, 'happy', false); /* it began without calling the band */ speak(c, p.inlineData); }
   if (c.me) c.asked = false;
-  if (s.turnComplete) { c.over = true; c.hush = false; c.fails = 0; if (!c.asked) keep(c); /* the end of an answer that was cut off must not take the new question with it */ if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
+  if (s.turnComplete) { if (c.me) c.tune?.end(); c.over = true; c.hush = false; c.fails = 0; if (!c.asked) keep(c); /* the end of an answer that was cut off must not take the new question with it */ if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
 }
 // Another voice needs a new line. The conversation goes on where it was.
 function voiceTo(c, gender, accent) {
@@ -79,6 +82,10 @@ const who = () => { $('vWho').textContent = (opt.vg === 'male' ? 'Male' : 'Femal
 $('vWho').onclick = () => { if (call) voiceTo(call, opt.vg === 'male' ? 'female' : 'male'); };
 async function tools(c, w, calls) {
   const v = calls.find(f => f.name === 'change_voice'); if (v) return voiceTo(c, String(v.args?.gender).toLowerCase(), v.args?.accent);
+  const sung = calls.find(f => f.name === 'start_song'); if (sung) { // the music starts now, the words that follow are sung
+    music(c, String(sung.args?.mood || 'happy').toLowerCase(), true); const g = c.tune.song.sargam, result = `The band is playing. Now give the words of the song. First line exactly: "${g}", each one as a separate clear word. Then six short lines, each of 7 to 12 syllables, rhyming, in the language they want. Speak every line slowly, clearly and evenly with open, long vowels and full voice, no whisper and no tune of your own: the app puts each syllable on its note. Stay completely silent for one full second after every line. Nothing before the first line and nothing after the last one.`;
+    if (c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: sung.id, name: sung.name, response: { result } }] } })); return;
+  }
   if (!c.play.size) set(c, 'think');
   const tune = calls.find(f => f.name === 'hear_song'); if (tune) { // the microphone of a call filters music out, so it is opened again without the filter
     set(c, 'think', ''); $('vState').textContent = 'Listening to the music…'; let result; c.shut?.(); c.shut = null; try { const got = await name(await record(), c.ac.signal); c.links.push(...(got.sources || [])); result = got.text; } catch (e) { result = 'It did not work: ' + e.message; } if (call !== c) return;

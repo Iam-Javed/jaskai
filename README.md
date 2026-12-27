@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.6.1
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.7.0
 
 ## What it does
 
@@ -22,7 +22,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. The voice is an Indian woman's by default; say "male voice" or "British accent" and it changes during the call. No voice copies a real person. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
-**Singing:** say or type "sing a song" and it sings at once, in the language and mood you want. It makes up a new song each time. Words of film and album songs belong to their writers, so for those it sings a new song with the same feeling. It needs the live voice; in private chats it writes the song instead.
+**Singing:** say or type "sing a song" and it sings at once, in the language and mood you want. The voice model only speaks the words; JaskAi's own singing engine, on your device, puts each syllable on a note of a raga and on the beat, holds the vowels, and plays tanpura, tabla and flute. It makes up a new song each time. Words of film and album songs belong to their writers, so for those it sings a new song with the same feeling. It needs the live voice; in private chats it writes the song instead.
 
 **Mimicry:** "mimic me" plays you back as a friendly roast, made from how you really talk in the chat. It copies the manner, not your voice. It also plays characters, such as a news reader or a strict teacher, but not real, named people.
 
@@ -193,6 +193,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.7.0 | Real singing: every syllable on a sa re ga ma note and on the beat, with tanpura, tabla and flute |
 | 3.6.1 | Songs are always newly made up, never lines of film songs; mimicry leaves worries and family out; typed questions in a call are kept in the chat |
 | 3.6.0 | Mimicry: "mimic me" gives a friendly roast of how you talk; characters such as a news reader or cricket commentator |
 | 3.5.0 | Sings: ask for a song by voice or text and it sings at once |
