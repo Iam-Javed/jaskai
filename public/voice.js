@@ -68,7 +68,8 @@ function heard(c, w, m) {
   if (!c.over && !c.song && (asksSong(c.you) || c.sang && MORE.test(c.you))) { c.song = true; if (c.state === 'speak') set(c, 'speak'); }
   if (s.outputTranscription?.text) { c.me += s.outputTranscription.text; words(null, c.me.trim()); }
   for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) speak(c, p.inlineData);
-  if (s.turnComplete) { c.over = true; c.hush = false; c.fails = 0; keep(c); if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
+  if (c.me) c.asked = false;
+  if (s.turnComplete) { c.over = true; c.hush = false; c.fails = 0; if (!c.asked) keep(c); /* the end of an answer that was cut off must not take the new question with it */ if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
 }
 // Another voice needs a new line. The conversation goes on where it was.
 function voiceTo(c, gender, accent) {
@@ -108,7 +109,7 @@ async function talk(c, q) {
 }
 
 /* ---------- controls ---------- */
-function type(c, t) { if (c.seg) { stop(c); return talk(c, t); } if (!c.ready) { c.typed = t; return; } quiet(c); if (c.me) keep(c); c.you = t; words(t, ''); set(c, 'think'); c.ws.send(JSON.stringify({ realtimeInput: { text: t } })); }
+function type(c, t) { if (c.seg) { stop(c); return talk(c, t); } if (!c.ready) { c.typed = t; return; } quiet(c); if (c.me) keep(c); c.you = t; c.asked = true; words(t, ''); set(c, 'think'); c.ws.send(JSON.stringify({ realtimeInput: { text: t } })); }
 function stop(c) { c.turn = null; c.now?.abort(); window.speechSynthesis?.cancel(); clearInterval(c.watch); }
 $('talk').onclick = () => begin(); hooks.onSing = q => !call && !!cfg?.live && !isPrivate() && allowed('ask') && !(cfg.user?.guest && !(cfg.user.left?.voice > 0)) && asksSong(q) && (begin(q), true); // a song is sung, not written
  $('vEnd').onclick = () => end(); box.addEventListener('cancel', e => { e.preventDefault(); end(); }); box.addEventListener('close', () => end());
