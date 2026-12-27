@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.5.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.6.0
 
 ## What it does
 
@@ -23,6 +23,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 **Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. The voice is an Indian woman's by default; say "male voice" or "British accent" and it changes during the call. No voice copies a real person. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
 **Singing:** say or type "sing a song" and it sings at once, in the language and mood you want. It makes up its own songs or sings old traditional ones. Words of film and album songs belong to their writers, so for those it sings a new song with the same feeling. It needs the live voice; in private chats it writes the song instead.
+
+**Mimicry:** "mimic me" plays you back as a friendly roast, made from how you really talk in the chat. It copies the manner, not your voice. It also plays characters, such as a news reader or a strict teacher, but not real, named people.
 
 **Name a song:** in the + menu, or ask "what song is this?" in text or in a call. It listens for 12 seconds, describes the music, checks the words it heard on the web, and says how sure it is. It is not a fingerprint service, so songs without clear singing can stay unnamed. The recording goes to Google's free AI and is not saved.
 
@@ -191,6 +193,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.6.0 | Mimicry: "mimic me" gives a friendly roast of how you talk; characters such as a news reader or cricket commentator |
 | 3.5.0 | Sings: ask for a song by voice or text and it sings at once |
 | 3.4.1 | Better Telugu, Hindi and other languages: the quick second service answers only in English |
 | 3.4.0 | Names songs, any language, matches the tone and mood of the speaker, free tries start again every midnight |
