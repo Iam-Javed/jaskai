@@ -21,7 +21,7 @@ async function ear(c) { // the microphone again, after it listened to music
 async function begin(typed = '') { // typed: said by text, so it is answered even without a microphone
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
   if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
-  stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0, typed, song: false };
+  stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0, typed, opened: typed, song: false };
   c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 512; c.an.connect(c.out.destination); c.play = new Set(); c.at = 0;
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); // lets a phone speak later without another tap
   who(); $('vYou').textContent = $('vMe').textContent = $('vText').value = ''; $('vMute').setAttribute('aria-pressed', false); hooks.status = 'voice on'; document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); box.showModal(); set(c, 'wait');
@@ -52,11 +52,11 @@ function music(c, mood, scale) { quiet(c); const t = singer(c.out, c.an, { mood,
 function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match(/rate=(\d+)/)?.[1] || 24000; if (!f.length) return; if (c.tune) { if (!c.tune.closed && rate === 24000) return c.tune.push(f); quiet(c); } const b = c.out.createBuffer(1, f.length, rate), s = c.out.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(c.an); c.at = Math.max(c.at, c.out.currentTime + .06); s.start(c.at); c.at += b.duration; c.play.add(s); if (c.state !== 'speak') set(c, 'speak'); s.onended = () => { c.play.delete(s); if (!c.play.size && c.over && call === c) { set(c, 'listen'); if (c.renew) again(c); } }; }
 function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l, c.by); send({ do: 'log', q, a }).catch(() => {}); }
 const again = c => { c.renew = false; const w = c.ws; if (w) { w.onclose = w.onmessage = null; w.close(); } live(c); }; // the service ends a line after some minutes, so a new one takes over and knows the conversation
-const start = c => send({ do: 'start', basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns() }, c.ac.signal);
+const start = c => send({ do: 'start', pass: c.pass, basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns() }, c.ac.signal);
 async function live(c) {
   c.ready = false; c.over = true; let d; try { d = await (c.pre || start(c)); c.pre = null; } catch (e) { c.pre = null; if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); return plain(c); }
   if (call !== c) return; const w = c.ws = new WebSocket(d.url), late = setTimeout(() => { if (!c.ready && c.ws === w) w.close(); }, 9000); let line = Promise.resolve();
-  w.onopen = () => w.send(JSON.stringify({ setup: { model: d.model } })); c.by = d.name || '';
+  w.onopen = () => w.send(JSON.stringify({ setup: { model: d.model } })); c.by = d.name || ''; c.pass = d.pass;
   w.onmessage = e => { line = line.then(async () => { if (call !== c || c.ws !== w) return; let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch { return; } heard(c, w, m); }); };
   w.onclose = e => { clearTimeout(late); if (call !== c || c.ws !== w) return; send({ do: 'note', what: `closed ${e.code} ${e.reason || ''}` }).catch(() => {}); const was = c.ready; c.ready = false; if (c.you || c.me) keep(c); if (was ? c.fails++ < 3 : (c.basic || 0) < 2) { if (!was) c.basic = (c.basic || 0) + (c.accent && c.accent !== 'Indian' ? 1 : 2); live(c); } else { quiet(c); plain(c); } };
 }
@@ -68,7 +68,7 @@ function heard(c, w, m) {
   if (s.interrupted) { c.hush = false; quiet(c); if (c.me) keep(c); c.over = true; set(c, 'listen'); }
   if (s.inputTranscription?.text) { if (c.me && c.over) { c.me = ''; } if (!c.you) words('', ''); c.you += s.inputTranscription.text; words(c.you.trim()); }
   if ((s.modelTurn || s.outputTranscription) && c.over) { c.sang = c.song; c.song = !!c.tune && !c.tune.closed; c.over = false; }
-  if (!c.over && !c.song && (asksSong(c.you) || c.sang && MORE.test(c.you))) { c.song = true; if (c.state === 'speak') set(c, 'speak'); }
+  if (!c.over && !c.song && !c.nosong && (asksSong(c.you) || c.sang && MORE.test(c.you))) { c.song = true; if (c.state === 'speak') set(c, 'speak'); }
   if (s.outputTranscription?.text) { c.me += s.outputTranscription.text; words(null, c.me.trim()); }
   for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) { if (c.song && !c.tune && !c.play.size) music(c, 'happy', false); /* it began without calling the band */ speak(c, p.inlineData); }
   if (c.me) c.asked = false;
@@ -83,6 +83,9 @@ $('vWho').onclick = () => { if (call) voiceTo(call, opt.vg === 'male' ? 'female'
 async function tools(c, w, calls) {
   const v = calls.find(f => f.name === 'change_voice'); if (v) return voiceTo(c, String(v.args?.gender).toLowerCase(), v.args?.accent);
   const sung = calls.find(f => f.name === 'start_song'); if (sung) { // the music starts now, the words that follow are sung
+    // Every song counts, except the one that the call was opened for: the call itself was counted.
+    let no = ''; if (c.opened && !c.sangFirst && asksSong(c.opened)) c.sangFirst = true; else try { await send({ do: 'song' }, c.ac.signal); } catch (e) { if (/used your|turned off/i.test(e.message)) no = e.message; } if (call !== c || c.ws !== w) return;
+    if (no) { c.nosong = true; c.song = false; set(c, 'think'); if (w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: sung.id, name: sung.name, response: { result: `No song now. Say this kindly in one sentence, in their language, and do not sing: "${no}"` } }] } })); return; }
     music(c, String(sung.args?.mood || 'happy').toLowerCase(), true); const g = c.tune.song.sargam, result = `The band is playing. Now give the words of the song. First line exactly: "${g}", each one as a separate clear word. Then six short lines, each of 7 to 12 syllables, rhyming, in the language they want. Speak every line slowly, clearly and evenly with open, long vowels and full voice, no whisper and no tune of your own: the app puts each syllable on its note. Stay completely silent for one full second after every line. Nothing before the first line and nothing after the last one.`;
     if (c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: sung.id, name: sung.name, response: { result } }] } })); return;
   }
@@ -103,6 +106,7 @@ const tongue = t => SCRIPT.find(x => x[0].test(t))?.[1] || (opt.lang !== 'auto' 
 function plain(c, question) {
   if (call !== c) return; c.live = false; c.ready = false; if (!c.detect) { c.detect = true; loadVoiceDetector().then(make => { const d = make(), push = c.ear.push; let line = Promise.resolve(); c.ear.push = (b, s) => s !== undefined ? push(b, s) : (line = line.then(async () => push(b, await d(b).catch(() => undefined)))); }).catch(() => {}); } c.ws = null; c.early = [];
   c.seg ??= segmenter({ pause: 10, longest: 250, onClip: async p => { if (call !== c || c.state !== 'listen') return; set(c, 'think'); try { const r = await listenTo(p, 'ask'); if (call !== c) return; if (r.text) talk(c, r.text); else set(c, 'listen'); } catch (e) { fail(c, e); } } });
+  if (!c.pass && !cfg.user?.guest) { c.pass = 'here'; send({ do: 'ring' }, c.ac.signal).catch(e => { if (call === c && /used your|turned off/i.test(e.message)) end(e.message); }); } // a private call counts as well
   if (question) talk(c, question); else if (c.typed) { const t = c.typed; c.typed = ''; talk(c, t); } else set(c, 'listen');
 }
 function fail(c, e) { if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); set(c, 'listen', e.message); }

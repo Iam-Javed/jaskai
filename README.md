@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.8.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.9.0
 
 ## What it does
 
@@ -80,8 +80,8 @@ People sign in with email and password, or with Google. If the account is in use
 | Role | Priority | Can use | Daily limit | People and privileges |
 |---|---|---|---|---|
 | Super admin | P1 | Everything | None | Sees and changes everything, reads the activity log |
-| Admin | P2 | All tabs | Set by the super admin | Hidden |
-| User | P3 | Only what is switched on | Set by the super admin | Hidden |
+| Admin | P2 | All tabs | Set by the super admin; none on voice calls and songs | Hidden |
+| User | P3 | Only what is switched on | Set by the super admin; 20 voice calls and songs by default | Hidden |
 
 **AI switch:** under Admin > Overview, the super admin can turn AI answers off for everyone else, portfolio visitors included, to save tokens. The server refuses before calling any AI service, and it takes effect in about 5 seconds.
 
@@ -193,6 +193,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.9.0 | Voice calls and songs have their own daily limit: 20 for users, set by the super admin; none for admins and the super admin |
 | 3.8.0 | Shows its version next to the name and the exact AI model under every answer, and answers "which model are you" exactly |
 | 3.7.0 | Real singing: every syllable on a sa re ga ma note and on the beat, with tanpura, tabla and flute |
 | 3.6.1 | Songs are always newly made up, never lines of film songs; mimicry leaves worries and family out; typed questions in a call are kept in the chat |
