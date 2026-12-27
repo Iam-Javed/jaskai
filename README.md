@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.3.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.4.0
 
 ## What it does
 
@@ -21,6 +21,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 **Connectors:** each person can connect their own Jira, Bitbucket and Google Calendar. Access is read-only and needs the "Connectors" privilege. Keys are encrypted in the database and never sent back to the browser. What comes from these apps does not go to Google's free AI plan or to web search, and is not written to the activity log. Files that usually hold secrets are skipped, and keys found in code are hidden. Jira and Bitbucket connect with one Atlassian login when it is set up (see Setup), or with an API token. For WhatsApp, a person saves their number and the people they write to; the app prepares the message, opens the right chat, and the person presses send; it can also read a chat that the person exports. New calendar events are prepared the same way.
 
 **Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. The voice is an Indian woman's by default; say "male voice" or "British accent" and it changes during the call. No voice copies a real person. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
+
+**Name a song:** in the + menu, or ask "what song is this?" in text or in a call. It listens for 12 seconds, describes the music, checks the words it heard on the web, and says how sure it is. It is not a fingerprint service, so songs without clear singing can stay unnamed. The recording goes to Google's free AI and is not saved.
 
 **Learning:** JaskAi remembers what a signed-in person tells it about themselves and how they like their answers, in every later chat and call. They can see, add, delete or switch it off in Settings. Passwords, codes, long numbers and private chats are never learned from. Wishes, complaints and thumbs down reach the super admin under Admin, Learning, without names; one tap turns a note into a rule for everyone. The AI models themselves are not retrained.
 
@@ -187,6 +189,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.4.0 | Names songs, any language, matches the tone and mood of the speaker, free tries start again every midnight |
 | 3.3.0 | Learns: remembers each person across chats, and collects wishes and problems for the owner, who can turn them into rules. Jokes back with a light roast when the talk is funny. Faster first word: two services race |
 | 3.2.0 | Answers the feeling first, with the full range of human emotion in voice and text |
 | 3.1.1 | Listens to the end of a sentence, follows instructions exactly and for the whole chat |

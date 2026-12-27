@@ -4,7 +4,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, deep: false, vg: 'female', pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, agent: false, deep: false, vg: 'female', pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -64,6 +64,8 @@ fit(); addEventListener('resize', fit);
 export function boot() { // called once every part of the page is loaded
   try { const c = JSON.parse(localStorage.getItem(LAST)); if (c?.user?.id && c.user.id === uid && !cfg) use(c); } catch { forget(); }
 }
+// Free tries start again at midnight in India, also on a page that stayed open.
+const indiaDay = () => Math.floor((Date.now() + 19_800_000) / 86_400_000); let day = indiaDay(); const newDay = () => { if (indiaDay() !== day) { day = indiaDay(); if (cfg?.user) connect(); } }; setInterval(newDay, 60_000); addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
 export async function connect() {
   try { const c = await (await api('config')).json(); down = ''; use(c); if (cfg === c && c.user) try { localStorage.setItem(LAST, JSON.stringify(c)); } catch {} } catch (e) {
     if ($('lock').open) return; // questions wait until the passcode is entered
@@ -94,6 +96,8 @@ export const isPrivate = () => items.some(x => x.c === chat && x.priv);
 export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-200).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
 const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
 export const spokenTurn = (q, a, links) => { turn(q || '(voice)', { st: 'ok', a, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
+// Something that takes a moment and ends as an answer in the chat.
+export async function job(q, step, work) { const it = turn(q, { st: 'run', step }), ac = ctl = new AbortController(); try { const r = await Promise.race([work(t => { it.step = t; paint(it); }, ac.signal), new Promise((_, no) => ac.signal.addEventListener('abort', () => no(Error('Stopped.'))))]); Object.assign(it, { a: r.text, links: (r.sources || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5), st: 'ok' }); } catch (e) { it.st = 'err'; it.err = e.message; } draw(); }
 export async function converse(q, onText, signal) {
   const it = turn(q, { st: 'run', step: '' }); try { const r = await answer(it, t => { if ('NO_QUESTION'.startsWith(t.trim())) return; it.a = t; paint(it); onText(t); }, signal), t = r.text.trim(); if (!t || t === 'NO_QUESTION') { items = items.filter(x => x !== it); return ''; } Object.assign(it, { a: t, links: r.sources.filter(s => /^https?:\/\//.test(s.url)).slice(0, 5), st: 'ok' }); return t; }
   catch (e) { it.st = 'err'; it.err = signal.aborted ? 'Stopped.' : e.message; throw e; } finally { draw(); }
@@ -105,7 +109,7 @@ function prepare(q) {
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
-function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
+function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (hooks.onSong?.(q)) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
@@ -239,7 +243,7 @@ function flush() { clearTimeout(timer); const t = heard.trim(); heard = ''; cons
 const settle = ms => { clearTimeout(timer); timer = setTimeout(flush, ms); };
 const SILENT = 'I did not hear anything. Tap to try again.';
 function speech() {
-  let on = true, fatal = ''; const r = new SR(); r.lang = opt.lang; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
+  let on = true, fatal = ''; const r = new SR(); r.lang = opt.lang === 'auto' ? navigator.language || 'en-IN' : opt.lang; r.interimResults = true; r.continuous = !/Android/i.test(navigator.userAgent);
   r.onresult = e => {
     let p = ''; for (let i = e.resultIndex; i < e.results.length; i++) { const t = e.results[i][0].transcript; if (e.results[i].isFinal) heard = (heard + ' ' + t).trim(); else p += t; }
     say(heard + ' ' + p); settle(p ? 5000 : 1600);
@@ -253,7 +257,7 @@ function speech() {
   r.start(); micUI(true); say(''); stopFn = () => { on = false; r.stop(); };
 }
 // Accurate hearing: clips go to Whisper on the server, with a list of technical words.
-const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms), ...(isPrivate() && { 'x-private': '1' }) });
+const sttHeaders = use => ({ 'content-type': 'application/octet-stream', 'x-audio-ext': 'wav', 'x-use': use, 'x-lang': use === 'meeting' ? 'en' : opt.lang === 'auto' ? '' : opt.lang.slice(0, 2), 'x-terms': encodeURIComponent(opt.terms), ...(isPrivate() && { 'x-private': '1' }) });
 export const listenTo = async (pcm, use = '') => (await api('transcribe', { method: 'POST', headers: sttHeaders(use), body: wav(pcm) })).json();
 // One tap: listen, stop 2 s after the voice ends, answer. The text and the answer are prepared during that pause.
 async function smart() {

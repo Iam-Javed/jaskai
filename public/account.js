@@ -4,6 +4,7 @@ import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
 import './apps.js';
 import './agent.js';
+import './song.js';
 import './voice.js';
 import { openMemory } from './memory.js';
 
@@ -38,7 +39,7 @@ function me(u) { const n = u.guest ? 'Guest' : (u.name || u.email || '').trim();
 hooks.onUse = c => {
   if (c.user) me(c.user);
   const g = !!c.user?.guest, l = c.user?.left; $('signTop').hidden = !g; $('trial').hidden = !g; if (!g) return;
-  $('trial').textContent = `Free: ${l.text} text · ${l.voice} voice · ${l.practice} practice`;
+  $('trial').textContent = `Free today: ${l.text} text · ${l.voice} voice · ${l.practice} practice`;
   const none = !Object.values(l).some(x => x > 0); if (none) $('trial').textContent = 'Free tries used. Sign in to continue.'; $('aLater').hidden = none;
   if (none && first) { face('signBox'); pick('signup'); setTimeout(() => showAuth('You have used all your free tries. Create an account or sign in to continue.', true)); } first = false; // after the last try its answer stays readable; the next try, or the next visit, asks for an account
 };

@@ -4,6 +4,7 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
+import { record, name } from './song.js';
 const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
 const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', mute: 'Microphone is off' };
 let call = null; // the running conversation
@@ -11,6 +12,11 @@ let call = null; // the running conversation
 const b64 = f => { const b = new Uint8Array(f.length * 2), v = new DataView(b.buffer); for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
 const pcm = s => { const t = atob(s), n = t.length >> 1, f = new Float32Array(n); for (let i = 0; i < n; i++) { let x = t.charCodeAt(i * 2) | t.charCodeAt(i * 2 + 1) << 8; if (x > 32767) x -= 65536; f[i] = x / 32768; } return f; };
 
+const CLEAN = { audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } };
+async function ear(c) { // the microphone again, after it listened to music
+  const m = await navigator.mediaDevices.getUserMedia(CLEAN); if (call !== c) return m.getTracks().forEach(t => t.stop()); c.mic = m; m.getAudioTracks()[0].onended = () => { if (call === c && c.mic === m) end('The microphone was disconnected.'); }; if (c.mute) m.getAudioTracks()[0].enabled = false;
+  const shut = await openAudio(m, c.ear, false); if (call !== c) return shut(); c.shut = shut;
+}
 async function begin() {
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
   if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
@@ -23,7 +29,7 @@ async function begin() {
   if (cfg.live && !isPrivate()) { c.pre = start(c); c.pre.catch(() => {}); } // the line is prepared while the microphone opens
   let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
   if (call !== c) return mic.getTracks().forEach(t => t.stop()); c.mic = mic; mic.getAudioTracks()[0].onended = () => { if (call === c) end('The microphone was disconnected.'); };
-  try { c.shut = await openAudio(mic, c.ear = { cut() {}, push: (b, speech) => sound(c, b, speech) }, !(cfg.live && !isPrivate())); } catch { mic.getTracks().forEach(t => t.stop()); end('This browser cannot process live sound. Use Chrome, Edge or Safari.'); return; }
+  c.ear = { cut() {}, push: (b, speech) => sound(c, b, speech) }; try { c.shut = await openAudio(mic, c.ear, !(cfg.live && !isPrivate())); } catch { mic.getTracks().forEach(t => t.stop()); end('This browser cannot process live sound. Use Chrome, Edge or Safari.'); return; }
   if (call !== c) return c.shut(); cfg.live && !isPrivate() ? live(c) : plain(c);
 }
 function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
@@ -71,6 +77,10 @@ $('vWho').onclick = () => { if (call) voiceTo(call, opt.vg === 'male' ? 'female'
 async function tools(c, w, calls) {
   const v = calls.find(f => f.name === 'change_voice'); if (v) return voiceTo(c, String(v.args?.gender).toLowerCase(), v.args?.accent);
   if (!c.play.size) set(c, 'think');
+  const tune = calls.find(f => f.name === 'hear_song'); if (tune) { // the microphone of a call filters music out, so it is opened again without the filter
+    set(c, 'think', ''); $('vState').textContent = 'Listening to the music…'; let result; c.shut?.(); c.shut = null; try { const got = await name(await record(), c.ac.signal); c.links.push(...(got.sources || [])); result = got.text; } catch (e) { result = 'It did not work: ' + e.message; } if (call !== c) return;
+    try { await ear(c); } catch { return end('The microphone could not be opened again.'); } if (call !== c) return; $('vState').textContent = TEXT.think; if (c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses: [{ id: tune.id, name: tune.name, response: { result } }] } })); return;
+  }
   const mine = calls.find(f => f.name === 'private_question'); if (mine) { const q = String(mine.args?.question || c.you).trim(); c.you = c.me = ''; w.onclose = w.onmessage = null; w.close(); c.ws = null; c.ready = false; quiet(c); plain(c, q); return; } // private things are never sent to Google's free plan
   const functionResponses = await Promise.all(calls.map(async f => { let r; try { const d = await send({ do: 'tool', name: f.name, args: f.args }, c.ac.signal); c.links.push(...(d.sources || [])); r = d.text; } catch (e) { r = 'It failed: ' + e.message; } return { id: f.id, name: f.name, response: { result: r } }; }));
   if (call === c && c.ws === w && w.readyState === 1) w.send(JSON.stringify({ toolResponse: { functionResponses } }));
@@ -78,7 +88,8 @@ async function tools(c, w, calls) {
 
 /* ---------- private: speech to text, an answer, a voice of this device ---------- */
 const spoken = t => t.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/[*_`#>]/g, '').replace(/^\s*[-•]\s*/gm, '').replace(/https?:\S+/g, '').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').replace(/\s+/g, ' ').trim();
-const tongue = t => /[\u0c00-\u0c7f]/.test(t) ? 'te-IN' : /[\u0900-\u097f]/.test(t) ? 'hi-IN' : /[\u0b80-\u0bff]/.test(t) ? 'ta-IN' : 'en-IN';
+const SCRIPT = [[/[\u0c00-\u0c7f]/, 'te-IN'], [/[\u0b80-\u0bff]/, 'ta-IN'], [/[\u0c80-\u0cff]/, 'kn-IN'], [/[\u0d00-\u0d7f]/, 'ml-IN'], [/[\u0980-\u09ff]/, 'bn-IN'], [/[\u0a80-\u0aff]/, 'gu-IN'], [/[\u0a00-\u0a7f]/, 'pa-IN'], [/[\u0b00-\u0b7f]/, 'or-IN'], [/[\u0900-\u097f]/, 'hi-IN'], [/[\u0600-\u06ff]/, 'ar'], [/[\u3040-\u30ff]/, 'ja-JP'], [/[\uac00-\ud7af]/, 'ko-KR'], [/[\u4e00-\u9fff]/, 'zh-CN'], [/[\u0e00-\u0e7f]/, 'th-TH'], [/[\u0400-\u04ff]/, 'ru-RU'], [/[\u0370-\u03ff]/, 'el-GR'], [/[\u0590-\u05ff]/, 'he-IL']];
+const tongue = t => SCRIPT.find(x => x[0].test(t))?.[1] || (opt.lang !== 'auto' && !/^en/.test(opt.lang) && opt.lang.length > 3 && !SCRIPT.some(x => x[1] === opt.lang) ? opt.lang : 'en-IN');
 function plain(c, question) {
   if (call !== c) return; c.live = false; c.ready = false; if (!c.detect) { c.detect = true; loadVoiceDetector().then(make => { const d = make(), push = c.ear.push; let line = Promise.resolve(); c.ear.push = (b, s) => s !== undefined ? push(b, s) : (line = line.then(async () => push(b, await d(b).catch(() => undefined)))); }).catch(() => {}); } c.ws = null; c.early = [];
   c.seg ??= segmenter({ pause: 10, longest: 250, onClip: async p => { if (call !== c || c.state !== 'listen') return; set(c, 'think'); try { const r = await listenTo(p, 'ask'); if (call !== c) return; if (r.text) talk(c, r.text); else set(c, 'listen'); } catch (e) { fail(c, e); } } });
