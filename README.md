@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.1.1
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.2.0
 
 ## What it does
 
@@ -185,6 +185,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.2.0 | Answers the feeling first, with the full range of human emotion in voice and text |
 | 3.1.1 | Listens to the end of a sentence, follows instructions exactly and for the whole chat |
 | 3.1.0 | Real Indian voices, female or male on request, and foreign accents only when asked for |
 | 3.0.0 | Deep thinking, much stronger coding with Run, a five times larger context window, notes and action items for meetings, encrypted activity log, download of your own data |
