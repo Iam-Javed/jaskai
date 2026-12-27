@@ -118,7 +118,7 @@
 </dialog>
 
 <dialog id="voice" aria-label="Voice conversation">
-  <p id="vState" role="status"></p>
+  <div id="vTop"><p id="vState" role="status"></p><button type="button" id="vWho" aria-label="Change between female and male voice"></button></div>
   <button type="button" id="orb" aria-label="Tap to interrupt"></button>
   <div id="vCap" aria-live="polite"><p id="vYou"></p><p id="vMe"></p></div>
   <form id="vForm"><input id="vText" placeholder="Type instead" aria-label="Type instead" autocomplete="off" maxlength="2000"><button type="button" id="vMute" aria-label="Mute the microphone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button><button type="button" id="vEnd" aria-label="End the conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>

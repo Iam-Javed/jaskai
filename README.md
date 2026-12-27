@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.0.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.1.0
 
 ## What it does
 
@@ -20,7 +20,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Connectors:** each person can connect their own Jira, Bitbucket and Google Calendar. Access is read-only and needs the "Connectors" privilege. Keys are encrypted in the database and never sent back to the browser. What comes from these apps does not go to Google's free AI plan or to web search, and is not written to the activity log. Files that usually hold secrets are skipped, and keys found in code are hidden. Jira and Bitbucket connect with one Atlassian login when it is set up (see Setup), or with an API token. For WhatsApp, a person saves their number and the people they write to; the app prepares the message, opens the right chat, and the person presses send; it can also read a chat that the person exports. New calendar events are prepared the same way.
 
-**Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
+**Voice conversation:** press the wave button and talk. JaskAi answers with a natural voice, can be interrupted, follows English, Telugu, Hindi, Tamil and mixes of them, and looks up live facts while talking. The browser gets a single-use pass for Google's Live API that expires in minutes and is locked to JaskAi's instructions; the API key stays on the server. The voice is an Indian woman's by default; say "male voice" or "British accent" and it changes during the call. No voice copies a real person. What was said is added to the chat. Questions about Jira, Bitbucket, Calendar or documents move to a private line (speech to text, Groq, a voice of the device) for the rest of the call, which is also used when the live service is busy.
 
 **Deep thinking:** in the + menu. Two models solve the question separately, then the answer is written after comparing and checking both. Slower, and better for hard questions.
 
@@ -185,6 +185,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.1.0 | Real Indian voices, female or male on request, and foreign accents only when asked for |
 | 3.0.0 | Deep thinking, much stronger coding with Run, a five times larger context window, notes and action items for meetings, encrypted activity log, download of your own data |
 | 2.25.1 | Voice calls connect at once: a setting that the voice model refuses was removed |
 | 2.25.0 | Voice mode: a smooth liquid circle and a warmer voice |

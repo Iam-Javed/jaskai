@@ -4,7 +4,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, deep: false, pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'en-IN', auto: true, web: true, agent: false, deep: false, vg: 'female', pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -12,7 +12,9 @@ export const opt = { ...DEF, ...saved.opt };
 let code = saved.code || '';
 let items = (saved.items || []).filter(x => x.st !== 'none').map(x => ({ ...x, c: x.c || x.id, ...(['run', 'wait'].includes(x.st) && { st: 'err', err: 'Interrupted by a page reload.' }) })); // c: the chat it belongs to
 let chat = null; try { chat = sessionStorage.getItem('jaskai-chat'); if (!items.some(x => x.c === chat)) chat = null; } catch {} // null: a new, empty chat
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: items.slice(-150) })); } catch {} hooks.onSave?.(); };
+// The open chat is kept whole. Of the other chats, the newest 200 questions.
+const kept = () => { const mine = items.filter(x => x.c === chat).slice(-600), other = items.filter(x => x.c !== chat).slice(-200), all = new Set([...other, ...mine]); return items.filter(x => all.has(x)); };
+export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: kept() })); } catch { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: kept().slice(-150) })); } catch {} } hooks.onSave?.(); };
 
 let writing = false, ready = null;
 export let cfg = null; let busy = false, ctl = null, live = false;
@@ -89,7 +91,7 @@ async function answer(it, onText, signal, onImage) {
 }
 // For voice mode: what was said becomes part of the chat.
 export const isPrivate = () => items.some(x => x.c === chat && x.priv);
-export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-5).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
+export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-200).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
 const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
 export const spokenTurn = (q, a, links) => { turn(q || '(voice)', { st: 'ok', a, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
 export async function converse(q, onText, signal) {
