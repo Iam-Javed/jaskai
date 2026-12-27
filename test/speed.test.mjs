@@ -10,3 +10,4 @@ test('a slow Gemini is overtaken by Groq, a quick one is not disturbed', async (
   slow = 3000; stopped = 0; const t = Date.now(); assert.equal(await ask('What is DNS?'), 'From Groq'); assert.ok(Date.now() - t < 1500, String(Date.now() - t)); assert.ok(stopped > 0, 'the slow one is stopped');
   slow = 1000; assert.equal(await ask('DNS అంటే ఏమిటి?'), 'From Gemini'); slow = 0; assert.equal(await ask('What is DNS?'), 'From Gemini'); assert.ok(ai.every(x => x.who === 'gemini'));
 });
+test('only English is raced', () => { for (const q of ['What is DNS?', 'my code worked on the first try today', 'Explain kubernetes to me']) assert.ok(C.inEnglish(q), q); for (const q of ['amma ki health baledu ra, chala bhayam ga undi', 'DNS అంటే ఏమిటి?', 'mujhe bahut dar lag raha hai yaar', 'Habari yako rafiki yangu', '你好吗', 'estoy muy triste hoy amigo']) assert.ok(!C.inEnglish(q), q); });

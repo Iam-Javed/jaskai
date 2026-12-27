@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.4.0
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Current version:** 3.4.1
 
 ## What it does
 
@@ -189,6 +189,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.4.1 | Better Telugu, Hindi and other languages: the quick second service answers only in English |
 | 3.4.0 | Names songs, any language, matches the tone and mood of the speaker, free tries start again every midnight |
 | 3.3.0 | Learns: remembers each person across chats, and collects wishes and problems for the owner, who can turn them into rules. Jokes back with a light roast when the talk is funny. Faster first word: two services race |
 | 3.2.0 | Answers the feeling first, with the full range of human emotion in voice and text |
