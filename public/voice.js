@@ -42,7 +42,7 @@ function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match
 function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l); send({ do: 'log', q, a }).catch(() => {}); }
 const again = c => { c.renew = false; const w = c.ws; if (w) { w.onclose = w.onmessage = null; w.close(); } live(c); }; // the service ends a line after some minutes, so a new one takes over and knows the conversation
 async function live(c) {
-  c.ready = false; c.over = true; let d; try { d = await send({ do: 'start', basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', messages: pastTurns() }, c.ac.signal); } catch (e) { if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); return plain(c); }
+  c.ready = false; c.over = true; let d; try { d = await send({ do: 'start', basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns() }, c.ac.signal); } catch (e) { if (call !== c) return; if (/sign in|used your|turned off/i.test(e.message)) return end(e.message); return plain(c); }
   if (call !== c) return; const w = c.ws = new WebSocket(d.url), late = setTimeout(() => { if (!c.ready && c.ws === w) w.close(); }, 9000); let line = Promise.resolve();
   w.onopen = () => w.send(JSON.stringify({ setup: { model: d.model } }));
   w.onmessage = e => { line = line.then(async () => { if (call !== c || c.ws !== w) return; let m; try { m = JSON.parse(typeof e.data === 'string' ? e.data : await e.data.text()); } catch { return; } heard(c, w, m); }); };
