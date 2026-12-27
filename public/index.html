@@ -52,7 +52,7 @@
 
 <section class="qs m-admin" aria-label="People">
   <div class="head"><h2>Admin</h2></div>
-  <div class="anav" id="anav"><button data-p="overview">Overview</button><button data-p="logs">Activity</button></div>
+  <div class="anav" id="anav"><button data-p="overview">Overview</button><button data-p="logs">Activity</button><button data-p="learning">Learning</button></div>
   <input id="afind" type="search" placeholder="Search people" aria-label="Search people">
   <ol id="people"></ol>
 </section>
@@ -124,6 +124,16 @@
   <form id="vForm"><input id="vText" placeholder="Type instead" aria-label="Type instead" autocomplete="off" maxlength="2000"><button type="button" id="vMute" aria-label="Mute the microphone" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button><button type="button" id="vEnd" aria-label="End the conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form>
 </dialog>
 
+<dialog id="mem" class="sheet" aria-label="What JaskAi remembers">
+  <div class="grab"></div>
+  <div class="head"><h2>What JaskAi remembers</h2><button class="link" id="memX">Done</button></div>
+  <label class="group"><span>Learn from what I say<small>About me and how I like answers. Only my answers use it. Private chats are never learned from</small></span><input type="checkbox" class="sw" id="memOn"></label>
+  <p class="bad" id="memErr" role="status"></p>
+  <ul id="memList"></ul>
+  <form id="memForm"><input id="memText" placeholder="Remember that…" aria-label="Something to remember" maxlength="200" autocomplete="off"><button class="btn">Add</button></form>
+  <button type="button" class="btn danger" id="memClear">Forget everything</button>
+</dialog>
+
 <dialog id="docs" class="sheet" aria-label="My documents">
   <div class="grab"></div>
   <div class="head"><h2>My documents</h2><button class="link" id="docX">Done</button></div>
@@ -151,7 +161,7 @@
       <button class="btn green-btn big" id="aGo">Sign in</button>
     </form>
     <button type="button" class="link" id="aLater" hidden>Not now, keep looking around</button>
-    <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service. Voice questions and voice conversations go to Google’s free AI, which may use them to improve its products.</p>
+    <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service. JaskAi remembers what you tell it about yourself, and you can see or delete that in Settings. What you say about JaskAi itself may reach the app owner as a suggestion, without your name. Voice questions and voice conversations go to Google’s free AI, which may use them to improve its products.</p>
   </div>
   <div class="card" id="waitBox" hidden>
     <img src="/icon-192.png" alt=""><h2>Is it you?</h2><p class="sub" id="wText"></p>

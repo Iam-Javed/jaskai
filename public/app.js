@@ -193,6 +193,8 @@ function fill(it) {
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
   if (it.st === 'ok' && pics.get(it.id)) bt('Save picture', () => download(it));
+  // Thumbs teach the app owner what to improve. A private chat has none, so nothing of it leaves.
+  if (it.st === 'ok' && cfg?.accounts && !cfg.user.guest && !it.priv && !it.tr) { if (it.fb) act.append(el('span', 'dim fbk', it.fb === 'up' ? 'Thanks 🙂' : 'Thanks, noted')); else for (const [t, l, v] of [['👍', 'Good answer', 'up'], ['👎', 'Not a good answer', 'down']]) { bt(t, () => { if (v === 'up') { it.fb = 'up'; save(); paint(it); post('auth', { do: 'feedback', good: true }).catch(() => {}); return; } const f = el('form', 'why'), i = f.appendChild(el('input')); i.placeholder = 'What should be better?'; i.maxLength = 240; i.setAttribute('aria-label', i.placeholder); f.append(el('button', 'btn', 'Send')); f.onsubmit = e => { e.preventDefault(); it.fb = 'down'; save(); paint(it); post('auth', { do: 'feedback', good: false, q: it.q, a: it.a.slice(0, 600), why: i.value.trim() || undefined }).catch(e => say(e.message, 1)); }; a.querySelector('.why')?.remove(); a.append(f); i.focus({ preventScroll: true }); }); act.lastChild.setAttribute('aria-label', l); act.lastChild.title = l; } }
   if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = it.pic = ''; pics.delete(it.id); it.links = []; draw(); pump(); });
 }
 function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }

@@ -5,6 +5,7 @@ import { festive, welcome } from './festive.js';
 import './apps.js';
 import './agent.js';
 import './voice.js';
+import { openMemory } from './memory.js';
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const auth = async b => (await post('auth', b)).json(), adm = async b => (await post('admin', b)).json();
@@ -125,7 +126,7 @@ function account() {
   for (const [i, ph, ac] of [[old, 'Current password', 'current-password'], [nw, 'New password, at least 10 characters', 'new-password']]) { i.type = 'password'; i.placeholder = i.ariaLabel = ph; i.autocomplete = ac; i.required = true; i.maxLength = 200; }
   if (u.hasPass) f.append(old); f.append(nw, msg, go); msg.setAttribute('role', 'status'); f.prepend(el('span', '', 'Password'));
   f.onsubmit = async e => { e.preventDefault(); go.disabled = true; try { await auth({ do: 'password', current: old.value, next: nw.value }); u.hasPass = true; account(); say('Password saved. Other devices were signed out.'); $('set').close(); } catch (x) { msg.textContent = x.message; msg.className = 'bad'; } go.disabled = false; };
-  box.append(f); const end = el('div', 'group ends'); end.append(btn('Download my data', async b => { try { const d = await auth({ do: 'export' }), a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'jaskai-my-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); b.textContent = 'Downloaded'; } catch (x) { say(x.message, 1); $('set').close(); } }), btn('Sign out', leave)); if (u.role !== 'super') end.append(sure('Delete my account', 'Tap again to delete', async () => { try { await auth({ do: 'remove' }); leave(); } catch (x) { say(x.message, 1); } })); box.append(end);
+  box.append(f); const end = el('div', 'group ends'); end.append(btn('What JaskAi remembers', () => { $('set').close(); openMemory(); }), btn('Download my data', async b => { try { const d = await auth({ do: 'export' }), a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })); a.download = 'jaskai-my-data.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); b.textContent = 'Downloaded'; } catch (x) { say(x.message, 1); $('set').close(); } }), btn('Sign out', leave)); if (u.role !== 'super') end.append(sure('Delete my account', 'Tap again to delete', async () => { try { await auth({ do: 'remove' }); leave(); } catch (x) { say(x.message, 1); } })); box.append(end);
 }
 $('openSet').addEventListener('click', async () => { if (!cfg?.user) return; try { const c = await (await fetch('/api/config')).json(); if (c.user) { cfg.user.usage = c.user.usage; cfg.user.limits = c.user.limits; account(); } } catch {} });
 
@@ -146,7 +147,7 @@ function people() {
 }
 $('afind').oninput = () => data && people();
 $('anav').onclick = e => { const p = e.target.dataset.p; if (!p) return; page = p; if (data) people(); render(); show('detail'); };
-const render = () => ({ overview, logs, user })[page]().catch(fail);
+const render = () => ({ overview, logs, user, learning })[page]().catch(fail);
 
 function numbers(v, edit, saveIt) { // the limit boxes
   const w = el('div', 'nums'), ins = {}; for (const [k, t] of [['ai', 'AI requests a day'], ['voice', 'Voice requests a day'], ['image', 'Pictures a day']]) { const l = el('label', '', t), i = ins[k] = el('input'); i.type = 'number'; i.min = 0; i.max = k === 'image' ? 200 : 5000; i.step = 1; i.inputMode = 'numeric'; i.value = v[k]; i.disabled = !edit; i.onchange = () => { const n = Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, +i.value])); if (Object.values(ins).every(i => i.value !== '' && i.checkValidity())) saveIt(n); }; l.append(i); w.append(l); } return w;
@@ -154,6 +155,15 @@ function numbers(v, edit, saveIt) { // the limit boxes
 const toggle = (t, small, on, edit, f) => { const l = el('label', 'group'), s = el('span', '', t), i = el('input', 'sw'); if (small) s.append(el('small', '', small)); i.type = 'checkbox'; i.checked = on; i.disabled = !edit; i.onchange = () => f(i.checked); l.append(s, i); return l; };
 const section = (t, ...c) => { const s = el('section', 'sec'); s.append(el('h3', '', t), ...c); return s; };
 
+// What people wish for and complain about, without names. A note becomes a rule for everybody only when the owner says so.
+async function learning() {
+  const err = el('p', 'bad', ''), wrap = el('div'), own = el('form', 'ruleform'), inp = own.appendChild(el('input')); err.setAttribute('role', 'status'); inp.placeholder = 'Teach a rule for everyone'; inp.setAttribute('aria-label', inp.placeholder); inp.maxLength = 240; own.append(el('button', 'btn', 'Teach'));
+  const run = async b => { err.textContent = ''; try { draw(await adm(b)); return true; } catch (e) { err.textContent = e.message; } }; own.onsubmit = async e => { e.preventDefault(); if (inp.value.trim() && await run({ do: 'rule', text: inp.value })) inp.value = ''; };
+  const draw = d => { if (page !== 'learning') return; const rules = d.notes.filter(x => x.rule), fresh = d.notes.filter(x => !x.rule), row = x => { const r = el('div', 'row'); r.append(el('p', '', x.t), el('small', '', [x.kind === 'wish' ? 'Wish' : x.kind === 'wrong' ? 'Problem' : 'Your rule', x.n > 1 ? `${x.n} times` : '', when(x.at)].filter(Boolean).join(' · '))); if (x.q) r.append(el('p', 'q', x.q)); const w = r.appendChild(el('div', 'two2')); w.append(x.rule ? btn('Stop using', () => run({ do: 'rule', id: x.id, on: false })) : btn('Make it a rule', () => run({ do: 'rule', id: x.id, on: true })), sure('Delete', 'Tap again to delete', () => run({ do: 'drop', id: x.id }))); return r; };
+    const list = l => { const b = el('div', 'rows'); b.append(...l.map(row)); if (!l.length) b.append(el('p', 'dim', 'Nothing yet.')); return b; }, copyAll = btn('Copy for development', async b => { try { await navigator.clipboard.writeText('What people want from JaskAi:\n' + fresh.map(x => `- [${x.kind === 'wish' ? 'wish' : 'problem'}${x.n > 1 ? `, ${x.n} times` : ''}] ${x.t}`).join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Blocked'; } setTimeout(() => { b.textContent = 'Copy for development'; }, 1500); });
+    wrap.replaceChildren(section(`Rules in use (${rules.length} of 25)`, el('p', 'dim', 'Every answer and voice call follows these.'), own, list(rules)), section('What people want', el('p', 'dim', `Collected from chats and thumbs, without names. Thumbs up ${d.good}, thumbs down ${d.bad}.`), ...(fresh.length ? [copyAll] : []), list(fresh))); };
+  A.replaceChildren(head('Learning', 'What JaskAi learned from its users'), err, wrap); draw(await adm({ do: 'learning' }));
+}
 async function overview() {
   const o = await adm({ do: 'overview' }); if (page !== 'overview') return; const cards = el('div', 'cards'), note = el('p', 'dim', ''); note.setAttribute('role', 'status');
   for (const [k, v] of [['People', o.users], ['Waiting for access', o.waiting], ['Blocked', o.blocked], ['AI requests today', o.used.ai], ['Voice requests today', o.used.voice], ['Pictures today', o.used.image], ['Free tries today', o.guests], ['Database used', o.mb == null ? 'n/a' : (o.mb < 1 ? o.mb.toFixed(2) : o.mb.toFixed(1)) + ' MB']]) { const c = el('div', 'stat'); c.append(el('b', '', String(v)), el('span', '', k)); cards.append(c); }
