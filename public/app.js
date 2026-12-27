@@ -414,7 +414,7 @@ try { $('text').value = sessionStorage.getItem('draft') || ''; sessionStorage.re
 segs(); draw(true); connect().then(() => { if (cfg?.transcribe && opt.hear === 'ai') setTimeout(() => loadVoiceDetector().catch(() => {}), 1500); }); // large, so after everything else
 // Opens from the device next time. A new version is loaded when the app is in the background and nothing is going on.
 if (navigator.serviceWorker && !/^(localhost|127\.)/.test(location.hostname) || navigator.serviceWorker && new URLSearchParams(location.search).has('sw')) {
-  const calm = () => !busy && !live && !hooks.status && $('voice').hidden !== false && !$('dock').firstChild && !$('text').value && !document.querySelector('dialog[open]'); let fresh = false; const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const calm = () => !busy && !live && !hooks.status && !$('dock').firstChild && !$('text').value && !document.querySelector('dialog[open]'); let fresh = false; const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { fresh = had; if (fresh && performance.now() < 15_000 && calm() && !document.querySelector('main article')) location.reload(); }); // just opened and nothing begun: the new version at once
   addEventListener('visibilitychange', () => { if (document.hidden && fresh && calm()) location.reload(); });
 }

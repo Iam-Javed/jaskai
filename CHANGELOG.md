@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.14.2 | Corrected: the new version really opens at once |
 | 3.14.1 | A new version opens at once, not only at the second visit |
 | 3.14.0 | "Play" and the name of a song plays the original by its singer, in the visible YouTube player. "Sing" stays for JaskAi's own songs |
 | 3.13.1 | Naming a song no longer links to YouTube |
