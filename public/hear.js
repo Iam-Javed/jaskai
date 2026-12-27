@@ -47,3 +47,8 @@ export async function openAudio(stream, seg, own = true) { // own: with the voic
   } catch (e) { ac.close(); throw e; }
   return () => { closed = true; seg.cut(); stream.getTracks().forEach(t => t.stop()); ac.close(); };
 }
+
+// Does somebody ask JaskAi to sing? "Sing me a song", "can you sing", "oka paata paadu", "gaana sunao". Not: "who sings this", "how to sing".
+const SING = /^(?:(?:hey|hi|hello|ok|okay|please|pls|now|jaskai|jask|can|could|will|would|do|you|u|i|we|want|need|like|just|to|for|me|us|and|then|so|yaar|bro)[\s,.!]+)*sing\b(?!\s*(?:along|language))/i, SING_IN = /(?:\bpa+ta\b|\bsong\b).*\bpa+d(?:u|ava|andi|avaa|ali)\b|(?:\bga+na+\b|\bgeet\b|\bsong\b).*\b(?:ga+\s?o|ga+\s?do|suna+\s?o|suna+\s?do|ga+iye|suna+iye)\b|(?:\bpa+ttu\b|\bsong\b).*\bpa+d(?:u|unga|unga?l)\b|(?:పాట|సాంగ్).*పాడ|(?:गाना|गाने|गीत|सॉन्ग).*(?:गाओ|गा दो|सुना|गाइए)|(?:பாட்டு|பாடல்).*பாடு/i;
+export const asksSong = q => { q = String(q || '').trim(); return q.length > 3 && q.length < 200 && !/^(?:what|who|why|how|when|which|where)\b|\bmeaning\b|^(?:\w+\W+)?(?:i|we)\b(?!.*\b(?:you|u)\b).*\bsing\b/i.test(q) && (SING.test(q) || SING_IN.test(q)); };
+export const MORE = /\b(another|again|continue|more|next|one more|inko|inkoti|malli|aur|ek aur|phir)\b|ఇంకో|మళ్ళీ|और|फिर/i;

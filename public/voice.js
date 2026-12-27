@@ -2,11 +2,11 @@
 // Two engines: live (Google's Live API, voice to voice) and private (speech to text, an answer, a voice of this device).
 // Private is used for chats with private data, and when live is not available.
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
-import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
+import { openAudio, segmenter, loadVoiceDetector, RATE, asksSong, MORE } from './hear.js';
 import { orb } from './orb.js';
 import { record, name } from './song.js';
 const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
-const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', mute: 'Microphone is off' };
+const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', sing: 'Singing 🎶 Tap the circle to stop', mute: 'Microphone is off' };
 let call = null; // the running conversation
 
 const b64 = f => { const b = new Uint8Array(f.length * 2), v = new DataView(b.buffer); for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
@@ -17,26 +17,27 @@ async function ear(c) { // the microphone again, after it listened to music
   const m = await navigator.mediaDevices.getUserMedia(CLEAN); if (call !== c) return m.getTracks().forEach(t => t.stop()); c.mic = m; m.getAudioTracks()[0].onended = () => { if (call === c && c.mic === m) end('The microphone was disconnected.'); }; if (c.mute) m.getAudioTracks()[0].enabled = false;
   const shut = await openAudio(m, c.ear, false); if (call !== c) return shut(); c.shut = shut;
 }
-async function begin() {
+async function begin(typed = '') { // typed: said by text, so it is answered even without a microphone
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
   if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
-  stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0 };
+  stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0, typed, song: false };
   c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 512; c.an.connect(c.out.destination); c.play = new Set(); c.at = 0;
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); // lets a phone speak later without another tap
   who(); $('vYou').textContent = $('vMe').textContent = $('vText').value = ''; $('vMute').setAttribute('aria-pressed', false); hooks.status = 'voice on'; document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); box.showModal(); set(c, 'wait');
   c.orb = orb($('orb'), () => ({ level: c.level, think: c.state === 'think' || c.state === 'wait' })); const wave = new Uint8Array(256); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 256) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; requestAnimationFrame(beat); })();
   navigator.wakeLock?.request('screen').then(w => { if (call === c) c.lock = w; else w.release(); }).catch(() => {});
   if (cfg.live && !isPrivate()) { c.pre = start(c); c.pre.catch(() => {}); } // the line is prepared while the microphone opens
-  let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
+  let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { if (typed && call === c && cfg.live && !isPrivate()) { c.mute = c.deaf = true; $('vMute').setAttribute('aria-pressed', true); c.ear = { cut() {}, push() {} }; return live(c); } end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
   if (call !== c) return mic.getTracks().forEach(t => t.stop()); c.mic = mic; mic.getAudioTracks()[0].onended = () => { if (call === c) end('The microphone was disconnected.'); };
   c.ear = { cut() {}, push: (b, speech) => sound(c, b, speech) }; try { c.shut = await openAudio(mic, c.ear, !(cfg.live && !isPrivate())); } catch { mic.getTracks().forEach(t => t.stop()); end('This browser cannot process live sound. Use Chrome, Edge or Safari.'); return; }
   if (call !== c) return c.shut(); cfg.live && !isPrivate() ? live(c) : plain(c);
 }
-function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
+function set(c, s, note) { if (call !== c) return; c.state = s; box.dataset.s = s; $('vState').textContent = note || (s === 'speak' && c.song ? TEXT.sing : c.mute && s === 'listen' ? TEXT.mute : TEXT[s]); $('vState').className = note ? 'bad' : ''; if (c.mute && s === 'listen') box.dataset.s = 'mute'; }
 const words = (you, me) => { if (you != null) $('vYou').textContent = you; if (me != null) $('vMe').textContent = me; const b = $('vCap'); b.scrollTop = b.scrollHeight; };
 function sound(c, b, speech) { // every 0.1 s of microphone sound
   if (call !== c) return; let s = 0; for (const v of b) s += v * v; if (c.state === 'listen') c.level = c.mute ? 0 : Math.min(1, Math.sqrt(s / b.length) * 9);
   if (c.mute) return; if (c.seg) { if (c.state === 'listen') c.seg.push(b, speech); return; }
+  if (c.song && c.play.size && Math.sqrt(s / b.length) < .05) b = new Float32Array(b.length); // its own song from the loudspeaker, or soft humming, does not cut the song off
   if (c.ready && c.ws.readyState === 1) c.ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64(b), mimeType: `audio/pcm;rate=${RATE}` } } })); else { c.early.push(b.slice()); if (c.early.length > 80) c.early.shift(); } // words said while connecting are not lost
 }
 export function end(why) {
@@ -63,7 +64,8 @@ function heard(c, w, m) {
   const s = m.serverContent; if (!s) return;
   if (s.interrupted) { c.hush = false; quiet(c); if (c.me) keep(c); c.over = true; set(c, 'listen'); }
   if (s.inputTranscription?.text) { if (c.me && c.over) { c.me = ''; } if (!c.you) words('', ''); c.you += s.inputTranscription.text; words(c.you.trim()); }
-  if (s.modelTurn || s.outputTranscription) c.over = false;
+  if ((s.modelTurn || s.outputTranscription) && c.over) { c.sang = c.song; c.song = c.over = false; }
+  if (!c.over && !c.song && (asksSong(c.you) || c.sang && MORE.test(c.you))) { c.song = true; if (c.state === 'speak') set(c, 'speak'); }
   if (s.outputTranscription?.text) { c.me += s.outputTranscription.text; words(null, c.me.trim()); }
   for (const p of s.modelTurn?.parts || []) if (p.inlineData?.data && !c.hush) speak(c, p.inlineData);
   if (s.turnComplete) { c.over = true; c.hush = false; c.fails = 0; keep(c); if (!c.play.size) { set(c, 'listen'); if (c.renew) again(c); } }
@@ -108,7 +110,8 @@ async function talk(c, q) {
 /* ---------- controls ---------- */
 function type(c, t) { if (c.seg) { stop(c); return talk(c, t); } if (!c.ready) { c.typed = t; return; } quiet(c); if (c.me) keep(c); c.you = t; words(t, ''); set(c, 'think'); c.ws.send(JSON.stringify({ realtimeInput: { text: t } })); }
 function stop(c) { c.turn = null; c.now?.abort(); window.speechSynthesis?.cancel(); clearInterval(c.watch); }
-$('talk').onclick = begin; $('vEnd').onclick = () => end(); box.addEventListener('cancel', e => { e.preventDefault(); end(); }); box.addEventListener('close', () => end());
+$('talk').onclick = () => begin(); hooks.onSing = q => !call && !!cfg?.live && !isPrivate() && allowed('ask') && !(cfg.user?.guest && !(cfg.user.left?.voice > 0)) && asksSong(q) && (begin(q), true); // a song is sung, not written
+ $('vEnd').onclick = () => end(); box.addEventListener('cancel', e => { e.preventDefault(); end(); }); box.addEventListener('close', () => end());
 $('orb').onclick = () => { const c = call; if (!c || !['speak', 'think'].includes(c.state)) return; navigator.vibrate?.(8); if (c.seg) stop(c); else { c.hush = !c.over; quiet(c); } set(c, 'listen'); }; // hush: what still arrives of that answer is not played
-$('vMute').onclick = () => { const c = call; if (!c) return; c.mute = !c.mute; $('vMute').setAttribute('aria-pressed', c.mute); $('vMute').setAttribute('aria-label', c.mute ? 'Turn the microphone on' : 'Mute the microphone'); c.mic?.getAudioTracks().forEach(t => { t.enabled = !c.mute; }); if (c.mute && c.ready) c.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); if (c.state === 'listen') set(c, 'listen'); };
+$('vMute').onclick = () => { const c = call; if (!c) return; if (c.deaf) return set(c, c.state, 'No microphone. Allow it for this site, then call again.'); c.mute = !c.mute; $('vMute').setAttribute('aria-pressed', c.mute); $('vMute').setAttribute('aria-label', c.mute ? 'Turn the microphone on' : 'Mute the microphone'); c.mic?.getAudioTracks().forEach(t => { t.enabled = !c.mute; }); if (c.mute && c.ready) c.ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); if (c.state === 'listen') set(c, 'listen'); };
 $('vForm').onsubmit = e => { e.preventDefault(); const t = $('vText').value.trim(), c = call; if (!t || !c) return; $('vText').value = ''; type(c, t); };

@@ -15,3 +15,9 @@ test('Ask hears any subject, and tries again without a language when unclear', a
     await hear('meeting', {}, ['status update', -.9]); assert.equal(sent.length, 1); assert.match(sent[0].prompt, /Kubernetes/);
   } finally { globalThis.fetch = real; }
 });
+
+test('a wish for a song is understood in many ways, and nothing else is taken for one', async () => {
+  const { asksSong } = await import('../public/hear.js');
+  for (const q of ['Sing a song', 'sing', 'Can you sing?', 'jaskai, please sing me a random song', 'I want you to sing something sad', 'ok sing in Telugu', 'could you sing happy birthday for my sister', 'oka paata paadu', 'naa kosam oka song paadava', 'ek gaana gao', 'koi gana sunao', 'oru paattu paadu', 'నా కోసం ఒక పాట పాడు', 'एक गाना गाओ', 'ஒரு பாட்டு பாடு']) assert.ok(asksSong(q), q);
+  for (const q of ['Who sings this song?', 'how to sing better', 'I want to sing at my wedding', 'single node cluster', 'Singapore weather', 'what does paata paadu mean', 'using a sing box proxy', 'write a song about rain', 'phone పాడు అయింది', 'suggest a song for gym']) assert.ok(!asksSong(q), q);
+});

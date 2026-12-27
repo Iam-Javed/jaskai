@@ -109,7 +109,7 @@ function prepare(q) {
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
-function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (hooks.onSong?.(q)) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
+function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (hooks.onSong?.(q) || hooks.onSing?.(q)) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
