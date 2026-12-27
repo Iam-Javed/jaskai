@@ -28,6 +28,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Several people:** in a call, JaskAi keeps a list of what each person asked, can be interrupted by anyone, and answers everybody in one reply, in order. It notices by itself whether one person or several are talking, and then gives the next one a little more time to join in. Voices are not stored or recognised, and nothing is learned about anyone in a group.
 
+**Memes:** when someone is joking, JaskAi joins in with a meme that fits, from tech, Indian and worldwide meme culture, in words, by voice or as a card it draws itself. It stops when the talk turns serious.
+
 **Mimicry:** "mimic me" plays you back as a friendly roast, made from how you really talk in the chat. It copies the manner, not your voice. It also plays characters, such as a news reader or a strict teacher, but not real, named people.
 
 **Name a song:** in the + menu, or ask "what song is this?" in text or in a call. It listens for 12 seconds, describes the music, checks the words it heard on the web, and says how sure it is. It is not a fingerprint service, so songs without clear singing can stay unnamed. The recording goes to Google's free AI and is not saved.

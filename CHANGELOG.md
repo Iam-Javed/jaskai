@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.12.0 | Memes: when the talk is funny, JaskAi answers with a fitting meme, in words or as a card |
 | 3.11.0 | "Sing a song" plays the original recording in YouTube's player; the computer singing is gone. Group or single is noticed without a button |
 | 3.10.0 | Slow and broken internet: questions, voice and calls wait and go on by themselves, much less data is sent, practice lines are kept ready, and asking again is never counted twice. Group calls: takes the wishes of several people and answers all of them together |
 | 3.9.0 | Voice calls and songs have their own daily limit: 20 for users, set by the super admin; none for admins and the super admin |

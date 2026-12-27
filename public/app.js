@@ -172,9 +172,12 @@ function codeBox(box, lang) {
   if (/^(js|javascript|html|svg)$/.test(lang)) b('Run', x => { const old = w.querySelector('iframe'); if (old) { old.remove(); x.textContent = 'Run'; return; } const f = el('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = 'Result'; f.src = '/run.html'; f.onload = () => f.contentWindow.postMessage({ kind: /html|svg/.test(lang) ? 'page' : 'js', code: c.textContent }, '*'); w.append(f); x.textContent = 'Close'; });
   b('Copy', async x => { try { await navigator.clipboard.writeText(c.textContent); x.textContent = 'Copied'; } catch { x.textContent = 'Blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); }); return c;
 }
+// A meme of JaskAi's own: a situation, a face and a punchline. While it is still being written, what is there is shown.
+function memeBox(box) { const c = box.appendChild(el('div', 'meme')), part = { top: el('p'), face: el('div', 'mface'), bottom: el('p') }; c.append(part.top, part.face, part.bottom); c.style.setProperty('--m', ['#5b2be0,#0a84ff', '#d6336c,#f76707', '#0b7285,#2b8a3e', '#862e9c,#d6336c'][box.closest('article')?.parentNode ? [...box.closest('article').parentNode.children].indexOf(box.closest('article')) % 4 : 0]); return { line(l) { const m = /^\s*(top|face|bottom)\s*:\s*(.*)$/i.exec(l); if (m) part[m[1].toLowerCase()].textContent = m[2].replace(/\*\*/g, '').slice(0, m[1].toLowerCase() === 'face' ? 12 : 140); } }; }
 function md(box, src) {
-  let list = null, pre = null;
+  let list = null, pre = null, meme = null;
   for (const l of src.split('\n')) {
+    if (meme) { if (/^\s*```/.test(l)) meme = null; else meme.line(l); continue; } if (!pre && /^\s*```\s*meme\b/i.test(l)) { list = null; meme = memeBox(box); continue; }
     if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = codeBox(box, l.trim().slice(3).trim().toLowerCase().split(/\s/)[0]); } continue; }
     if (pre) { pre.append((pre.textContent ? '\n' : '') + l); continue; }
     const m = l.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/);
