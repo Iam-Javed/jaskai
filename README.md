@@ -189,67 +189,7 @@ TEST_MONGODB_URI=mongodb://127.0.0.1:27017 npm test   # also tests accounts, on 
 
 ## Versions
 
-Uses [semantic versioning](https://semver.org): fixes change the last number, features the middle one, big changes the first.
-
-| Version | What changed |
-|---|---|
-| 3.9.0 | Voice calls and songs have their own daily limit: 20 for users, set by the super admin; none for admins and the super admin |
-| 3.8.0 | Shows its version next to the name and the exact AI model under every answer, and answers "which model are you" exactly |
-| 3.7.0 | Real singing: every syllable on a sa re ga ma note and on the beat, with tanpura, tabla and flute |
-| 3.6.1 | Songs are always newly made up, never lines of film songs; mimicry leaves worries and family out; typed questions in a call are kept in the chat |
-| 3.6.0 | Mimicry: "mimic me" gives a friendly roast of how you talk; characters such as a news reader or cricket commentator |
-| 3.5.0 | Sings: ask for a song by voice or text and it sings at once |
-| 3.4.1 | Better Telugu, Hindi and other languages: the quick second service answers only in English |
-| 3.4.0 | Names songs, any language, matches the tone and mood of the speaker, free tries start again every midnight |
-| 3.3.0 | Learns: remembers each person across chats, and collects wishes and problems for the owner, who can turn them into rules. Jokes back with a light roast when the talk is funny. Faster first word: two services race |
-| 3.2.0 | Answers the feeling first, with the full range of human emotion in voice and text |
-| 3.1.1 | Listens to the end of a sentence, follows instructions exactly and for the whole chat |
-| 3.1.0 | Real Indian voices, female or male on request, and foreign accents only when asked for |
-| 3.0.0 | Deep thinking, much stronger coding with Run, a five times larger context window, notes and action items for meetings, encrypted activity log, download of your own data |
-| 2.25.1 | Voice calls connect at once: a setting that the voice model refuses was removed |
-| 2.25.0 | Voice mode: a smooth liquid circle and a warmer voice |
-| 2.24.0 | Voice conversation with a natural voice and interruptions; much better hearing of Indian English and mixed languages |
-| 2.23.0 | Agent mode, documents with embeddings and search by meaning (RAG), context window for long chats, one login for Jira and Bitbucket, WhatsApp number and people |
-| 2.22.0 | Connectors: Jira, Bitbucket and Google Calendar (read-only, each person connects their own), and WhatsApp messages ready to send |
-| 2.21.0 | Easy-to-read conversation with message bubbles instead of terminal text. Replies like a caring elder sibling, with emojis, and remembers more of the chat |
-| 2.20.1 | The free-tries note is no longer cut off for guests on wide screens |
-| 2.20.0 | New layout: compact side menu that folds away, pinned chats, account at the bottom, message box in the middle until the first question. Every section fits every screen, from small phones to wide monitors. Sharp festival pictures at full screen resolution |
-| 2.19.1 | Switching a phone to "Desktop site" keeps you signed in and shows a readable size |
-| 2.19.0 | Festival shows look and sound real: lamps, fire, fireworks, colour powder, petals and snow with real physics, each in the order of its ritual, with matching sound |
-| 2.18.1 | Answers the whole question when part of it is about the maker |
-| 2.18.0 | Talks like a person and meets the mood. Shares only the maker's name and profession. Festival look on real festival days only, with no settings |
-| 2.17.0 | "Is this you?": a device already signed in approves a new one by tapping the matching number. Google Authenticator is gone |
-| 2.16.0 | Guests can try it without an account: 2 typed questions, 2 voice questions, 2 practice rounds. Google Authenticator is part of every sign-in |
-| 2.15.4 | Hears better: whole sentences instead of pieces, no push towards technical words in Ask, a second try when unclear or in another language, and unclear words are shown for checking before they are sent |
-| 2.15.3 | Sources are up to three small links under the answer |
-| 2.15.2 | Says truthfully that its answers come from other companies' AI models |
-| 2.15.1 | A slow Gemini no longer holds up an answer: about 5 seconds for a short one, 14 for a detailed one, then Groq answers |
-| 2.15.0 | Free Gemini answers (Gemini 4 Hydrogen first), moving to the next free model by itself when a limit is reached |
-| 2.14.0 | GPT Instant, the model ChatGPT uses now, as a paid choice that the super admin switches on per person. Hearing and lookups stay on the free service |
-| 2.13.2 | Portfolio assistant: fewer false alarms in the answer check, reasons in the log |
-| 2.13.1 | The portfolio assistant is kept fully apart: every question and answer is checked, and it speaks only about the portfolio |
-| 2.13.0 | New layout with a side menu and separate chats, locked sections shown with a lock, misspelt and misheard questions understood, festival decorations once after sign-in |
-| 2.12.1 | Says plainly when pictures need the Cloudflare key |
-| 2.12.0 | Live data in every answer: today's date and festival, news, prices, scores, office holders, exchange rates and web search. Weather and trains are now part of Ask |
-| 2.11.1 | Only the super admin can see people. The Admin role no longer has a view of them |
-| 2.11.0 | Pictures on request (3 a day by default) and real maps |
-| 2.10.0 | Flying symbols, corner scenes and a short tune for every festival |
-| 2.9.0 | Opens at once from the device, server moved to Mumbai next to the database, Ramzan look |
-| 2.8.0 | Festival looks that change by themselves, smoother answers and scrolling |
-| 2.7.2 | Train numbers and clear weather questions go straight to the live lookup, also when speech is misheard |
-| 2.7.1 | Fixed weather and train questions that were answered with "I cannot check" |
-| 2.7.0 | Reads pasted links and public code, live weather, live Indian train status, and an AI on/off switch for the super admin |
-| 2.6.0 | Accounts, Google sign-in, roles, privileges, daily limits, admin panel and activity log |
-| 2.5.1 | Portfolio assistant sticks more closely to the published facts |
-| 2.5.0 | Renamed to JaskAi, new Mac and iPhone style design, pull to refresh, assistant for the portfolio |
-| 2.4.0 | Real speech detection, 2-second stop, answers prepared during the pause, second model when a limit is reached |
-| 2.3.0 | One tap per question |
-| 2.2.1 | Fixed a squeezed switch on phones |
-| 2.2.0 | More accurate hearing with Whisper and DevOps terms |
-| 2.1.0 | Groq support |
-| 2.0.1 | Shows the reason when a question cannot be answered |
-| 2.0.0 | Meeting and Practice modes |
-| 1.0.0 | Ask by voice, recording or text |
+Every version is a [tag](https://github.com/Iam-Javed/jaskai/tags), and [CHANGELOG.md](CHANGELOG.md) says what changed in each.
 
 ## Next
 
