@@ -4,7 +4,7 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
-import { face } from './avatar.js';
+import { scene } from './avatar.js';
 import { pick, count, none, show, original, named, video, close as shut, playing } from './player.js';
 import { crowd } from './voices.js';
 import { net, onNet, back, isLost, steady } from './net.js';
@@ -21,10 +21,10 @@ async function ear(c) { // the microphone again, after it listened to music
   const m = await navigator.mediaDevices.getUserMedia(CLEAN); if (call !== c) return m.getTracks().forEach(t => t.stop()); c.mic = m; m.getAudioTracks()[0].onended = () => { if (call === c && c.mic === m) end('The microphone was disconnected.'); }; if (c.mute) m.getAudioTracks()[0].enabled = false;
   const shut = await openAudio(m, c.ear, false); if (call !== c) return shut(); c.shut = shut;
 }
-// What stands for the voice: a face, or the circle of light if that is chosen or the device cannot draw a face.
+// What stands for the voice: a person in a scene, or the circle of light if that is chosen, there is no scene, or the internet is slow.
 function look(c) {
   c.orb?.(); const now = () => ({ level: c.level, speak: c.state === 'speak', think: c.state === 'think' || c.state === 'wait' }), light = () => { if (call === c) c.orb = orb($('orb'), now); };
-  if (opt.face === 'light') light(); else c.orb = face($('orb'), opt.vg === 'male' ? 'male' : 'female', now, light);
+  if (opt.face === 'light' || net.slow) light(); else c.orb = scene(box, opt.vg === 'male' ? 'male' : 'female', now, light);
 }
 async function begin() {
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);

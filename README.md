@@ -24,7 +24,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Privacy while sharing:** Meeting captions use only the sound of the shared tab. Its picture is cut to 16 × 16 and switched off, and no code reads it. Keys, passwords, card numbers and e-mail addresses are taken out of captions and notes before they are shown or go to the AI. The sound itself goes to the speech service first. Names and chats are covered during captions. With *Privacy screen* in Settings, everything is covered while another window is in use. JaskAi itself stays visible.
 
-**A face in voice calls:** a woman or a man, matching the chosen voice. The pictures were made with AI, show no real person, and carry an AI label. The device moves the lips with the loudness of the voice, and adds blinking and a little sway. No video service is used. Settings has the circle of light as the other choice.
+**A person in voice calls:** a woman or a man, matching the chosen voice, who is busy with something and talks with you meanwhile. One loop plays while JaskAi talks, another while it listens. The scenes (`public/faces`, listed in `scenes.json`) were made with AI, show no real person, and carry an AI label. Without a scene, on slow internet, or by choice in Settings, there is a circle of light.
 
 **Songs:** "sing a song" plays one of JaskAi's own songs inside the app, in a chat or during a call. The songs are files in `public/songs`, listed in `list.json`. "Play" and the name of a song plays the original in YouTube's own visible player. Until songs are added, JaskAi says that it has none yet.
 

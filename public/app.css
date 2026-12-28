@@ -246,6 +246,8 @@ div.row .peek{min-width:76px}
 /* Privacy screen: nothing is drawn, instead of a blur, because a blur can be undone. A song's video is never covered */
 [data-cover] :is(#list,#meName,#meRole,#meDot,#hi),[data-cover=all] :is(.out,#caps,#people,#text,#hear,#dock>:not(.player),dialog:not(#voice),#vMe,#vYou){opacity:0!important}
 [data-cover] body::after{content:'Privacy screen on';position:fixed;z-index:99;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);padding:6px 14px;border-radius:99px;background:#fff;color:#111;font:600 13px/1.4 system-ui,sans-serif;pointer-events:none;white-space:nowrap}
-/* The face in voice calls */
-#orb.face{width:min(78vw,46dvh,400px);height:min(78vw,46dvh,400px);flex:none;border-radius:30px;overflow:hidden;background:#15151b;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 18px 60px rgba(0,0,0,.45),0 0 calc(8px + 46px*var(--say,0)) rgba(110,140,255,calc(.10 + .45*var(--say,0)))}#orb.face canvas{inset:0;width:100%;height:100%}#orb.face span{position:absolute;right:10px;bottom:10px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.55);color:#fff;font:600 11px/1.5 system-ui,sans-serif}
-@media(max-height:480px){#orb.face{width:min(44dvh,190px);height:min(44dvh,190px);border-radius:20px}}
+/* The scene in voice calls: it fills the screen, the words stand on a soft shadow */
+#stage{position:absolute;inset:0;z-index:0;overflow:hidden;background:#0b0b0f}#stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;transition:opacity .38s ease-in-out}#stage video+video{opacity:0}#stage.say video+video{opacity:1}
+#stage::after{content:'';position:absolute;inset:0;background:linear-gradient(#0009,#0000 20%,#0000 52%,#000c 84%,#000e)}#stage span{position:absolute;z-index:1;right:16px;top:calc(16px + env(safe-area-inset-top));padding:2px 9px;border-radius:99px;background:rgba(0,0,0,.5);color:#fff;font:600 11px/1.5 system-ui,sans-serif}
+#voice[data-scene]>:not(#stage){position:relative;z-index:1}#voice[data-scene] #orb{flex:1;width:100%;height:auto;aspect-ratio:auto;border-radius:0;background:none;min-height:0}#voice[data-scene] :is(#vCap,#vState){text-shadow:0 1px 10px #000c}#voice[data-scene] :is(#vYou,#vState){color:#e6e6ec}
+@media(min-aspect-ratio:4/5){#stage video{left:50%;right:auto;transform:translateX(-50%);width:min(100%,56.25dvh*1.25)}}
