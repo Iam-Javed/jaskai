@@ -1,11 +1,12 @@
 import { RATE, segmenter, openAudio, loadVoiceDetector } from './hear.js';
+import { watch } from './privacy.js';
 import { net, onNet, mark, back, steady, isLost, lostError, squeeze, pack, solve, remembered, GONE } from './net.js';
 export const $ = i => document.getElementById(i);
 export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, agent: false, deep: false, vg: 'female', pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, vg: 'female', pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -377,7 +378,7 @@ for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.data
 $('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
 $('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };
-for (const id of ['auto', 'web']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }
+watch(() => opt.cover); for (const id of ['auto', 'web', 'cover']) { $(id).checked = opt[id]; $(id).onchange = e => { opt[id] = e.target.checked; save(); }; }
 $('openSet').onclick = () => { $('set').showModal(); thumb(); };
 // Phones: pull the settings sheet down to close it.
 let from = null, by = 0;

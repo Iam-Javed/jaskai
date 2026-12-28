@@ -3,6 +3,7 @@ import { net, steady } from './net.js';
 import { openMenu, closeMenu } from './side.js';
 import { $, el, hooks, openChat, connect, opt, save, cfg, allowed, pill, say, post, inline, phone, stopMic, listenTo, thumb } from './app.js';
 import { segmenter, openAudio } from './hear.js';
+import { TINY, soundOnly, redact, redactAll, share } from './privacy.js';
 
 const near = o => o.scrollHeight - o.scrollTop - o.clientHeight < 120;
 function print(out, node) { const s = near(out); out.querySelector('.hello')?.remove(); out.append(node); if (s) out.scrollTop = out.scrollHeight; }
@@ -10,7 +11,7 @@ const button = (t, f) => { const b = el('button', '', t); b.type = 'button'; b.o
 const copy = text => async b => { const t = b.textContent; try { await navigator.clipboard.writeText(text()); b.textContent = 'Copied'; } catch { b.textContent = 'Copy blocked'; } setTimeout(() => { b.textContent = t; }, 1500); };
 const str = x => typeof x === 'string' ? x : '';
 const idioms = (a, list) => { for (const i of Array.isArray(list) ? list : []) if (str(i?.phrase)) a.append(el('p', 'idiom', `“${i.phrase}” = ${str(i.meaning)}`)); };
-const coach = async (kind, data) => (await post('coach', { kind, provider: opt.prov, data })).json();
+const coach = async (kind, data) => (await post('coach', { kind, provider: opt.prov, data: redactAll(data) })).json();
 
 /* ---------- mode switch ---------- */
 export const TABS = { ask: () => allowed('ask') || allowed('upload'), meet: () => allowed('meeting'), prac: () => allowed('practice'), admin: () => !!cfg?.user && cfg.user.role === 'super' };
@@ -48,12 +49,12 @@ async function start(src) {
   let stream;
   try {
     stream = src === 'tab'
-      ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' })
+      ? await navigator.mediaDevices.getDisplayMedia({ video: TINY, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, suppressLocalAudioPlayback: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' })
       : await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) { return say(e.name === 'NotAllowedError' ? 'Permission was not given, so nothing is being captured.' : 'Could not capture the sound: ' + e.message, 1); }
   if (!stream.getAudioTracks().length) { stream.getTracks().forEach(t => t.stop()); return say('No sound was shared. Try again, pick the meeting’s tab and turn on “Also share tab audio”.', 1); }
   const seg = segmenter(cfg.slow ? { pause: 7, min: 80, hardPause: 20, longest: 200, onClip: caption } : { onClip: caption }); // free plans allow few requests
-  try { cap = { close: await openAudio(stream, seg) }; fails = 0; } catch { stream.getTracks().forEach(t => t.stop()); return say('This browser cannot process live sound. Use Chrome or Edge.', 1); }
+  const { sound, end } = soundOnly(stream); try { const off = await openAudio(sound, seg); cap = { close: () => { off(); end(); share(false); } }; fails = 0; if (src === 'tab') share(true); } catch { end(); return say('This browser cannot process live sound. Use Chrome or Edge.', 1); }
   stream.getAudioTracks()[0].onended = () => stopCapture('Sharing ended.');
   capUI(); say('Captions are on. They appear a moment after each pause.');
 }
@@ -61,7 +62,7 @@ async function caption(pcm) {
   const ln = { text: '', done: false }, li = el('li', 'wait', '…'), s = near($('caps').parentElement); lines.push(ln); $('caps').append(li); capUI();
   const box = $('caps').parentElement; if (s) box.scrollTop = box.scrollHeight;
   try {
-    ln.text = (await listenTo(pcm, 'meeting')).text.trim(); fails = 0;
+    ln.text = redact((await listenTo(pcm, 'meeting')).text.trim()); fails = 0;
   } catch (e) { if (++fails >= 3) stopCapture(); say(e.message, 1); }
   ln.done = true;
   if (ln.text) { li.textContent = ln.text; li.className = ''; } else { li.remove(); lines = lines.filter(x => x !== ln); }
