@@ -6,7 +6,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, face: 'face', agent: false, deep: false, vg: 'female', pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, vg: 'female', pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -373,8 +373,8 @@ $('find').oninput = e => { wantedText = e.target.value.trim().toLowerCase(); dra
 // Slides the highlight of a segmented control to the chosen button.
 export function thumb() { for (const s of document.querySelectorAll('.seg')) { const b = s.querySelector('[aria-pressed=true]'); if (b?.offsetWidth) { s.style.setProperty('--x', b.offsetLeft + 'px'); s.style.setProperty('--w', b.offsetWidth + 'px'); } } }
 addEventListener('resize', thumb);
-function segs() { $('provNote').hidden = opt.prov !== 'gemini'; $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false || !allowed('web'); for (const id of ['prov', 'len', 'hearBy', 'face']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); thumb(); }
-for (const id of ['prov', 'len', 'face']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; if (id === 'prov') opt.chose = true; segs(); save(); } };
+function segs() { $('provNote').hidden = opt.prov !== 'gemini'; $('hearBox').hidden = !cfg?.transcribe; $('webBox').hidden = cfg?.providers.find(p => p.id === opt.prov)?.web === false || !allowed('web'); for (const id of ['prov', 'len', 'hearBy']) for (const b of $(id).children) b.setAttribute('aria-pressed', b.dataset.v === opt[id === 'hearBy' ? 'hear' : id]); thumb(); }
+for (const id of ['prov', 'len']) $(id).onclick = e => { const v = e.target.dataset.v; if (v) { opt[id] = v; if (id === 'prov') opt.chose = true; segs(); save(); } };
 $('hearBy').onclick = e => { const v = e.target.dataset.v; if (v) { stopMic(); opt.hear = v; segs(); save(); } };
 $('terms').value = opt.terms; $('terms').oninput = e => { opt.terms = e.target.value; save(); };
 $('lang').value = opt.lang; $('lang').onchange = e => { opt.lang = e.target.value; save(); };

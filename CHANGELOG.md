@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.23.0 | The people in voice calls are gone. The circle of light is back, as in 3.15 |
 | 3.22.0 | The female voice has a person too. Lips and jaw now move in the live picture itself, with real teeth and tongue behind them, so talking no longer looks like laughing |
 | 3.21.0 | Lip sync in voice calls: his own mouth from the footage opens and closes with the sound of the voice |
 | 3.20.0 | A new logo: a j whose hook is a smile. Smoother screens on slow phones |
