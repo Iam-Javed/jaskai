@@ -19,6 +19,6 @@ http.createServer(async (req, res) => {
     return Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
   const f = path === '/' ? 'index.html' : path.slice(1);
-  try { if (!/^((vad|fest|songs)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...(f === 'run.html' ? runHead : extra), 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
+  try { if (!/^((vad|fest|songs|faces)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...(f === 'run.html' ? runHead : extra), 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end('Not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}`));

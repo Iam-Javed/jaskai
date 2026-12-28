@@ -4,12 +4,13 @@
 import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
+import { face } from './avatar.js';
 import { pick, count, none, show, original, named, video, close as shut, playing } from './player.js';
 import { crowd } from './voices.js';
 import { net, onNet, back, isLost, steady } from './net.js';
 import { record, name } from './song.js';
 const box = $('voice'), send = async (o, signal) => (await api('transcribe', { method: 'PUT', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(o) })).json();
-const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the circle to interrupt', sing: 'Singing 🎶', mute: 'Microphone is off' };
+const TEXT = { wait: 'Connecting…', listen: 'Listening', think: 'Thinking…', speak: 'Tap the picture to interrupt', sing: 'Singing 🎶', mute: 'Microphone is off' };
 let call = null; // the running conversation
 
 const b64 = f => { const b = new Uint8Array(f.length * 2), v = new DataView(b.buffer); for (let i = 0; i < f.length; i++) v.setInt16(i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true); let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
@@ -20,6 +21,11 @@ async function ear(c) { // the microphone again, after it listened to music
   const m = await navigator.mediaDevices.getUserMedia(CLEAN); if (call !== c) return m.getTracks().forEach(t => t.stop()); c.mic = m; m.getAudioTracks()[0].onended = () => { if (call === c && c.mic === m) end('The microphone was disconnected.'); }; if (c.mute) m.getAudioTracks()[0].enabled = false;
   const shut = await openAudio(m, c.ear, false); if (call !== c) return shut(); c.shut = shut;
 }
+// What stands for the voice: a face, or the circle of light if that is chosen or the device cannot draw a face.
+function look(c) {
+  c.orb?.(); const now = () => ({ level: c.level, speak: c.state === 'speak', think: c.state === 'think' || c.state === 'wait' }), light = () => { if (call === c) c.orb = orb($('orb'), now); };
+  if (opt.face === 'light') light(); else c.orb = face($('orb'), opt.vg === 'male' ? 'male' : 'female', now, light);
+}
 async function begin() {
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
   if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
@@ -27,7 +33,7 @@ async function begin() {
   c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 512; c.an.connect(c.out.destination); c.play = new Set(); c.at = 0;
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); // lets a phone speak later without another tap
   who(); $('vYou').textContent = $('vMe').textContent = $('vText').value = ''; $('vMute').setAttribute('aria-pressed', false); $('vAll').hidden = true; shut(); delete box.dataset.song; hooks.status = 'voice on'; document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); box.showModal(); set(c, 'wait');
-  c.orb = orb($('orb'), () => ({ level: c.level, think: c.state === 'think' || c.state === 'wait' })); const wave = new Uint8Array(256); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 256) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; requestAnimationFrame(beat); })();
+  look(c); const wave = new Uint8Array(256); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 256) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; requestAnimationFrame(beat); })();
   navigator.wakeLock?.request('screen').then(w => { if (call === c) c.lock = w; else w.release(); }).catch(() => {});
   if (c.rich) { c.pre = start(c); c.pre.catch(() => {}); } // the line is prepared while the microphone opens
   let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
@@ -86,7 +92,7 @@ function heard(c, w, m) {
 }
 // Another voice needs a new line. The conversation goes on where it was.
 function voiceTo(c, gender, accent) {
-  if (['female', 'male'].includes(gender)) { opt.vg = gender; save(); } if (accent && !/^same$/i.test(accent)) c.accent = String(accent).slice(0, 30); who(); if (c.seg) return; c.hello = true; c.basic = 0; quiet(c); if (c.me) keep(c); c.over = true; c.hush = false; set(c, 'think', ''); again(c);
+  if (['female', 'male'].includes(gender)) { const other = opt.vg !== gender; opt.vg = gender; save(); if (other) look(c); } if (accent && !/^same$/i.test(accent)) c.accent = String(accent).slice(0, 30); who(); if (c.seg) return; c.hello = true; c.basic = 0; quiet(c); if (c.me) keep(c); c.over = true; c.hush = false; set(c, 'think', ''); again(c);
 }
 const who = () => { $('vWho').textContent = (opt.vg === 'male' ? 'Male' : 'Female') + ' voice'; };
 $('vWho').onclick = () => { if (call) voiceTo(call, opt.vg === 'male' ? 'female' : 'male'); };
