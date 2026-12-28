@@ -19,6 +19,6 @@ http.createServer(async (req, res) => {
     return Readable.fromWeb(r.body).on('error', () => res.destroy()).pipe(res);
   }
   const f = path === '/' ? 'index.html' : path.slice(1);
-  try { if (!/^((vad|fest|songs|faces)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); res.writeHead(200, { ...(f === 'run.html' ? runHead : extra), 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
+  try { if (!/^((vad|fest|songs|faces)\/)?[\w-][\w.-]*$/.test(f)) throw 0; const b = await readFile(new URL('./public/' + f, import.meta.url)); const rg = f.endsWith('.mp4') && /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || ''); if (rg) { const from = +rg[1], to = Math.min(b.length - 1, rg[2] ? +rg[2] : b.length - 1); res.writeHead(206, { ...extra, 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${to}/${b.length}` }); return res.end(b.subarray(from, to + 1)); } res.writeHead(200, { ...(f === 'run.html' ? runHead : extra), 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream' }); res.end(b); }
   catch { res.writeHead(404); res.end('Not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`http://localhost:${PORT}`));
