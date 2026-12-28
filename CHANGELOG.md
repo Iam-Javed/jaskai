@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.21.0 | Lip sync in voice calls: his own mouth from the footage opens and closes with the sound of the voice |
 | 3.20.0 | A new logo: a j whose hook is a smile. Smoother screens on slow phones |
 | 3.19.0 | The male voice has its scene: a man who works at his desk while he talks with you |
 | 3.18.0 | Voice calls can show a person busy with something while talking, full screen. The still face with moving lips is gone |

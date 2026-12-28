@@ -23,17 +23,17 @@ async function ear(c) { // the microphone again, after it listened to music
 }
 // What stands for the voice: a person in a scene, or the circle of light if that is chosen, there is no scene, or the internet is slow.
 function look(c) {
-  c.orb?.(); const now = () => ({ level: c.level, speak: c.state === 'speak', think: c.state === 'think' || c.state === 'wait' }), light = () => { if (call === c) c.orb = orb($('orb'), now); };
+  c.orb?.(); const now = () => ({ level: c.level, an: c.play.size ? c.an : null, lag: Math.min(400, 60 + (c.out.outputLatency || 0) * 1000 - 32), speak: c.state === 'speak', think: c.state === 'think' || c.state === 'wait' }), light = () => { if (call === c) c.orb = orb($('orb'), now); };
   if (opt.face === 'light' || net.slow) light(); else c.orb = scene(box, opt.vg === 'male' ? 'male' : 'female', now, light);
 }
 async function begin() {
   if (call) return; if (!cfg) return; if (!allowed('ask')) return say('Asking is locked for your account. The app owner can switch it on.', 1);
   if (cfg.user?.guest && !(cfg.user.left?.voice > 0)) return hooks.onTrial('You have used your free voice questions. Sign in to continue.');
   stopMic(); window.speechSynthesis?.cancel(); const c = call = { state: '', mute: false, level: 0, live: null, early: [], you: '', me: '', links: [], ac: new AbortController(), fails: 0, rich: cfg.live && !isPrivate() && !net.slow, song: false };
-  c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 512; c.an.connect(c.out.destination); c.play = new Set(); c.at = 0;
+  c.out = new AudioContext(); c.out.resume(); c.an = c.out.createAnalyser(); c.an.fftSize = 1024; c.an.smoothingTimeConstant = 0; c.hold = c.out.createDelay(.2); c.hold.delayTime.value = .06; c.an.connect(c.hold); c.hold.connect(c.out.destination); c.play = new Set(); c.at = 0;
   if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); // lets a phone speak later without another tap
   who(); $('vYou').textContent = $('vMe').textContent = $('vText').value = ''; $('vMute').setAttribute('aria-pressed', false); $('vAll').hidden = true; shut(); delete box.dataset.song; hooks.status = 'voice on'; document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })); box.showModal(); set(c, 'wait');
-  look(c); const wave = new Uint8Array(256); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 256) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; requestAnimationFrame(beat); })();
+  look(c); const wave = new Uint8Array(1024); (function beat() { if (call !== c) return; if (c.play.size) { c.an.getByteTimeDomainData(wave); let s = 0; for (const v of wave) s += (v - 128) ** 2; c.level = Math.min(1, Math.sqrt(s / 1024) / 30); } else if (c.state === 'speak') c.level = .35 + .25 * Math.sin(performance.now() / 130); else if (c.state !== 'listen') c.level = 0; requestAnimationFrame(beat); })();
   navigator.wakeLock?.request('screen').then(w => { if (call === c) c.lock = w; else w.release(); }).catch(() => {});
   if (c.rich) { c.pre = start(c); c.pre.catch(() => {}); } // the line is prepared while the microphone opens
   let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { end(); return say(e.name === 'NotFoundError' ? 'No microphone was found.' : 'Microphone is blocked. Allow it for this site in your browser settings, then try again.', 1); }
