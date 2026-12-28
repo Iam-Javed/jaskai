@@ -1,25 +1,33 @@
 // A person in voice calls who is busy with something and talks with you meanwhile, like a friend on a call. The people do not exist: the scenes were made with AI, and the call says so.
-// faces/scenes.json: { "male": [{ "clip": "male-desk.mp4", "still": "male-desk.webp", "mouth": "male-desk-mouth.webp", "data": "male-desk.json" }], "female": [] }. The clip is one endless take with a closed mouth.
-// mouth: two sheets with the same person's own mouth from the same take, from closed to wide open: looking down at the work, and looking at you. data: for every picture, where the face is and which sheet fits.
-// While JaskAi talks, the mouth that fits the sound at that moment (lips.js) is laid over the face. While it listens, nothing is.
+// faces/scenes.json: { "male": [{ "clip": "male-desk.mp4", "still": "male-desk.webp", "mouth": "male-desk-inside.webp", "data": "male-desk-lips.json" }], "female": [...] }. The clip is one endless take with a closed mouth.
+// mouth: the inside of the same person's mouth, twice: looking down at the work, and looking at you. data: where the lips and the chin are in every picture of the clip, and the widest opening while talking (open, in widths of the mouth).
+// While JaskAi talks, the lips and the jaw move with the sound of that moment (lips.js). While it listens, nothing moves them.
 import { lips } from './lips.js';
 let all = null; const last = {};
 const list = async () => all ||= await (await fetch('/faces/scenes.json', { cache: 'no-cache' })).json();
 const good = s => ['clip', 'still', 'mouth', 'data'].every(k => /^[\w-]+\.(mp4|webp|json)$/.test(s?.[k]));
 const VS = 'attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}';
-// q: the place in the picture. m0, m1: from there to the place on the sheet. sheet_: first or second. tight: only the lips, while the head turns.
-const FS = `precision highp float;varying vec2 p;uniform sampler2D A,S;uniform vec3 m0,m1;uniform vec2 size,grid,at;uniform float open,round_,tile,levels,wide,sheet_,tight;
-vec4 cell(vec2 x,float k){vec2 c=vec2(mod(k,grid.x),floor(k/grid.x+.001));return texture2D(S,(c+clamp(x/tile,.004,.996))/grid);}
-void main(){vec2 q=p*size;vec3 c=texture2D(A,p).rgb,h=vec3(q,1.);vec2 x=vec2(dot(m0,h),dot(m1,h));gl_FragColor=vec4(c,1.);if(open<=0.||x.x<0.||x.y<0.||x.x>tile||x.y>tile)return;
- float first=sheet_*(levels+1.),w=cell(x,first+levels).r*smoothstep(0.,.05,open);vec2 d=(x-at)/wide;w*=mix(1.,1.-smoothstep(.55,1.,length(d*vec2(1.35,1.75))),tight);if(w<.004)return;
- x.x=at.x+(x.x-at.x)*(1.+.17*round_*exp(-dot(d,d)*1.6));float k=clamp(open,0.,1.)*(levels-1.),i=min(floor(k),levels-2.);gl_FragColor=vec4(mix(c,mix(cell(x,first+i).rgb,cell(x,first+i+1.).rgb,k-i),w),1.);}`;
+// The lips and the jaw of the live picture itself are moved, so skin, light and head always fit. Between the lips are the same person's own teeth and tongue, from a moment of the same take in which the mouth was open.
+// L: left corner of the closed mouth, X: from there to the right corner, Y: as long as X, towards the chin. In these units u goes along the mouth and v down. line: the closed lips, v = u(1-u)(a+bu+cuu). turn: 0 looks down, 1 looks at you.
+const FS = `precision highp float;varying vec2 p;uniform sampler2D A,S;uniform vec2 L,X,Y,size;uniform vec3 line;uniform vec4 box;uniform float open,round_,turn,soft;
+float lineAt(float u){float k=clamp(u,0.,1.);return k*(1.-k)*(line.x+line.y*k+line.z*k*k);}
+void main(){vec2 q=p*size-L;float D=X.x*Y.y-X.y*Y.x;vec2 t=vec2(q.x*Y.y-q.y*Y.x,q.y*X.x-q.x*X.y)/D;gl_FragColor=vec4(texture2D(A,p).rgb,1.);if(open<=0.||abs(t.x-.5)>1.5||t.y<-.6||t.y>2.)return;
+ float u=t.x,e=u-.5;u=.5+e*(1.+round_*.42*exp(-e*e*1.6-(t.y-.05)*(t.y-.05)*5.));
+ float edge=mix(.13,.03,smoothstep(0.,.8,open)),k=clamp((u-edge)/(1.-2.*edge),0.,1.),gap=open*pow(4.*k*(1.-k),.65),up=gap*.16,down=gap*.84,c=lineAt(u),jaw=open*.84*exp(-(u-.5)*(u-.5)*1.5),v=t.y-c,h;vec3 o;
+ float a=smoothstep(-up-soft,-up+soft,v)*(1.-smoothstep(down-soft,down+soft,v))*smoothstep(0.,soft*2.,gap);
+ if(v<(down-up)*.5){h=-v;for(int i=0;i<4;i++)h=-v-up*(1.-smoothstep(0.,.32,h));h=max(h,.004);v=-h;}
+ else{h=v;for(int i=0;i<6;i++)h=v-mix(down,jaw,smoothstep(.02,.45,h))*(1.-.35*smoothstep(.3,1.,h))*(1.-smoothstep(.95,1.7,h));h=max(h,.004);v=h;}
+ o=texture2D(A,(L+u*X+(v+c)*Y)/size).rgb;
+ if(a>0.){vec2 z=clamp((vec2(t.x,t.y)-box.xy)/(box.zw-box.xy),.004,.996);vec3 n=mix(texture2D(S,vec2(z.x*.5,z.y)).rgb,texture2D(S,vec2(z.x*.5+.5,z.y)).rgb,smoothstep(.3,.7,turn));
+  float w=t.y-c;n*=mix(.62,1.,smoothstep(-up,-up+.06,w))*mix(.8,1.,smoothstep(0.,.05,down-w))*mix(.35,1.,smoothstep(0.,.3,k*(1.-k)*2.))*mix(.84,1.,smoothstep(0.,.16,gap));o=mix(o,n,a);}
+ gl_FragColor=vec4(o,1.);}`;
 function painter(canvas, sheet, d) {
   const g = canvas.getContext('webgl', { alpha: false, antialias: false }); if (!g) throw Error('no webgl'); const sh = (k, s) => { const x = g.createShader(k); g.shaderSource(x, s); g.compileShader(x); return x; }, pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr); if (!g.getProgramParameter(pr, g.LINK_STATUS)) throw Error('shader ' + g.getProgramInfoLog(pr)); g.useProgram(pr);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); const a = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(a); g.vertexAttribPointer(a, 2, g.FLOAT, false, 0, 0); g.viewport(0, 0, canvas.width, canvas.height);
-  const U = Object.fromEntries(['A', 'S', 'm0', 'm1', 'size', 'grid', 'at', 'open', 'round_', 'tile', 'levels', 'wide', 'sheet_', 'tight'].map(n => [n, g.getUniformLocation(pr, n)]));
+  const U = Object.fromEntries(['A', 'S', 'L', 'X', 'Y', 'size', 'line', 'box', 'open', 'round_', 'turn', 'soft'].map(n => [n, g.getUniformLocation(pr, n)]));
   [U.A, U.S].forEach((u, k) => { g.activeTexture(g.TEXTURE0 + k); g.bindTexture(g.TEXTURE_2D, g.createTexture()); for (const [n, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, n, v); g.uniform1i(u, k); });
-  const put = (k, src) => { g.activeTexture(g.TEXTURE0 + k); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, src); }; put(1, sheet); g.uniform2f(U.size, d.w, d.h); g.uniform2f(U.grid, d.cols, d.rows); g.uniform1f(U.tile, d.tile); g.uniform1f(U.levels, d.levels);
-  return { put, draw(f, lip) { const m = d.mouths[f[6]]; g.uniform3f(U.m0, f[0], f[1], f[2]); g.uniform3f(U.m1, f[3], f[4], f[5]); g.uniform1f(U.sheet_, f[6]); g.uniform1f(U.tight, f[7]); g.uniform2f(U.at, m.at[0], m.at[1]); g.uniform1f(U.wide, m.size); g.uniform1f(U.open, lip.open * (1 - .4 * f[7])); g.uniform1f(U.round_, lip.round); g.drawArrays(g.TRIANGLES, 0, 3); }, end() { g.getExtension('WEBGL_lose_context')?.loseContext(); } };
+  const put = (k, src) => { g.activeTexture(g.TEXTURE0 + k); g.texImage2D(g.TEXTURE_2D, 0, g.RGB, g.RGB, g.UNSIGNED_BYTE, src); }; put(1, sheet); g.uniform2f(U.size, d.w, d.h); g.uniform4f(U.box, ...d.inside);
+  return { put, draw(f, lip) { const x = f[2] - f[0], y = f[3] - f[1], l = Math.hypot(x, y); g.uniform2f(U.L, f[0], f[1]); g.uniform2f(U.X, x, y); g.uniform2f(U.Y, f[4] * l, f[5] * l); g.uniform3f(U.line, f[6], f[7], f[8]); g.uniform1f(U.turn, f[9]); g.uniform1f(U.soft, .9 * d.w / canvas.width / l); g.uniform1f(U.open, lip.open * d.open); g.uniform1f(U.round_, lip.round); g.drawArrays(g.TRIANGLES, 0, 3); }, end() { g.getExtension('WEBGL_lose_context')?.loseContext(); } };
 }
 const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 // Puts the scene into box. now() gives { speak, an, lag }. Returns a function that removes it. fail: there is no scene, or this device cannot play it.

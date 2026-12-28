@@ -1,1 +1,1 @@
-{"male": [{"clip": "male-desk.mp4", "still": "male-desk.webp", "mouth": "male-desk-mouth.webp", "data": "male-desk.json"}], "female": []}
+{"male": [{"clip": "male-desk.mp4", "still": "male-desk.webp", "mouth": "male-desk-inside.webp", "data": "male-desk-lips.json"}], "female": [{"clip": "female-portrait.mp4", "still": "female-portrait.webp", "mouth": "female-portrait-inside.webp", "data": "female-portrait-lips.json"}]}
