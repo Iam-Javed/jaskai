@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JaskAi">
 <link rel="manifest" href="/app.webmanifest">
-<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="icon" href="/icon-192.png?v=4"><link rel="apple-touch-icon" href="/icon.png?v=4">
 <link rel="stylesheet" href="/app.css">
 <link rel="modulepreload" href="/account.js"><link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/hear.js"><link rel="modulepreload" href="/net.js"><link rel="modulepreload" href="/modes.js"><link rel="modulepreload" href="/side.js"><link rel="modulepreload" href="/apps.js"><link rel="modulepreload" href="/agent.js"><link rel="modulepreload" href="/voice.js"><link rel="modulepreload" href="/festive.js"><link rel="modulepreload" href="/festivals.js">
 </head>
@@ -24,7 +24,7 @@
 
 <div id="scrim"></div>
 <aside class="side" id="side" aria-label="Menu">
-  <div class="shead"><b>JaskAi</b><button class="tool" id="openFind" aria-label="Search chats" title="Search chats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.200 16.200L21 21"/></svg></button><button class="tool only-wide" id="fold" aria-label="Hide the menu" title="Hide the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM9.500 4v16"/></svg></button></div>
+  <div class="shead"><b><img class="mark" src="/logo.svg" alt="">JaskAi</b><button class="tool" id="openFind" aria-label="Search chats" title="Search chats" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM16.200 16.200L21 21"/></svg></button><button class="tool only-wide" id="fold" aria-label="Hide the menu" title="Hide the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM9.500 4v16"/></svg></button></div>
   <button class="srow" id="newChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18 3.500l2.500 2.500L12 14.500l-3.500 1 1-3.500z"/></svg><span>New chat</span></button>
   <nav id="modes" aria-label="Sections"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Ask</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg><span>Meeting</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg><span>Practice</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><span>Admin</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button></nav>
   <button class="srow" id="openApps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg><span>Connectors</span></button>
@@ -58,7 +58,7 @@
 </section>
 
 <main class="term" aria-label="Answers">
-  <div class="home m-ask" id="hello"><h2 id="hi">Hello</h2><p id="hiSub"></p><div class="under"><p class="trial" id="trial" hidden></p></div></div>
+  <div class="home m-ask" id="hello"><svg class="hello-mark" aria-hidden="true" viewBox="100 58 312 392"><defs><linearGradient id="gjh" x1="140" y1="280" x2="400" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5ad1ff"/><stop offset=".48" stop-color="#5b6bff"/><stop offset="1" stop-color="#a45bff"/></linearGradient><linearGradient id="djh" x1="310" y1="80" x2="400" y2="170" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffc36b"/><stop offset="1" stop-color="#ff5f8f"/></linearGradient><linearGradient id="sjh" x1="0" y1="215" x2="0" y2="330" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff7ab8"/><stop offset="1" stop-color="#ff7ab8" stop-opacity="0"/></linearGradient></defs><path pathLength="1" d="M352 238v60a96 96 0 0 1-192 0" fill="none" stroke="url(#gjh)" stroke-width="84" stroke-linecap="round"/><path pathLength="1" d="M352 238v60a96 96 0 0 1-96 96" fill="none" stroke="url(#sjh)" stroke-width="84" stroke-linecap="round" opacity=".75"/><circle cx="352" cy="120" r="46" fill="url(#djh)"/></svg><h2 id="hi">Hello</h2><p id="hiSub"></p><div class="under"><p class="trial" id="trial" hidden></p></div></div>
   <div class="home" id="gate" hidden><span class="big-lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></span><h2 id="gateName"></h2><p id="gateText"></p><button class="btn" id="gateAgain">Check again</button></div>
   <div class="out m-ask" id="out" tabindex="0"></div>
   <div class="out m-meet" id="mout" tabindex="0"><p class="hello">Meanings and replies will show here.</p></div>
@@ -161,7 +161,7 @@
 
 <dialog id="auth" class="full" aria-label="Sign in">
   <div class="card" id="signBox"><p class="bad" id="aWhy" role="status"></p>
-    <img src="/icon-192.png" alt=""><h2>JaskAi</h2><p class="sub">Ask by voice or text. Get a clear answer.</p>
+    <img src="/icon-192.png?v=4" alt=""><h2>JaskAi</h2><p class="sub">Ask by voice or text. Get a clear answer.</p>
     <a class="btn big" id="goog" href="/api/google" hidden>Continue with Google</a><p class="or" id="orLine" hidden>or use your email</p>
     <div class="seg" id="which" role="group"><button type="button" data-v="login" aria-pressed="true">Sign in</button><button type="button" data-v="signup" aria-pressed="false">Create account</button></div>
     <form id="authForm">
@@ -176,7 +176,7 @@
     <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service. JaskAi remembers what you tell it about yourself, and you can see or delete that in Settings. What you say about JaskAi itself may reach the app owner as a suggestion, without your name. Voice questions and voice conversations go to Google’s free AI, which may use them to improve its products.</p>
   </div>
   <div class="card" id="waitBox" hidden>
-    <img src="/icon-192.png" alt=""><h2>Is it you?</h2><p class="sub" id="wText"></p>
+    <img src="/icon-192.png?v=4" alt=""><h2>Is it you?</h2><p class="sub" id="wText"></p>
     <p class="bignum" id="wNum" role="status"></p><p class="dots" aria-hidden="true"><i></i><i></i><i></i></p>
     <p class="bad" id="wErr" role="alert"></p><button type="button" class="link" id="wLost">I can’t use that device</button><button type="button" class="link" id="wBack">Back to sign in</button>
   </div>
@@ -187,7 +187,7 @@
 </dialog>
 
 <dialog id="lock" aria-label="Passcode">
-  <form id="lockForm"><img src="/icon-192.png" alt=""><h2>JaskAi</h2><p>Enter your passcode to continue.</p>
+  <form id="lockForm"><img src="/icon-192.png?v=4" alt=""><h2>JaskAi</h2><p>Enter your passcode to continue.</p>
   <input type="password" id="code" autocomplete="current-password" aria-label="Passcode" required>
   <p class="bad" id="lockErr" role="alert"></p><button class="btn green-btn">Unlock</button></form>
 </dialog>

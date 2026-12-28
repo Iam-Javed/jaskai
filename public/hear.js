@@ -1,25 +1,16 @@
 // Microphone or tab sound -> clips of speech, cut at pauses.
 export const RATE = 16000;
 
-// Silero voice detector: knows speech from fans, traffic and typing. Runs in the browser, nothing is sent.
+// The voice detector works in a thread of its own (ear.js). Returns make(): a new listener, b (0.1 s of sound) -> true while someone is speaking.
 let loading = null;
-export const loadVoiceDetector = () => loading ??= (async () => {
-  const ort = await import('./vad/ort.wasm.min.mjs');
-  ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = new URL('./vad/', import.meta.url).href;
-  const net = await ort.InferenceSession.create(new URL('./vad/silero_vad.onnx', import.meta.url).href, { executionProviders: ['wasm'] });
-  const make = () => {
-    let state = new ort.Tensor('float32', new Float32Array(256), [2, 1, 128]), tail = new Float32Array(64), rest = new Float32Array(0), on = false; const sr = new ort.Tensor('int64', BigInt64Array.from([16000n]), []);
-    return async b => { // b: 0.1 s of sound. Returns true while someone is speaking.
-      const x = new Float32Array(rest.length + b.length); x.set(rest); x.set(b, rest.length); let i = 0, top = 0;
-      for (; i + 512 <= x.length; i += 512) {
-        const f = new Float32Array(576); f.set(tail); f.set(x.subarray(i, i + 512), 64); tail = f.slice(512);
-        const r = await net.run({ input: new ort.Tensor('float32', f, [1, 576]), state, sr }); state = r.stateN; top = Math.max(top, r.output.data[0]);
-      }
-      rest = x.slice(i); on = top > (on ? .35 : .5); return on;
-    };
+export const loadVoiceDetector = () => loading ??= new Promise((ok, no) => {
+  const w = new Worker('/ear.js', { type: 'module' }), wait = new Map(); let n = 0, ears = 0;
+  const lost = m => { w.terminate(); for (const f of wait.values()) f(); wait.clear(); loading = null; no(Error(m || 'The voice detector did not start')); };
+  w.onerror = e => lost(e.message); w.onmessage = ({ data: d }) => {
+    if (d.failed) return lost(d.failed); if (d.ready) return ok(() => { const ear = ++ears; return b => new Promise(f => { const k = ++n; wait.set(k, f); w.postMessage({ ear, n: k, b }); }); });
+    wait.get(d.n)?.(d.on); wait.delete(d.n);
   };
-  await make()(new Float32Array(1600)); return make; // warm up
-})().catch(e => { loading = null; throw e; });
+});
 
 // pause/longest/min are in 0.1 s blocks. onClip gets the audio, onLevel gets (level, in a clip, voice now).
 export function segmenter({ pause = 7, longest = 120, min = 0, hardPause = pause, onClip, onLevel }) {

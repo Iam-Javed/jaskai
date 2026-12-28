@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 3.20.0 | A new logo: a j whose hook is a smile. Smoother screens on slow phones |
 | 3.19.0 | The male voice has its scene: a man who works at his desk while he talks with you |
 | 3.18.0 | Voice calls can show a person busy with something while talking, full screen. The still face with moving lips is gone |
 | 3.17.0 | A lifelike face in voice calls: it blinks, breathes and moves its lips with the voice. The circle of light is still there in Settings |
