@@ -7,6 +7,16 @@
     }
   },
   "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/v1/chat/completions",
+      "destination": "/api/ask?v1=1"
+    },
+    {
+      "source": "/v1/models",
+      "destination": "/api/ask?v1=1"
+    }
+  ],
   "regions": [
     "bom1"
   ],

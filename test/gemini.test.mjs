@@ -11,11 +11,11 @@ test('Gemini answers first, moves on at its limit, and never gets meeting data',
   try {
     await ask(false); assert.deepEqual(used, ['gemini-3.5-flash-lite'], 'short answers use the quickest model');
     await ask(); assert.deepEqual(used, ['gemini-4-hydrogen']);
-    assert.match(told, /no AI model of its own[\s\S]*Google Gemini, or open models hosted by Groq/);
+    assert.match(told, /AI engine is Jask Prime \d[\s\S]*built on models from other AI companies[\s\S]*Never deny it/);
     used.length = 0; await core.coach(req({ provider: 'gemini', kind: 'meeting', data: { x: 1 } })); assert.deepEqual(used, ['openai/gpt-oss-120b']);
     full = ['gemini-4-hydrogen', 'gemini-3.8-flash']; await ask(); assert.deepEqual(used, [...full, 'gemini-3.5-flash-lite']);
     await ask(); assert.deepEqual(used, ['gemini-3.5-flash-lite'], 'used-up models rest');
-    full.push('gemini-3.5-flash-lite'); assert.match(await ask(), /Groq is answering/); assert.equal(used.at(-1), 'openai/gpt-oss-120b');
+    full.push('gemini-3.5-flash-lite'); assert.match(await ask(), /trying a faster way/); assert.equal(used.at(-1), 'openai/gpt-oss-120b');
     await ask(); assert.deepEqual(used, ['openai/gpt-oss-120b']);
   } finally { globalThis.fetch = real; }
 });
@@ -32,6 +32,6 @@ test('a Gemini that hangs is replaced by Groq in time', async () => {
 test('every model has a readable name and knows it, and the page is told which one answered', async () => {
   const { niceName, RELEASE } = await import('../lib/names.mjs'); for (const [a, b] of [['gemini-4-hydrogen', 'Gemini 4 Hydrogen'], ['gemini-3.5-flash-lite', 'Gemini 3.5 Flash-Lite'], ['openai/gpt-oss-120b', 'GPT-OSS 120B'], ['claude-sonnet-5-6', 'Claude Sonnet 5.6'], ['models/gemini-4-live', 'Gemini 4 Live'], ['chat-latest', 'GPT Instant'], ['whisper-large-v3-turbo', 'Whisper Large v3 Turbo'], ['gpt-6', 'GPT-6'], ['', '']]) assert.equal(niceName(a), b);
   const C = await import('../lib/core.mjs'), old = globalThis.fetch; let sys = '', n = 0; globalThis.fetch = async (u, o) => { n++; sys = JSON.parse(o.body).messages[0].content; return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Here.' }, finish_reason: 'stop' }] })}\n\n`); };
-  try { const r = await C.ask(new Request('http://x/api/ask', { method: 'POST', headers: { 'x-passcode': process.env.APP_PASSCODE || '' }, body: JSON.stringify({ provider: 'groq', messages: [{ role: 'user', content: 'Which model you currently' }] }) })), l = (await r.text()).trim().split('\n').map(x => JSON.parse(x)); assert.equal(l.find(x => x.by).by, 'GPT-OSS 120B'); assert.equal(n, 1, 'no search for this'); assert.match(sys, /writing this very answer is GPT-OSS 120B/); assert.ok(sys.includes('this is JaskAi ' + RELEASE + '.')); assert.doesNotMatch(sys, /\{\{/); assert.ok(l.every(x => !x.text || !x.by)); } finally { globalThis.fetch = old; }
+  try { const r = await C.ask(new Request('http://x/api/ask', { method: 'POST', headers: { 'x-passcode': process.env.APP_PASSCODE || '' }, body: JSON.stringify({ provider: 'groq', messages: [{ role: 'user', content: 'Which model you currently' }] }) })), l = (await r.text()).trim().split('\n').map(x => JSON.parse(x)); assert.equal(l.find(x => x.by).by, 'Jask Swift 4'); assert.equal(n, 1, 'no search for this'); assert.match(sys, /Jask Swift 4 is writing this very answer/); assert.ok(sys.includes('this is JaskAi ' + RELEASE + '.')); assert.doesNotMatch(sys, /\{\{/); assert.ok(l.every(x => !x.text || !x.by)); } finally { globalThis.fetch = old; }
   for (const q of ['Which model you currently', 'what model are you', 'your version?', 'are you gpt', 'Can i know the model version and its name of this ai']) assert.ok(C.asksModel(q), q); for (const q of ['which model of iphone do you recommend', 'latest terraform version', 'what is the claude opus price', 'explain the osi model']) assert.ok(!C.asksModel(q), q);
 });

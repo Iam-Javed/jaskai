@@ -79,7 +79,7 @@
   <button type="button" class="chip m-ask" id="agentOn" title="Switch Agent off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg>Agent<i aria-hidden="true">×</i></button>
   <div class="field nomeet">
     <div id="plus" role="menu" hidden>
-      <button type="button" role="menuitem" id="pPhoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7z"/></svg><span>Photo or camera<small>Google’s free AI looks at it</small></span></button>
+      <button type="button" role="menuitem" id="pPhoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7z"/></svg><span>Photo or camera<small>An outside AI service looks at it</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pRes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21M7.500 10.500h6M10.500 7.500v6"/></svg><span>Deep research<small>Reads many pages, writes a report</small></span></button>
       <button type="button" role="menuitem" id="pBots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c.6-4 4-6 8-6s7.400 2 8 6"/></svg><span>Assistants<small>Interviewer, teacher or your own</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
@@ -106,9 +106,9 @@
 <dialog id="set" aria-label="Settings">
   <div class="grab"></div>
   <div class="head"><h2>Settings</h2><button class="link" data-close>Done</button></div>
-  <div class="group" id="provBox" hidden><span>Answers from<small id="provNote" hidden>Google may use what you ask on its free plan. Leave out client data. Recordings, Meeting and Practice do not go to it</small></span><div class="seg" id="prov" role="group"></div></div>
+  <div class="group" id="provBox" hidden><span>Answers from<small id="provNote" hidden>An outside AI service may use what you ask here to improve. Leave out client data. Recordings, Meeting and Practice do not go to it</small></span><div class="seg" id="prov" role="group"></div></div>
   <div class="group"><span>Answer length</span><div class="seg" id="len" role="group"><button data-v="short">Short</button><button data-v="full">Detailed</button></div></div>
-  <div class="group" id="hearBox" hidden><span>Hearing<small>Accurate uses your daily limit. Voice goes to Google’s free AI, which may use it. Private chats, recordings, Meeting and Practice do not</small></span><div class="seg" id="hearBy" role="group"><button data-v="ai">Accurate</button><button data-v="browser">Browser</button></div></div>
+  <div class="group" id="hearBox" hidden><span>Hearing<small>Accurate uses your daily limit. Voice goes to an outside AI service, which may use it. Private chats, recordings, Meeting and Practice do not</small></span><div class="seg" id="hearBy" role="group"><button data-v="ai">Accurate</button><button data-v="browser">Browser</button></div></div>
   <label class="group col"><span>Words it should know<small>Names and project terms, separated by commas</small></span><input id="terms" maxlength="300" placeholder="Client, project and tool names"></label>
   <label class="group"><span>Spoken language</span><select id="lang"><option value="auto">Any language</option><option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="te-IN">Telugu</option><option value="hi-IN">Hindi</option><option value="ta-IN">Tamil</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="bn-IN">Bengali</option><option value="gu-IN">Gujarati</option><option value="pa-IN">Punjabi</option><option value="ur-IN">Urdu</option><option value="or-IN">Odia</option><option value="as-IN">Assamese</option><option value="ne-NP">Nepali</option><option value="si-LK">Sinhala</option><option value="ar-SA">Arabic</option><option value="fa-IR">Persian</option><option value="tr-TR">Turkish</option><option value="ru-RU">Russian</option><option value="uk-UA">Ukrainian</option><option value="pl-PL">Polish</option><option value="de-DE">German</option><option value="fr-FR">French</option><option value="es-ES">Spanish</option><option value="pt-BR">Portuguese</option><option value="it-IT">Italian</option><option value="nl-NL">Dutch</option><option value="sv-SE">Swedish</option><option value="el-GR">Greek</option><option value="he-IL">Hebrew</option><option value="sw-KE">Swahili</option><option value="zh-CN">Chinese</option><option value="ja-JP">Japanese</option><option value="ko-KR">Korean</option><option value="th-TH">Thai</option><option value="vi-VN">Vietnamese</option><option value="id-ID">Indonesian</option><option value="ms-MY">Malay</option><option value="fil-PH">Filipino</option></select></label>
   <label class="group col"><span>Your name<small>To spot questions meant for you</small></span><input id="name" autocomplete="given-name" maxlength="60"></label>
@@ -116,6 +116,8 @@
   <label class="group"><span>Answer when I pause<small>Off: the text waits for you to press send</small></span><input type="checkbox" class="sw" id="auto" checked></label>
   <label class="group" id="webBox"><span>Search the web<small>For prices, news and other current facts</small></span><input type="checkbox" class="sw" id="web" checked></label>
   <label class="group"><span>Privacy screen<small>Covers your chats and answers while you use another window, so a shared screen does not show them. JaskAi itself stays visible</small></span><input type="checkbox" class="sw" id="cover"></label>
+
+  <div class="group"><span>Where your data goes<small>Which companies receive what</small></span><button type="button" class="btn" id="dataSet">Show</button></div>
 
   <div id="acct" hidden></div>
 </dialog>
@@ -151,7 +153,7 @@
   <div class="grab"></div>
   <div class="head"><h2 id="aboutV">JaskAi</h2><button class="link" id="aboutX">Done</button></div>
   <ul id="aboutL"></ul>
-  <p class="fine">JaskAi is the app. The AI models are made by other companies, and JaskAi picks one for each question. The one that answered is named under the answer.</p>
+  <p class="fine">Jask is JaskAi’s own engine. It is built on models from other AI companies and picks one for each question. <button type="button" class="link" id="dataAbout">Where your data goes</button></p>
 </dialog>
 
 <dialog id="bots" class="sheet" aria-label="Assistants">
@@ -167,17 +169,36 @@
   <div id="stBox"></div>
 </dialog>
 
+<dialog id="data" class="sheet" aria-label="Where your data goes">
+  <div class="grab"></div>
+  <div class="head"><h2>Where your data goes</h2><button class="link" id="dataX">Done</button></div>
+  <p class="fine">JaskAi sends only what is needed for an answer. These companies receive it:</p>
+  <ul class="datal"><li><b>Google (Gemini, free plan)</b> gets questions, photos, voice questions and voice calls. Google may use them to improve its products, and people there may read them.</li><li><b>Groq</b> gets private chats, documents, connected apps, meetings and practice, and answers when the first service is busy.</li><li><b>Vercel AI Gateway</b> and the companies that run its free models, such as NVIDIA, get normal questions when the first two are busy. OpenRouter, Mistral and Cloudflare do too if the app owner has added them. Some free plans may learn from what they get. Private chats never go there.</li><li><b>OpenAI or Anthropic</b> only if the app owner has switched them on for you.</li><li><b>Tavily and Wikipedia</b> get the search words when something is looked up.</li><li><b>Cloudflare or Pollinations.ai</b> get the description when you ask for a picture.</li><li><b>MongoDB Atlas and Vercel</b> store and run the app.</li></ul>
+  <p class="fine">Leave out passwords and client data. A temporary chat is not saved by JaskAi, but these services still read it to answer.</p>
+</dialog>
+
+<dialog id="keys" class="sheet" aria-label="API tokens">
+  <div class="grab"></div>
+  <div class="head"><h2>API tokens</h2><button class="link" id="keysX">Done</button></div>
+  <p class="fine">Use JaskAi from your own program. A token works like a password: keep it on a server, never in a web page. Its requests count towards your daily limit.</p>
+  <div id="keyNew" hidden><p><b>Copy it now.</b> It is not shown again.</p><code id="keyText"></code><button type="button" class="btn green-btn" id="keyCopy">Copy token</button></div>
+  <p class="bad" id="keysErr" role="status"></p>
+  <div id="keyList"></div>
+  <form id="keyForm"><input id="keyName" maxlength="40" placeholder="Name, such as My website" aria-label="Name of the new token" autocomplete="off"><button class="btn green-btn">Make a token</button></form>
+  <details class="cited"><summary>How to use it</summary><pre id="keyHow"></pre></details>
+</dialog>
+
 <dialog id="docs" class="sheet" aria-label="My documents">
   <div class="grab"></div>
   <div class="head"><h2>My documents</h2><button class="link" id="docX">Done</button></div>
-  <p class="fine">Ask normally and JaskAi finds the right passage by itself. Up to 25 files of 4 MB. They are stored encrypted and never go to Google’s free AI. Check that you may share a work file before adding it.</p>
+  <p class="fine">Ask normally and JaskAi finds the right passage by itself. Up to 25 files of 4 MB. They are stored encrypted and only go to a service that does not train on them. Check that you may share a work file before adding it.</p>
   <p class="bad" id="docErr" role="status"></p>
   <div id="docList"></div>
   <button type="button" class="btn green-btn" id="docAdd">Add a document</button>
 </dialog>
 
 <dialog id="ok" aria-label="Before you start">
-  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to <span id="sttName">OpenAI</span> to become text, and the text goes to an AI service. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
+  <div class="okbox"><h2>Before you start</h2><p>The call audio goes to an outside speech service to become text, and the text goes to an AI service. Tell the people on the call, and check that your company allows it.</p><button class="btn green-btn" id="okGo">They know, start</button><button class="link" id="okNo">Cancel</button></div>
 </dialog>
 
 <dialog id="auth" class="full" aria-label="Sign in">
@@ -194,7 +215,7 @@
       <button class="btn green-btn big" id="aGo">Sign in</button>
     </form>
     <button type="button" class="link" id="aLater" hidden>Not now, keep looking around</button>
-    <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service. JaskAi remembers what you tell it about yourself, and you can see or delete that in Settings. What you say about JaskAi itself may reach the app owner as a suggestion, without your name. Voice questions and voice conversations go to Google’s free AI, which may use them to improve its products.</p>
+    <p class="fine">JaskAi saves your account and settings, and your questions, answers and practice replies for 90 days. The app owner can see them. Meeting captions are not saved. For live facts, a search query goes to a web search service. JaskAi remembers what you tell it about yourself, and you can see or delete that in Settings. What you say about JaskAi itself may reach the app owner as a suggestion, without your name. Questions, photos and voice go to outside AI services, and one of them may use them to improve its products. <button type="button" class="link" id="dataSign">Where your data goes</button></p>
   </div>
   <div class="card" id="waitBox" hidden>
     <img src="/icon-192.png?v=4" alt=""><h2>Is it you?</h2><p class="sub" id="wText"></p>

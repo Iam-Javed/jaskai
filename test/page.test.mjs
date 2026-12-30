@@ -12,6 +12,10 @@ test('every script can be read, and everything it imports exists', () => {
     for (const m of text[f].matchAll(/import \{([^}]+)\} from '\.\/([\w.-]+)'/g)) { assert.ok(text[m[2]], `${f} imports ${m[2]}, which is missing`); const has = names(text[m[2]]); for (const x of m[1].split(',').map(x => x.trim().split(/ as /)[0]).filter(Boolean)) assert.ok(has.has(x) || new RegExp(`export (?:const|let) [^\\n]*(?<![\\w$.])${x.replace('$', '\\$')} = `).test(text[m[2]]), `${f} imports ${x} from ${m[2]}, which does not export it`); }
   }
 });
+test('nothing of app.js is used without importing it', () => {
+  const shared = [...text['app.js'].matchAll(/^export (?:async )?(?:function|const|let) ([\w$]+)/gm)].map(m => m[1]).filter(x => ['allowed', 'say', 'save', 'post', 'openChat', 'saveFile', 'isTemp', 'cfg', 'opt', 'hooks'].includes(x));
+  for (const f of files) if (f !== 'app.js' && f !== 'sw.js') for (const x of shared) { const code = text[f].replace(/\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''"); if (new RegExp(`(?<![\\w.$])${x}(?=[(.])`).test(code) && !new RegExp(`(?:function|const|let|,|\\() *${x}\\b(?=[ =(,)])`).test(code)) assert.match(text[f], new RegExp(`import \\{[^}]*\\b${x}\\b[^}]*\\} from`), `${f} uses ${x} without importing it`); }
+});
 test('every id the scripts look up is in the page, once', () => {
   const ids = [...html.matchAll(/\sid="([\w-]+)"/g)].map(m => m[1]), seen = new Set(ids); assert.equal(ids.length, seen.size, 'an id is there twice');
   for (const f of files) for (const m of text[f].matchAll(/(?<![\w.])\$\('([\w-]+)'\)/g)) assert.ok(seen.has(m[1]), `${f} looks for #${m[1]}`);

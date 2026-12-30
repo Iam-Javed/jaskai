@@ -90,7 +90,7 @@ async function explain() {
   explaining = false; if (lines.some(x => x.done && !x.sent)) plan();
 }
 let want = 'tab';
-const begin = src => { want = src; if (agreed) start(src); else { $('sttName').textContent = cfg?.stt || 'the speech-to-text service'; $('ok').showModal(); } };
+const begin = src => { want = src; if (agreed) start(src); else { $('ok').showModal(); } };
 $('okGo').onclick = () => { agreed = true; $('ok').close(); start(want); }; $('okNo').onclick = () => $('ok').close();
 $('tab').onclick = () => cap ? stopCapture() : begin('tab'); $('room').onclick = () => begin('mic');
 $('capCopy').onclick = e => copy(() => lines.map(x => x.text).join('\n'))(e.target);

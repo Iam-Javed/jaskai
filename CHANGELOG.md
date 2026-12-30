@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.1.0 | JaskAi’s engine has its own names: Jask Prime, Swift, Voice, Vision and Max. JaskAi makes its own API tokens for other programs, and "Where your data goes" lists every service in one place. When the free limits are used up, more free AI services take over by themselves |
 | 4.0.2 | Improve starts right after each update of the app, and removes its own finished branches |
 | 4.0.1 | Tests use invented company names |
 | 4.0.0 | JaskAi 4. Ask about photos, Deep research with numbered sources, assistants (mock interviewer, teacher, English partner or your own), apps and games that open in the chat, tables and charts, temporary chats, Listen, Edit and Save as Word. Admin has Improve: JaskAi writes and tests its own updates, and the super admin releases them with one tap |

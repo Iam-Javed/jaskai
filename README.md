@@ -20,6 +20,12 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Apps:** "make a tic tac toe game" gives a page that opens in the chat, in a sealed frame without network, and can be saved as a file. Answers can also hold tables and small charts, be read aloud, and be saved for Word.
 
+**Jask engine:** answers come from Jask Prime (best), Jask Swift (quickest), Jask Voice, Jask Vision and Jask Max. This is JaskAi's own system for picking a model for each question; it is built on models from other AI companies, which are listed in the app under Settings, *Where your data goes*.
+
+**When a free limit is used up:** the next free service answers: Gemini, Groq, then free models on Vercel's AI Gateway (no key needed), OpenRouter, Mistral and Cloudflare if their keys are set. Private chats stay with Groq.
+
+**API tokens:** people with the "API tokens" privilege make tokens (`jsk_…`) in Settings and use JaskAi from their own programs: `POST /v1/chat/completions` with `jask-swift-4` or `jask-prime-4`, streamed or not. Only a fingerprint of a token is stored. The keys of the services behind it never leave the server. 20 requests a minute, and each counts towards the person's daily limit.
+
 **Temporary chat:** not saved in the browser, the log or the memory. The AI services still read it to answer.
 
 **It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and prepares the update. Nothing goes live until the super admin taps Release, and the newest update can be taken back. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.

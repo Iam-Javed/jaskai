@@ -8,7 +8,7 @@ test('GPT Instant answers with the current model, hearing stays free', async () 
   const real = globalThis.fetch, sent = [];
   globalThis.fetch = async (u, o) => { sent.push([String(u), o.body]); return String(u).includes('/audio/') ? new Response('{"text":"hi there"}') : new Response('data: {"type":"response.output_text.delta","delta":"**Yes.** Done."}\n\ndata: {"type":"response.completed","response":{"output":[]}}\n\n'); };
   try {
-    const c = await (await core.config(new Request('http://x/', { headers: { 'x-passcode': 'x' } }))).json(); assert.deepEqual(c.providers.map(p => p.label), ['GPT Instant', 'Groq (free)']); assert.equal(c.stt, 'Groq');
+    const c = await (await core.config(new Request('http://x/', { headers: { 'x-passcode': 'x' } }))).json(); assert.deepEqual(c.providers.map(p => p.label), ['Jask Max 4', 'Jask Swift 4']); assert.doesNotMatch(JSON.stringify(c.models), /gpt|groq/i);
     assert.match(await (await core.ask(req({ provider: 'openai', messages: [{ role: 'user', content: 'What is a token?' }] }))).text(), /Yes/);
     const b = JSON.parse(sent[0][1]); assert.match(sent[0][0], /api\.openai\.com\/v1\/responses/); assert.equal(b.model, 'chat-latest'); assert.equal(b.store, false);
     await core.transcribe(new Request('http://x/', { method: 'POST', headers: { 'x-passcode': 'x', 'x-use': 'ask' }, body: 'x' })); assert.match(sent.at(-1)[0], /groq/);
