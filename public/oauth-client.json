@@ -1,0 +1,10 @@
+{
+  "client_id": "https://jaskai.vercel.app/oauth-client.json",
+  "client_name": "JaskAi",
+  "client_uri": "https://jaskai.vercel.app",
+  "logo_uri": "https://jaskai.vercel.app/icon-192.png",
+  "redirect_uris": ["https://jaskai.vercel.app/api/connect"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}

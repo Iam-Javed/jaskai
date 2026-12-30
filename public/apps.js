@@ -1,4 +1,4 @@
-// Connectors: Jira, Bitbucket, Google Calendar and WhatsApp. Keys go straight to the server and are never kept in the browser.
+// Connectors: Jira, Bitbucket, Google Calendar, WhatsApp, and every app that speaks the open MCP standard. Keys go straight to the server and are never kept in the browser.
 import { $, el, cfg, post, allowed, shareChat, hooks, say } from './app.js';
 import { closeMenu } from './side.js';
 const TOKENS = 'https://id.atlassian.com/manage-profile/security/api-tokens';
@@ -10,8 +10,8 @@ const APPS = [
   { id: 'calendar', name: 'Google Calendar', what: 'See your meetings and free time, prepare new events', ask: '"What is on my calendar tomorrow?"' },
   { id: 'whatsapp', name: 'WhatsApp', what: 'Add your number, then ask for any message', ask: '"WhatsApp Amma that I will reach by 8"' },
 ];
-const list = $('appsList'), box = $('apps'); let have = [], google = false, click = [], setup = '', shown = '';
-const call = async b => { const r = await (await post('connect', b)).json(); ({ apps: have, google } = r); click = r.click || []; setup = r.setup || ''; };
+const list = $('appsList'), box = $('apps'); let have = [], google = false, click = [], setup = '', shown = '', more = [], catalog = [];
+const call = async b => { const r = await (await post('connect', b)).json(); ({ apps: have, google } = r); click = r.click || []; setup = r.setup || ''; more = r.more || []; catalog = r.catalog || catalog; };
 const tell = (t, good) => { $('appsErr').textContent = t; $('appsErr').className = good ? 'good' : 'bad'; };
 const button = (t, f, c = 'btn') => { const b = el('button', c, t); b.type = 'button'; b.onclick = () => f(b); return b; };
 const link = (t, to, c = 'btn') => { const k = el('a', c, t); k.href = to; return k; };
@@ -37,6 +37,15 @@ function form(a) {
   f.append(ol); for (const [k, label, hint, kind] of a.fields) { const l = el('label', '', label), i = inputs[k] = el('input'); i.placeholder = hint; i.required = true; i.maxLength = k === 'token' ? 1000 : 200; i.type = k === 'token' ? 'password' : k === 'email' ? 'email' : 'text'; i.autocomplete = k === 'token' ? 'off' : kind === 'email' ? 'email' : 'off'; i.autocapitalize = 'none'; i.spellcheck = false; if (k === 'email') i.value = cfg?.user?.email || ''; l.append(i); f.append(l); }
   f.append(go); f.onsubmit = async e => { e.preventDefault(); go.disabled = true; go.textContent = 'Checking…'; tell(''); try { await call({ do: 'link', app: a.id, ...Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value])) }); shown = ''; draw(); tell(a.name + ' is connected. Try asking: ' + a.ask, true); } catch (x) { tell(x.message); go.disabled = false; go.textContent = 'Connect ' + a.name; } box.scrollTop = 0; }; return f;
 }
+// The apps of the catalog and the person's own ones. The login happens on the app's own page.
+async function join(b, x) { x.disabled = true; const t = x.textContent; x.textContent = 'Opening…'; tell(''); try { const r = await (await post('connect', { do: 'mcp', ...b })).json(); if (r.to && /^https:\/\//.test(r.to)) { location.href = r.to; return; } more = r.more || more; shown = ''; draw(); tell(`${r.done} is connected. Ask about it by name, or switch on Agent.`, true); } catch (e) { tell(e.message); x.disabled = false; x.textContent = t; } box.scrollTop = 0; }
+function others() {
+  const known = new Set(catalog.map(a => a.id)), all = [...catalog, ...more.filter(m => !known.has(m.app)).map(m => ({ id: m.app, name: m.name, what: 'Added by you' }))];
+  const rows = all.map(a => { const c = more.find(m => m.app === a.id), on = c && !c.broken, d = el('div', 'app'), line = d.appendChild(el('div', 'line')), t = line.appendChild(el('span')); t.append(el('b', '', a.name), el('small', '', a.what)); if (c) t.append(el('small', on ? 'on' : 'off', on ? `Connected, ${c.tools} ways to read` : 'Access ended. Connect it again.'));
+    if (c) line.append(sure('Remove', async () => { await call({ do: 'unmcp', app: a.id }); tell(a.name + ' was removed.', true); })); if (!on) { if (a.key) { line.append(button(shown === a.id ? 'Close' : 'Connect', () => { shown = shown === a.id ? '' : a.id; draw(); })); if (shown === a.id) { const f = d.appendChild(el('form')), p = f.appendChild(el('p', 'fine', 'Make a read-only token on ')), k = link(a.name, a.key, ''); k.target = '_blank'; k.rel = 'noopener noreferrer'; p.append(k, ' and paste it here.'); const i = f.appendChild(el('input')); i.type = 'password'; i.autocomplete = 'off'; i.required = true; i.maxLength = 2000; i.placeholder = 'Token'; i.setAttribute('aria-label', a.name + ' token'); const go = f.appendChild(el('button', 'btn green-btn', 'Connect ' + a.name)); f.onsubmit = e => { e.preventDefault(); join({ app: a.id, token: i.value }, go); }; } } else if (known.has(a.id)) line.append(button('Connect', x => join({ app: a.id }, x))); } return d; });
+  const d = el('details', 'app'), f = d.appendChild(el('form')); d.prepend(el('summary', '', 'Add any other app')); d.open = shown === 'own'; const n = f.appendChild(el('input')), u = f.appendChild(el('input')), k = f.appendChild(el('input')); n.placeholder = 'Name'; n.maxLength = 40; u.placeholder = 'Its MCP address, https://…'; u.type = 'url'; u.required = true; u.maxLength = 400; k.placeholder = 'Token, only if it needs one'; k.type = 'password'; k.autocomplete = 'off'; k.maxLength = 2000; for (const i of [n, u, k]) i.setAttribute('aria-label', i.placeholder); const go = f.appendChild(el('button', 'btn green-btn', 'Connect')); f.append(el('small', '', 'Add only apps you trust. JaskAi uses only what reads, never what changes something.')); f.onsubmit = e => { e.preventDefault(); shown = 'own'; join({ app: 'own', name: n.value, url: u.value, token: k.value }, go); };
+  return [el('h3', 'apph', 'More apps'), ...rows, d];
+}
 function draw() {
   const both = click.length === 2, off = both && ['jira', 'bitbucket'].some(k => !have.find(x => x.kind === k && !x.broken)), top = [];
   if (off) { const d = el('div', 'app one'); d.append(link('Connect Jira and Bitbucket', '/api/atlassian', 'btn green-btn'), el('small', '', 'Sign in to Atlassian once and press Accept. Nothing to copy or paste.')); top.push(d); }
@@ -52,7 +61,7 @@ function draw() {
     else if (click.includes(a.id)) { if (!off) line.append(link('Connect', '/api/atlassian?only=' + a.id)); }
     else { line.append(button(shown === a.id ? 'Close' : 'Connect', () => { shown = shown === a.id ? '' : a.id; draw(); list.querySelector('form input')?.focus({ preventScroll: true }); })); if (shown === a.id) d.append(form(a)); }
     return d;
-  }));
+  }), ...others());
 }
 async function openApps(note = '', good = false) {
   closeMenu(); if (cfg?.user?.guest) return hooks.onTrial('Sign in to use Connectors.'); if (!allowed('connect')) return say('Connectors are locked for your account. The app owner can switch them on.', 1);
@@ -64,5 +73,5 @@ box.addEventListener('click', e => { if (e.target === box) box.close(); });
 $('waFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { if (f.size > 20e6) throw Error('That file is too large.'); const t = await f.text(); if (!/^\W*\[?\d{1,4}[\/.-]\d{1,2}[\/.-]\d{2,4},?\s/m.test(t)) throw Error('That is not a WhatsApp export. In the chat: More, Export chat, Without media, then pick the .txt file.'); box.close(); shareChat(f.name.replace(/\.txt$/i, '').replace(/^WhatsApp Chat (with|-) /i, '').slice(0, 60), t.slice(-60_000)); } catch (x) { tell(x.message); } };
 // Back from Google
 const SAY = { calendar: ['Google Calendar is connected. Try asking: "What is on my calendar tomorrow?"', true], cancelled: ['Google Calendar was not connected.'], scope: ['Google did not give calendar access. Tick the calendar box on the Google page and try again.'], no: ['Sign in first, then connect.'],
-  atlassian: ['Jira and Bitbucket are connected. Try asking: "What are my open tickets?"', true], jira: ['Jira is connected. Try asking: "What are my open tickets?"', true], bitbucket: ['Bitbucket is connected. Try asking: "Any open pull requests in my repo?"', true], again: ['That login page was too old. Press Connect again.'], setup: ['One-click login is not set up in this app yet.'], atcancelled: ['Nothing was connected.'], atfailed: ['Atlassian did not finish the login. Your company may need to approve the app, or press Connect again.'] };
+  atlassian: ['Jira and Bitbucket are connected. Try asking: "What are my open tickets?"', true], jira: ['Jira is connected. Try asking: "What are my open tickets?"', true], bitbucket: ['Bitbucket is connected. Try asking: "Any open pull requests in my repo?"', true], app: ['Connected. Ask about it by name, such as "what is new in my Notion?"', true], appfailed: ['That app did not finish the login. Press Connect again, or try later.'], again: ['That login page was too old. Press Connect again.'], setup: ['One-click login is not set up in this app yet.'], atcancelled: ['Nothing was connected.'], atfailed: ['Atlassian did not finish the login. Your company may need to approve the app, or press Connect again.'] };
 const back = new URLSearchParams(location.search).get('connect'); if (Object.hasOwn(SAY, back || '')) { history.replaceState(null, '', '/'); let n = 0; const t = setInterval(() => { if (cfg?.user || ++n > 60) { clearInterval(t); if (cfg?.user) openApps(...SAY[back]); } }, 200); }

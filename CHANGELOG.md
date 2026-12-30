@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.3.0 | 15 more connectors, such as Notion, GitHub, Linear, Canva, Figma and Zapier, and any other app that speaks the open MCP standard. Everybody sees API tokens; making one needs the plan |
 | 4.2.0 | JaskAi releases its own page updates by itself after all checks, and takes a bad one back by itself. Changes to server code still wait for the super admin |
 | 4.1.0 | JaskAi’s engine has its own names: Jask Prime, Swift, Voice, Vision and Max. JaskAi makes its own API tokens for other programs, and "Where your data goes" lists every service in one place. When the free limits are used up, more free AI services take over by themselves |
 | 4.0.2 | Improve starts right after each update of the app, and removes its own finished branches |

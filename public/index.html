@@ -173,7 +173,7 @@
   <div class="grab"></div>
   <div class="head"><h2>Where your data goes</h2><button class="link" id="dataX">Done</button></div>
   <p class="fine">JaskAi sends only what is needed for an answer. These companies receive it:</p>
-  <ul class="datal"><li><b>Google (Gemini, free plan)</b> gets questions, photos, voice questions and voice calls. Google may use them to improve its products, and people there may read them.</li><li><b>Groq</b> gets private chats, documents, connected apps, meetings and practice, and answers when the first service is busy.</li><li><b>Vercel AI Gateway</b> and the companies that run its free models, such as NVIDIA, get normal questions when the first two are busy. OpenRouter, Mistral and Cloudflare do too if the app owner has added them. Some free plans may learn from what they get. Private chats never go there.</li><li><b>OpenAI or Anthropic</b> only if the app owner has switched them on for you.</li><li><b>Tavily and Wikipedia</b> get the search words when something is looked up.</li><li><b>Cloudflare or Pollinations.ai</b> get the description when you ask for a picture.</li><li><b>MongoDB Atlas and Vercel</b> store and run the app.</li></ul>
+  <ul class="datal"><li><b>Google (Gemini, free plan)</b> gets questions, photos, voice questions and voice calls. Google may use them to improve its products, and people there may read them.</li><li><b>Groq</b> gets private chats, documents, connected apps, meetings and practice, and answers when the first service is busy.</li><li><b>Vercel AI Gateway</b> and the companies that run its free models, such as NVIDIA, get normal questions when the first two are busy. OpenRouter, Mistral and Cloudflare do too if the app owner has added them. Some free plans may learn from what they get. Private chats never go there.</li><li><b>Apps you connect</b>, such as Notion, get what JaskAi searches for in them.</li><li><b>OpenAI or Anthropic</b> only if the app owner has switched them on for you.</li><li><b>Tavily and Wikipedia</b> get the search words when something is looked up.</li><li><b>Cloudflare or Pollinations.ai</b> get the description when you ask for a picture.</li><li><b>MongoDB Atlas and Vercel</b> store and run the app.</li></ul>
   <p class="fine">Leave out passwords and client data. A temporary chat is not saved by JaskAi, but these services still read it to answer.</p>
 </dialog>
 
@@ -181,6 +181,7 @@
   <div class="grab"></div>
   <div class="head"><h2>API tokens</h2><button class="link" id="keysX">Done</button></div>
   <p class="fine">Use JaskAi from your own program. A token works like a password: keep it on a server, never in a web page. Its requests count towards your daily limit.</p>
+  <div class="keylock" id="keyLock" hidden><b>🔒 Not in your plan</b><p>API tokens need an API subscription. The app owner can switch it on for your account.</p></div>
   <div id="keyNew" hidden><p><b>Copy it now.</b> It is not shown again.</p><code id="keyText"></code><button type="button" class="btn green-btn" id="keyCopy">Copy token</button></div>
   <p class="bad" id="keysErr" role="status"></p>
   <div id="keyList"></div>
