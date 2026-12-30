@@ -28,7 +28,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Temporary chat:** not saved in the browser, the log or the memory. The AI services still read it to answer.
 
-**It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and prepares the update. Nothing goes live until the super admin taps Release, and the newest update can be taken back. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.
+**It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and opens the page in a real browser. Updates of the page then go live by themselves; changes to server code wait for the super admin's tap. After a release the live app is checked, and a bad update is taken back at once. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.
 
 **Links:** paste a link in a question and JaskAi reads it first. Web pages, files, commits, pull requests and whole repositories on GitHub, GitLab and Bitbucket work when they are public. A repository is fetched into memory, kept for 10 minutes and never saved. For long content it reads the parts closest to the question.
 

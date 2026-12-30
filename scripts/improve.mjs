@@ -76,11 +76,14 @@ async function app(body, tries = 5) {
 function sealed(root) {
   const box = join(TMP, 'box'); sh('docker', ['run', '--rm', '-v', `${TMP}:/t`, 'node:24-slim', 'rm', '-rf', '/t/box']); cpSync(root, box, { recursive: true, filter: f => !/[\\/]\.git($|[\\/])/.test(f) }); sh('chmod', ['-R', 'a+rwX', box]);
   const r = spawnSync('docker', ['run', '--rm', '--network', 'jaskai-box', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '3g', '--pids-limit', '600', '--user', '1000', '-v', `${box}:/app`, '-w', '/app', '-e', 'TEST_MONGODB_URI=mongodb://jaskai-mongo:27017', 'node:24-slim', 'node', '--test'], { encoding: 'utf8', maxBuffer: 1e8, timeout: 420_000 }), all = (r.stdout || '') + (r.stderr || '');
-  if (r.status === 0) return { ok: true }; const bad = all.split('\n').filter(l => !/^\s*(ok \d|# Subtest|duration_ms|type:|\.\.\.|---|1\.\.)/.test(l)); const at = bad.findIndex(l => /not ok|✖/.test(l)); return { ok: false, text: (r.error ? r.error.message + '\n' : '') + bad.slice(Math.max(0, at)).join('\n').slice(0, 7000) };
+  if (r.status === 0) return opens(box); const bad = all.split('\n').filter(l => !/^\s*(ok \d|# Subtest|duration_ms|type:|\.\.\.|---|1\.\.)/.test(l)); const at = bad.findIndex(l => /not ok|✖/.test(l)); return { ok: false, text: (r.error ? r.error.message + '\n' : '') + bad.slice(Math.max(0, at)).join('\n').slice(0, 7000) };
 }
+// All tests pass: does the page really open? A browser looks at it, in the same kind of box.
+function opens(box) { const r = spawnSync('docker', ['run', '--rm', '--network', 'none', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges', '--memory', '3g', '--pids-limit', '800', '--shm-size', '512m', '--user', '1000', '-e', 'HOME=/tmp', '-v', `${box}:/app:ro`, '-w', '/app', PAGE, 'node', 'scripts/opens.mjs'], { encoding: 'utf8', maxBuffer: 1e8, timeout: 120_000 }); return r.status === 0 ? { ok: true } : { ok: false, text: 'The page does not open properly in a browser:\n' + ((r.stdout || '') + (r.stderr || '')).slice(-3000) }; }
+const PAGE = 'mcr.microsoft.com/playwright:v1.56.0-noble';
 const git = (...a) => sh('git', a, WORK), bot = ['-c', 'user.name=JaskAi', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', '-c', 'core.hooksPath=/dev/null'];
 const RUN = {
-  async next() { const j = await app({ do: 'next' }); writeFileSync(JOB, JSON.stringify(j)); appendFileSync(E.GITHUB_OUTPUT || '/dev/null', `kind=${j.kind}\n`); console.log('Job:', j.kind); },
+  async next() { const j = await app({ do: 'next', only: process.argv[3] }); writeFileSync(JOB, JSON.stringify(j)); appendFileSync(E.GITHUB_OUTPUT || '/dev/null', `kind=${j.kind}\n`); console.log('Job:', j.kind); },
   async build() {
     const j = JSON.parse(readFileSync(JOB)); rmSync(WORK, { recursive: true, force: true }); cpSync(process.cwd(), WORK, { recursive: true });
     try {
@@ -100,7 +103,9 @@ const RUN = {
     } catch (e) { console.log(hide(e.message)); await app({ do: 'failed', id: j.id, why: hide(e.message) }); }
   },
   async release() { // only the exact commit that was looked at, and only on top of what it was built on
-    const j = JSON.parse(readFileSync(JOB)), here = process.cwd(); try { if (sh('git', ['rev-parse', 'HEAD']) !== j.base) return void await app({ do: 'moved', id: j.id, stale: true }); send(here, null, ['fetch', '--depth=2', remote(), j.sha]); if (sh('git', ['rev-parse', j.sha + '^']) !== j.base) throw Error('The update does not fit the app.'); send(here, `${j.sha}:refs/heads/main`); await app({ do: 'moved', id: j.id, ok: true }); console.log('Released'); }
+    const j = JSON.parse(readFileSync(JOB)), here = process.cwd(); try { if (sh('git', ['rev-parse', 'HEAD']) !== j.base) return void await app({ do: 'moved', id: j.id, stale: true }); send(here, null, ['fetch', '--depth=2', remote(), j.sha]); if (sh('git', ['rev-parse', j.sha + '^']) !== j.base) throw Error('The update does not fit the app.'); send(here, `${j.sha}:refs/heads/main`);
+      const v = JSON.parse(sh('git', ['show', j.sha + ':package.json'])).version, bad = await alive(v); if (!bad) { await app({ do: 'moved', id: j.id, ok: true }); return console.log('Released'); }
+      console.log('Taking it back:', bad); sh('git', ['checkout', '-q', '--detach', j.sha]); sh('git', [...bot, 'revert', '--no-edit', j.sha]); send(here, 'HEAD:refs/heads/main'); await app({ do: 'moved', id: j.id, why: 'It was taken back by itself: ' + bad }); }
     catch (e) { console.log(hide(e.message)); await app({ do: 'moved', id: j.id, why: 'It could not be released: ' + hide(e.message).slice(0, 200) }); }
   },
   async tidy() { // branches of updates that are released, unwanted or failed. Only its own: improve/ and 8 characters
@@ -111,6 +116,11 @@ const RUN = {
     catch (e) { console.log(hide(e.message)); await app({ do: 'moved', id: j.id, why: 'It could not be taken back: ' + hide(e.message).slice(0, 200) }); }
   },
 };
+// After a release: the new version must be there within 10 minutes, and the app must still answer. '' means all is well.
+export async function alive(version, tries = 40, wait = 15_000) {
+  let seen = false; for (let i = 0; i < tries; i++) { if (i || wait > 1000) await sleep(wait); try { const get = async p => { const r = await fetch(`${APP}${p}?t=${Date.now()}`, { signal: AbortSignal.timeout(15_000) }); return r.ok ? r.text() : ''; }; seen = (await get('/sw.js')).includes(`'jaskai-${version}'`); if (!seen) continue; for (let k = 0; k < 3; k++) { const [page, config] = await Promise.all([get('/'), get('/api/config')]); if (/id="text"/.test(page) && /"version"/.test(config)) return ''; await sleep(Math.min(wait, 5000)); } return 'the live app did not answer properly.'; } catch {} }
+  return seen ? 'the live app did not answer.' : 'the new version did not appear on the site.';
+}
 const remote = () => `https://github.com/${E.GITHUB_REPOSITORY}.git`, hide = s => String(s).replaceAll(E.GH_TOKEN || '\0', '***');
 function send(cwd, ref, args) { const h = `AUTHORIZATION: basic ${Buffer.from('x-access-token:' + E.GH_TOKEN).toString('base64')}`; try { execFileSync('git', args || ['push', remote(), ref], { cwd, encoding: 'utf8', stdio: 'pipe', env: { ...E, GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'http.https://github.com/.extraheader', GIT_CONFIG_VALUE_0: h, GIT_CONFIG_KEY_1: 'core.hooksPath', GIT_CONFIG_VALUE_1: '/dev/null' } }); } catch (e) { throw Error(String(e.stderr || e.message).slice(0, 300)); } }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) { const f = RUN[process.argv[2]]; if (!f) throw Error('Unknown step.'); await f(); }

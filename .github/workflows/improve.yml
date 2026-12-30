@@ -33,7 +33,7 @@ jobs:
         if: steps.job.outputs.kind == 'build'
         run: |
           npm ci --ignore-scripts
-          docker pull -q node:24-slim && docker pull -q mongo:8
+          docker pull -q node:24-slim && docker pull -q mongo:8 && docker pull -q mcr.microsoft.com/playwright:v1.56.0-noble
           docker network create --internal jaskai-box
           docker run -d --name jaskai-mongo --network jaskai-box mongo:8
           sleep 8
@@ -45,8 +45,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/improve.mjs push
+      - name: Look for a release
+        id: then
+        if: steps.job.outputs.kind == 'build'
+        run: node scripts/improve.mjs next release
       - name: Release
-        if: steps.job.outputs.kind == 'release'
+        if: steps.job.outputs.kind == 'release' || steps.then.outputs.kind == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/improve.mjs release
