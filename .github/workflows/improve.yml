@@ -3,6 +3,8 @@ name: Improve JaskAi
 on:
   schedule:
     - cron: '*/10 * * * *'
+  push: # right after each update of the app
+    branches: [main]
   workflow_dispatch:
 permissions: {}
 concurrency:
@@ -53,3 +55,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/improve.mjs undo
+      - name: Remove its own finished branches
+        if: steps.job.outputs.kind != 'build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/improve.mjs tidy

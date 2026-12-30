@@ -103,6 +103,9 @@ const RUN = {
     const j = JSON.parse(readFileSync(JOB)), here = process.cwd(); try { if (sh('git', ['rev-parse', 'HEAD']) !== j.base) return void await app({ do: 'moved', id: j.id, stale: true }); send(here, null, ['fetch', '--depth=2', remote(), j.sha]); if (sh('git', ['rev-parse', j.sha + '^']) !== j.base) throw Error('The update does not fit the app.'); send(here, `${j.sha}:refs/heads/main`); await app({ do: 'moved', id: j.id, ok: true }); console.log('Released'); }
     catch (e) { console.log(hide(e.message)); await app({ do: 'moved', id: j.id, why: 'It could not be released: ' + hide(e.message).slice(0, 200) }); }
   },
+  async tidy() { // branches of updates that are released, unwanted or failed. Only its own: improve/ and 8 characters
+    const { keep } = JSON.parse(readFileSync(JOB)); if (!Array.isArray(keep)) return; for (const l of sh('git', ['ls-remote', '--heads', remote(), 'refs/heads/improve/*']).split('\n').filter(Boolean)) { const ref = l.split('\t')[1], id = /^refs\/heads\/improve\/([0-9a-f]{8})$/.exec(ref)?.[1]; if (!id || keep.includes(id)) continue; try { send(process.cwd(), ':' + ref); console.log('Removed', ref); } catch (e) { console.log(hide(e.message)); } }
+  },
   async undo() {
     const j = JSON.parse(readFileSync(JOB)), here = process.cwd(); try { if (sh('git', ['rev-parse', 'HEAD']) !== j.sha) throw Error('something newer is live already'); sh('git', [...bot, 'revert', '--no-edit', j.sha]); send(here, 'HEAD:refs/heads/main'); await app({ do: 'moved', id: j.id, ok: true }); }
     catch (e) { console.log(hide(e.message)); await app({ do: 'moved', id: j.id, why: 'It could not be taken back: ' + hide(e.message).slice(0, 200) }); }
