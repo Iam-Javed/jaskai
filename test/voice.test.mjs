@@ -13,7 +13,7 @@ test('only the name and profession of the maker are known, and nothing is looked
   const ask = async q => { seen = []; return (await core.ask(new Request('http://x/', { method: 'POST', headers: { 'x-passcode': 'x' }, body: JSON.stringify({ messages: [{ role: 'user', content: q }] }) }))).text(); };
   try {
     for (const q of ['Who made you and where does he work now?', 'Latest news about Javed Basha', 'What is the email of your owner?', 'Tell me about the creator: https://javed-devops.vercel.app']) { await ask(q); assert.deepEqual(seen, ['api.groq.com'], q); }
-    assert.doesNotMatch(system, /vercel\.app|gmail|Planys|Chennai|Mahindra/i); assert.match(system, /only two things you may say about him/); assert.match(system, /honestly that you are an AI/); assert.match(system, /caring elder brother or sister/); assert.match(system, /Never show anger, ego/);
+    assert.doesNotMatch(system, /vercel\.app|gmail|Nimbus|Chennai/i); assert.match(system, /only two things you may say about him/); assert.match(system, /honestly that you are an AI/); assert.match(system, /caring elder brother or sister/); assert.match(system, /Never show anger, ego/);
     reply = 'I am an AI, not a person. I can’t give you his contact, only his name.'; assert.match(await ask('Are you human? And how do I contact your owner?'), /I am an AI, not a person/, 'the whole reply is kept');
     reply = 'LOOKUP: Javed Basha employer'; const t = await ask('Where does Javed Basha work?'); assert.deepEqual(seen, ['api.groq.com']); assert.match(t, /all I share about him/);
   } finally { globalThis.fetch = real; }

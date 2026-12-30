@@ -9,7 +9,7 @@ test('Ask hears any subject, and tries again without a language when unclear', a
   const hear = async (use, h = {}, ...r) => { sent = []; replies = r; return (await core.transcribe(new Request('http://x/', { method: 'POST', headers: { 'x-passcode': 'x', 'x-use': use, 'x-lang': 'en', ...h }, body: new Uint8Array(64000) }))).json(); };
   try {
     assert.deepEqual(await hear('ask', {}, ['how to cook rice', -.2]), { text: 'how to cook rice', sure: true }); assert.deepEqual(sent, [{ prompt: null, lang: 'en' }]);
-    await hear('ask', { 'x-terms': 'Planys' }, ['x y', -.2]); assert.equal(sent[0].prompt, 'Terms: Planys.');
+    await hear('ask', { 'x-terms': 'Nimbus' }, ['x y', -.2]); assert.equal(sent[0].prompt, 'Terms: Nimbus.');
     assert.deepEqual(await hear('ask', {}, ['wrong words', -.9], ['correct words', -.3]), { text: 'correct words', sure: true }); assert.deepEqual(sent.map(x => x.lang), ['en', null]);
     assert.deepEqual(await hear('ask', {}, ['maybe this', -.9], ['or that', -.95]), { text: 'maybe this', sure: false });
     await hear('meeting', {}, ['status update', -.9]); assert.equal(sent.length, 1); assert.match(sent[0].prompt, /Kubernetes/);

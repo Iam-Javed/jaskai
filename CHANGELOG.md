@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.0.1 | Tests use invented company names |
 | 4.0.0 | JaskAi 4. Ask about photos, Deep research with numbered sources, assistants (mock interviewer, teacher, English partner or your own), apps and games that open in the chat, tables and charts, temporary chats, Listen, Edit and Save as Word. Admin has Improve: JaskAi writes and tests its own updates, and the super admin releases them with one tap |
 | 3.23.0 | The people in voice calls are gone. The circle of light is back, as in 3.15 |
 | 3.22.0 | The female voice has a person too. Lips and jaw now move in the live picture itself, with real teeth and tongue behind them, so talking no longer looks like laughing |
