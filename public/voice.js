@@ -1,7 +1,7 @@
 // Voice mode: a spoken conversation. The microphone stays open, JaskAi answers with a voice, and it can be interrupted.
 // Two engines: live (Google's Live API, voice to voice) and private (speech to text, an answer, a voice of this device).
 // Private is used for chats with private data, and when live is not available.
-import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, spokenTurn, converse, pill } from './app.js';
+import { $, cfg, opt, save, post, api, allowed, hooks, say, stopMic, listenTo, isPrivate, pastTurns, chatBot, isTemp, spokenTurn, converse, pill } from './app.js';
 import { openAudio, segmenter, loadVoiceDetector, RATE } from './hear.js';
 import { orb } from './orb.js';
 import { pick, count, none, show, original, named, video, close as shut, playing } from './player.js';
@@ -54,9 +54,9 @@ function quiet(c) { for (const s of c.play) { s.onended = null; try { s.stop(); 
 function listenWho(c, b, loud) { if (c.play.size) { c.said = []; c.calm = 0; return; } c.said ??= []; if (loud > .012) { c.said.push(b.slice()); c.calm = 0; if (c.said.length > 60) c.said.shift(); } else if (c.said.length && ++c.calm > 3) { const l = c.said; c.said = []; if (l.length < 6) return; const x = new Float32Array(l.reduce((n, y) => n + y.length, 0)); let o = 0; for (const y of l) { x.set(y, o); o += y.length; } c.crowd ??= crowd(); group(c, c.crowd.said(x)); } }
 function group(c, on) { if (!!c.group === on || c.seg) return; c.group = on; $('vAll').hidden = !on; c.renew = true; } // the line is renewed at the next quiet moment, with a little more time for the next person to join in
 function speak(c, part) { const f = pcm(part.data), rate = +part.mimeType?.match(/rate=(\d+)/)?.[1] || 24000; if (!f.length) return; const b = c.out.createBuffer(1, f.length, rate), s = c.out.createBufferSource(); b.copyToChannel(f, 0); s.buffer = b; s.connect(c.an); c.at = Math.max(c.at, c.out.currentTime + .06); s.start(c.at); c.at += b.duration; c.play.add(s); if (c.state !== 'speak') set(c, 'speak'); s.onended = () => { c.play.delete(s); if (!c.play.size && c.over && call === c) { set(c, 'listen'); if (c.renew) again(c); } }; }
-function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l, c.by); send({ do: 'log', q, a, group: c.group || undefined }).catch(() => {}); }
+function keep(c) { const q = c.you.trim(), a = c.me.trim(), l = c.links; c.you = c.me = ''; c.links = []; if (!a) return; spokenTurn(q, a, l, c.by); send({ do: 'log', temp: isTemp() || undefined, q, a, group: c.group || undefined }).catch(() => {}); }
 const again = c => { c.renew = false; const w = c.ws; if (w) { w.onclose = w.onmessage = null; w.close(); } live(c); }; // the service ends a line after some minutes, so a new one takes over and knows the conversation
-const start = c => send({ do: 'start', group: c.group || undefined, pass: c.pass, basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns() }, c.ac.signal);
+const start = c => send({ do: 'start', group: c.group || undefined, pass: c.pass, basic: c.basic || undefined, gender: opt.vg, accent: c.accent || 'Indian', terms: [opt.name, opt.terms].filter(Boolean).join(', ') || undefined, messages: pastTurns(), bot: chatBot() }, c.ac.signal);
 // The network went away during a call: the call stays open, goes on by itself, and nothing that was asked is lost.
 async function hold(c) {
   c.holding = true; const show = () => { if (call === c && c.holding && !c.play.size) set(c, 'wait', 'No internet. I am still here and go on when it is back'); }; show(); const t = setInterval(show, 1000), late = AbortSignal.timeout(600_000);

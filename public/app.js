@@ -6,7 +6,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, vg: 'female', pins: [], fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, research: false, bot: '', bots: [], vg: 'female', pins: [], fold: false };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -15,7 +15,9 @@ let code = saved.code || '';
 let items = (saved.items || []).filter(x => x.st !== 'none').map(x => ({ ...x, c: x.c || x.id, ...(['run', 'wait'].includes(x.st) && ((x.st === 'wait' || x.hold) && !x.priv && Date.now() - parseInt(x.id, 10) < 86_400_000 ? { st: 'wait', hold: false } : { st: 'err', err: 'Interrupted by a page reload.' })) /* what waited for the network still goes out */ })); // c: the chat it belongs to
 let chat = null; try { chat = sessionStorage.getItem('jaskai-chat'); if (!items.some(x => x.c === chat)) chat = null; } catch {} // null: a new, empty chat
 // The open chat is kept whole. Of the other chats, the newest 200 questions.
-const kept = () => { const mine = items.filter(x => x.c === chat).slice(-600), other = items.filter(x => x.c !== chat).slice(-200), all = new Set([...other, ...mine]); return items.filter(x => all.has(x)); };
+let temp = false; // a temporary chat lives only in memory
+export const isTemp = () => temp, setTemp = v => { temp = v; };
+const kept = () => { const mine = items.filter(x => x.c === chat && !x.tmp).slice(-600), other = items.filter(x => x.c !== chat && !x.tmp).slice(-200), all = new Set([...other, ...mine]); return items.filter(x => all.has(x)); };
 export const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: kept() })); } catch { try { localStorage.setItem(KEY, JSON.stringify({ opt, code, items: kept().slice(-150) })); } catch {} } hooks.onSave?.(); };
 
 let writing = false, ready = null;
@@ -93,13 +95,14 @@ async function askOnce(it, onText, outer, onImage, id, retry) {
 const offs = new Set(); onNet(lost => { for (const f of offs) f(lost); });
 async function askNow(it, onText, signal, onImage, id, retry, alive) {
   const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > (net.slow ? 30_000 : 280_000)) past.splice(0, 2);
-  const r = await post('ask', { once: id, retry, provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined, deep: it.deep || undefined }, signal);
+  const near = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine).slice(-2), seen = it.ph ? it : !it.res && !it.agent && !it.deep && it.q.length < 200 ? near.findLast(x => x.ph) : null, photos = seen ? await photosOf(seen) : undefined; // a photo stays in view for the next two questions
+  const r = await post('ask', { photos: photos?.length ? photos : undefined, bot: it.bot, temp: it.tmp || undefined, research: it.res || undefined, once: id, retry, provider: opt.prov, full: opt.len === 'full', spoken: it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: it.agent || undefined, deep: it.deep || undefined }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     let c; try { c = await rd.read(); } catch (e) { if (e.name === 'AbortError') throw e; mark(!navigator.onLine); throw lostError(); } alive(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (Array.isArray(m.cites)) it.cites = m.cites.filter(s => /^https?:\/\//.test(s?.url)).slice(0, 14).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 120) })); if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Object.assign(Error('The connection dropped before the answer finished.'), { lost: true });
@@ -107,8 +110,9 @@ async function askNow(it, onText, signal, onImage, id, retry, alive) {
 }
 // For voice mode: what was said becomes part of the chat.
 export const isPrivate = () => items.some(x => x.c === chat && x.priv);
+export const chatBot = () => hooks.bot?.();
 export const pastTurns = () => items.filter(x => x.c === chat && x.st === 'ok').slice(-200).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]);
-const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...more }; items.push(it); draw(true); return it; };
+const turn = (q, more) => { const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src: 'mic', a: '', ...(temp && { tmp: true }), ...more }; items.push(it); draw(true); return it; };
 export const note = (q, a, links) => { turn(q, { st: 'ok', a, src: '', links }); save(); }; // an answer that the app itself gives
 export const spokenTurn = (q, a, links, by) => { turn(q || '(voice)', { st: 'ok', a, by, links: (links || []).filter(s => /^https?:\/\//.test(s?.url)).slice(0, 5) }); };
 // Something that takes a moment and ends as an answer in the chat.
@@ -119,16 +123,18 @@ export async function converse(q, onText, signal) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || opt.agent || opt.deep || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
+  if (busy || opt.agent || opt.deep || opt.research || temp || hooks.bot?.() || hooks.photos?.(true) || editing || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
   const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
-function add(q, src) { q = q.trim(); if (!q) return; if (hooks.onText) return hooks.onText(q); if (hooks.onSong?.(q) || hooks.onSing?.(q)) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
-  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; items.push(it); hooks.onAsk?.(); draw(true); pump(); }
+let editing = ''; const extra = () => ({ ...(hooks.bot?.() && { bot: hooks.bot() }), ...(temp && { tmp: true }), ...(opt.research && allowed('ask') && !cfg?.user?.guest && { res: true }) });
+function add(q, src) { q = q.trim(); const ph = hooks.photos?.(); if (!q && ph) q = 'What is in this photo? Tell me what matters.'; if (!q) return; if (hooks.onText) return hooks.onText(q); if (!ph && (hooks.onSong?.(q) || hooks.onSing?.(q))) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
+  if (editing) { const i = items.findIndex(x => x.id === editing); editing = ''; if (i >= 0 && items[i].c === chat) { if (items.slice(i).some(x => x.c === chat && x.st === 'run')) ctl?.abort(); items = items.filter((x, k) => k < i || x.c !== chat); } }
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...extra(), ...(ph && { ph: ph.length }), ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; if (ph) keepPhotos(it, ph); items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], btn: null, docs: null, by: '', tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  busy = true; Object.assign(it, { st: 'run', step: '', a: '', err: '', links: [], cites: null, btn: null, docs: null, by: '', tr: null, cut: false, pic: '' }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -151,33 +157,47 @@ async function pump() {
 }
 
 /* ---------- pictures: kept in this browser only (IndexedDB), next to the question they belong to ---------- */
+const shots = new Map(); // the photos a person added, in the same store as pictures
+function keepPhotos(it, ph) { shots.set(it.id, ph); if (!it.tmp) onShelf('readwrite', s => s.put({ ph }, pkey(it.id) + '#p')); }
+async function photosOf(it) { if (!shots.has(it.id)) { const x = await onShelf('readonly', s => s.get(pkey(it.id) + '#p')); shots.set(it.id, x?.ph || []); } return shots.get(it.id); }
 const pics = new Map(), pkey = id => uid + '/' + id; // question id -> <img>, reused so it never flickers
 let dbase; const shelf = () => dbase ??= new Promise((ok, no) => { const r = indexedDB.open('jaskai-pictures', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const onShelf = async (mode, f) => { try { const s = (await shelf()).transaction('p', mode).objectStore('p'), r = f(s); return await new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); } catch { return null; } };
 function hang(it, i) { const m = el('img', 'pic'); m.alt = i.alt; m.src = i.src; m.onload = () => { if (near()) toEnd(); }; pics.set(it.id, m); return m; }
-function showPic(it, i) { it.pic = i.alt; hang(it, i); paint(it); onShelf('readwrite', s => s.put(i, pkey(it.id))); }
-const unhang = id => { pics.delete(id); onShelf('readwrite', s => s.delete(pkey(id))); };
+function showPic(it, i) { it.pic = i.alt; hang(it, i); paint(it); if (!it.tmp) onShelf('readwrite', s => s.put(i, pkey(it.id))); }
+const unhang = id => { pics.delete(id); onShelf('readwrite', s => s.delete(pkey(id))); if (shots.delete(id) || true) onShelf('readwrite', s => s.delete(pkey(id) + '#p')); };
 async function fetchPic(it) { if (pics.has(it.id)) return; pics.set(it.id, null); const i = await onShelf('readonly', s => s.get(pkey(it.id))); if (i) hang(it, i); else it.pic = ''; paint(it); }
 // Pictures whose question is gone (only the last 150 are kept) are removed too.
-onShelf('readonly', s => s.getAllKeys()).then(ks => { const have = new Set(items.map(x => pkey(x.id))); for (const k of ks || []) if (k.startsWith(uid + '/') && !have.has(k)) onShelf('readwrite', s => s.delete(k)); });
+onShelf('readonly', s => s.getAllKeys()).then(ks => { const have = new Set(items.map(x => pkey(x.id))); for (const k of ks || []) if (k.startsWith(uid + '/') && !have.has(k.replace(/#p$/, ''))) onShelf('readwrite', s => s.delete(k)); });
 function download(it) { const src = pics.get(it.id)?.src; if (!src) return; const a = el('a'); a.href = src; a.download = (it.pic || 'picture').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50) + '.' + (src.match(/^data:image\/(\w+)/)?.[1] || 'png').replace('jpeg', 'jpg'); a.click(); }
 
 /* ---------- drawing (keyed, so only new items animate) ---------- */
+// A small chart of its own: bars or a line, with the numbers written on it, so it can be read without colours.
+function drawChart(box, t) {
+  let d; try { d = JSON.parse(t); } catch {} const v = (Array.isArray(d?.values) ? d.values : []).slice(0, 16).map(Number), L = (Array.isArray(d?.labels) ? d.labels : []).slice(0, 16).map(x => String(x).slice(0, 24)); if (v.length < 2 || v.length !== L.length || !v.every(Number.isFinite)) return box.remove();
+  const unit = String(d.unit || '').slice(0, 8), show = n => n.toLocaleString('en-IN', { maximumFractionDigits: 2 }) + (unit === '%' ? '%' : unit && !/[₹$€£]/.test(unit) ? ' ' + unit : ''), money = n => (/[₹$€£]/.test(unit) ? (n < 0 ? '-' : '') + unit + show(Math.abs(n)) : show(n)), max = Math.max(...v, unit === '%' ? 100 : 0), min = Math.min(...v, 0), span = max - min || 1; box.append(el('figcaption', '', String(d.title || '').slice(0, 90)));
+  if (d.type === 'line') { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), mk = (n, a, x) => { const e = s.appendChild(document.createElementNS(N, n)); for (const k in a) e.setAttribute(k, a[k]); if (x) e.textContent = x; }, X = i => 34 + i * 292 / (v.length - 1), lo = Math.min(...v), hi = Math.max(...v), Y = n => 130 - (n - lo) / (hi - lo || 1) * 95; s.setAttribute('viewBox', '0 0 360 170'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', L.map((x, i) => x + ': ' + money(v[i])).join(', ')); mk('polyline', { points: v.map((n, i) => X(i) + ',' + Y(n)).join(' ') }); const every = Math.ceil(v.length / 6); v.forEach((n, i) => { mk('circle', { cx: X(i), cy: Y(n), r: 4 }); if (i % every === 0 || i === v.length - 1) { mk('text', { x: X(i), y: Y(n) - 11 }, money(n)); mk('text', { x: X(i), y: 158, class: 'lab' }, L[i].slice(0, 9)); } }); return box.append(s); }
+  const g = box.appendChild(el('div', 'bars')); v.forEach((n, i) => { const r = g.appendChild(el('div')), t = r.appendChild(el('div', 'track')), f = t.appendChild(el('i', n < 0 ? 'neg' : '')); r.prepend(el('span', '', L[i])); r.append(el('b', '', money(n))); f.style.width = Math.abs(n) / span * 100 + '%'; f.style.marginLeft = (min < 0 ? (n < 0 ? n - min : -min) / span * 100 : 0) + '%'; });
+}
 export function inline(p, s) { for (const m of s.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) { if (/^\*\*.+\*\*$/.test(m)) inline(p.appendChild(el('b')), m.slice(2, -2)); else if (/^`.+`$/.test(m)) p.append(el('code', '', m.slice(1, -1))); else if (m) p.append(m); } return p; }
 // At most three small links, one for each site.
 function sites(links) { const m = new Map(); for (const x of links) try { const h = new URL(x.url).hostname.replace(/^(www|m|en)\./, ''); if (!m.has(h)) m.set(h, x); } catch {} return [...m].slice(0, 3); }
+export function saveFile(data, type, name) { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 // Code: its language, Copy, and for JavaScript and web pages a Run button. It runs in a sealed frame that has no
 // network, no storage and no way to reach this app.
 function codeBox(box, lang) {
   const w = box.appendChild(el('div', 'code')), h = w.appendChild(el('div', 'chead')), c = w.appendChild(el('pre')).appendChild(el('code')); h.append(el('span', '', lang || 'code')); const b = (t, f) => { const x = h.appendChild(el('button', '', t)); x.type = 'button'; x.onclick = () => f(x); return x; };
+  if (/^(html|svg)$/.test(lang)) { b('Open', () => hooks.onOpen?.(c.textContent, lang)); b('Save', () => saveFile(c.textContent, lang === 'svg' ? 'image/svg+xml' : 'text/html', 'jaskai-app.' + lang)); }
   if (/^(js|javascript|html|svg)$/.test(lang)) b('Run', x => { const old = w.querySelector('iframe'); if (old) { old.remove(); x.textContent = 'Run'; return; } const f = el('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = 'Result'; f.src = '/run.html'; f.onload = () => f.contentWindow.postMessage({ kind: /html|svg/.test(lang) ? 'page' : 'js', code: c.textContent }, '*'); w.append(f); x.textContent = 'Close'; });
   b('Copy', async x => { try { await navigator.clipboard.writeText(c.textContent); x.textContent = 'Copied'; } catch { x.textContent = 'Blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); }); return c;
 }
 // A meme of JaskAi's own: a situation, a face and a punchline. While it is still being written, what is there is shown.
 function memeBox(box) { const c = box.appendChild(el('div', 'meme')), part = { top: el('p'), face: el('div', 'mface'), bottom: el('p') }; c.append(part.top, part.face, part.bottom); c.style.setProperty('--m', ['#5b2be0,#0a84ff', '#d6336c,#f76707', '#0b7285,#2b8a3e', '#862e9c,#d6336c'][box.closest('article')?.parentNode ? [...box.closest('article').parentNode.children].indexOf(box.closest('article')) % 4 : 0]); return { line(l) { const m = /^\s*(top|face|bottom)\s*:\s*(.*)$/i.exec(l); if (m) part[m[1].toLowerCase()].textContent = m[2].replace(/\*\*/g, '').slice(0, m[1].toLowerCase() === 'face' ? 12 : 140); } }; }
 function md(box, src) {
-  let list = null, pre = null, meme = null;
+  let list = null, pre = null, meme = null, chart = null, table = null;
   for (const l of src.split('\n')) {
+    if (chart) { if (/^\s*```/.test(l)) { drawChart(chart.box, chart.t); chart = null; } else chart.t += l; continue; } if (!pre && !meme && /^\s*```\s*chart\b/i.test(l)) { list = table = null; chart = { box: box.appendChild(el('figure', 'chart')), t: '' }; continue; }
+    if (!pre && !meme && /^\s*\|.*\|\s*$/.test(l)) { const c = l.trim().slice(1, -1).split('|').map(x => x.trim()); list = null; if (c.every(x => /^:?-{2,}:?$/.test(x))) continue; const head = !table; table ??= box.appendChild(el('div', 'tbl')).appendChild(el('table')); const tr = table.appendChild(el('tr')); for (const x of c) inline(tr.appendChild(el(head ? 'th' : 'td')), x); continue; } if (l.trim()) table = null;
     if (meme) { if (/^\s*```/.test(l)) meme = null; else meme.line(l); continue; } if (!pre && /^\s*```\s*meme\b/i.test(l)) { list = null; meme = memeBox(box); continue; }
     if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = codeBox(box, l.trim().slice(3).trim().toLowerCase().split(/\s/)[0]); } continue; }
     if (pre) { pre.append((pre.textContent ? '\n' : '') + l); continue; }
@@ -203,28 +223,31 @@ function work(it) {
   if (r.end?.window) d.append(el('p', '', `${r.end.model} · read ${r.end.used.toLocaleString('en-IN')} of ${r.end.window.toLocaleString('en-IN')} tokens at most`)); return d;
 }
 function fill(it) {
-  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } if (it.tr && (it.tr.steps.length || it.tr.plan.length)) b.append(work(it)); md(b, it.a);
+  const a = arts.get(it.id); a.replaceChildren(el('p', 'q', it.q)); if (it.ph) { const w = el('div', 'shots'); a.prepend(w); const put = l => w.replaceChildren(...l.map((p, i) => { const m = el('img'); m.alt = `Your photo ${i + 1}`; m.src = `data:${p.type};base64,${p.data}`; return m; })); if (shots.has(it.id)) put(shots.get(it.id)); else photosOf(it).then(put); } const b = a.appendChild(el('div')); if (it.pic) { const m = pics.get(it.id); if (m) b.append(m); else fetchPic(it); } if (it.tr && (it.tr.steps.length || it.tr.plan.length)) b.append(work(it)); md(b, it.a);
   if (it.st === 'run') { const last = it.a && b.lastElementChild || b.appendChild(el('p', 'dim', it.step || '')); (last.lastElementChild?.matches('li,code') && !last.matches('p') ? last.lastElementChild : last).append(' ', el('i', it.a ? 'cur' : 'think')); }
   if (it.hold && it.old) { b.append(el('p', 'src', `Until then, your saved answer to “${it.old.q.slice(0, 90)}”:`)); const o = b.appendChild(el('div', 'old')); md(o, it.old.a); }
   if (it.st === 'wait') b.append(el('p', 'src', 'waiting…'));
   if (it.err) b.append(el('p', 'bad', it.err));
   if (it.cut) b.append(el('p', 'src', 'This answer hit the length limit.'));
   if (it.links?.length) { const s = b.appendChild(el('div', 'src cites')); s.setAttribute('aria-label', 'Sources'); for (const [site, x] of sites(it.links)) { const k = el('a', '', site); k.href = x.url; k.title = x.title || x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
+  if (it.cites?.length && it.st !== 'run') { const d = b.appendChild(el('details', 'cited')), o = el('ol'); d.append(el('summary', '', `${it.cites.length} sources`), o); for (const x of it.cites) { const k = o.appendChild(el('li')).appendChild(el('a', '', x.title)); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; } }
   if (it.docs?.length && it.st !== 'run') b.append(el('p', 'src', 'From your documents: ' + it.docs.join(', ')));
   if (it.btn?.length && it.st !== 'run') { const s = b.appendChild(el('div', 'go2')); for (const x of it.btn) { const k = el('a', 'btn', x.label); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
   if (it.st === 'run') bt('Stop', () => ctl?.abort());
   if (it.st === 'ok') bt('Copy', async x => { try { await navigator.clipboard.writeText(it.a); x.textContent = 'Copied'; } catch { x.textContent = 'Copy blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); });
+  if (it.st === 'ok') { hooks.answerTools?.(it, bt, b); }
+  if ((it.st === 'ok' || it.st === 'err') && it.src !== '' && !it.ph) bt('Edit', () => { editing = it.id; $('text').value = it.q; grow(); $('text').focus(); say('Change your question and send it. What came after it is replaced.'); });
   if (it.st === 'ok' && pics.get(it.id)) bt('Save picture', () => download(it));
   // Thumbs teach the app owner what to improve. A private chat has none, so nothing of it leaves.
-  if (it.st === 'ok' && cfg?.accounts && !cfg.user.guest && !it.priv && !it.tr) { if (it.fb) act.append(el('span', 'dim fbk', it.fb === 'up' ? 'Thanks 🙂' : 'Thanks, noted')); else for (const [t, l, v] of [['👍', 'Good answer', 'up'], ['👎', 'Not a good answer', 'down']]) { bt(t, () => { if (v === 'up') { it.fb = 'up'; save(); paint(it); post('auth', { do: 'feedback', good: true }).catch(() => {}); return; } const f = el('form', 'why'), i = f.appendChild(el('input')); i.placeholder = 'What should be better?'; i.maxLength = 240; i.setAttribute('aria-label', i.placeholder); f.append(el('button', 'btn', 'Send')); f.onsubmit = e => { e.preventDefault(); it.fb = 'down'; save(); paint(it); post('auth', { do: 'feedback', good: false, q: it.q, a: it.a.slice(0, 600), why: i.value.trim() || undefined }).catch(e => say(e.message, 1)); }; a.querySelector('.why')?.remove(); a.append(f); i.focus({ preventScroll: true }); }); act.lastChild.setAttribute('aria-label', l); act.lastChild.title = l; } }
+  if (it.st === 'ok' && cfg?.accounts && !cfg.user.guest && !it.priv && !it.tr && !it.tmp) { if (it.fb) act.append(el('span', 'dim fbk', it.fb === 'up' ? 'Thanks 🙂' : 'Thanks, noted')); else for (const [t, l, v] of [['👍', 'Good answer', 'up'], ['👎', 'Not a good answer', 'down']]) { bt(t, () => { if (v === 'up') { it.fb = 'up'; save(); paint(it); post('auth', { do: 'feedback', good: true }).catch(() => {}); return; } const f = el('form', 'why'), i = f.appendChild(el('input')); i.placeholder = 'What should be better?'; i.maxLength = 240; i.setAttribute('aria-label', i.placeholder); f.append(el('button', 'btn', 'Send')); f.onsubmit = e => { e.preventDefault(); it.fb = 'down'; save(); paint(it); post('auth', { do: 'feedback', good: false, q: it.q, a: it.a.slice(0, 600), why: i.value.trim() || undefined }).catch(e => say(e.message, 1)); }; a.querySelector('.why')?.remove(); a.append(f); i.focus({ preventScroll: true }); }); act.lastChild.setAttribute('aria-label', l); act.lastChild.title = l; } }
   if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; it.a = it.err = it.pic = ''; pics.delete(it.id); it.links = []; draw(); pump(); });
   if (it.st === 'ok' && it.by) { const x = act.appendChild(el('button', 'by', it.by)); x.type = 'button'; x.title = 'The AI model that wrote this answer'; x.onclick = about; }
 }
 function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }
 let first = true, wantedText = '';
 const still = () => lessMotion.matches ? 0 : 160;
-export function openChat(id) { chat = id; try { id ? sessionStorage.setItem('jaskai-chat', id) : sessionStorage.removeItem('jaskai-chat'); } catch {} say(''); drop(); for (const [k, a] of arts) a.hidden = items.find(x => x.id === k)?.c !== chat; draw(true); toEnd(true); }
+export function openChat(id) { chat = id; editing = ''; if (!id) temp = false; else temp = !!items.find(x => x.c === id)?.tmp; hooks.onChat?.(); try { id ? sessionStorage.setItem('jaskai-chat', id) : sessionStorage.removeItem('jaskai-chat'); } catch {} say(''); drop(); for (const [k, a] of arts) a.hidden = items.find(x => x.id === k)?.c !== chat; draw(true); toEnd(true); }
 function removeChat(id, li) {
   if (items.some(x => x.c === id && x.st === 'run')) ctl?.abort();
   li.animate([{}, { opacity: 0, transform: 'translateX(-12px)' }], { duration: still(), easing: 'ease-in' }).onfinish = () => { items = items.filter(x => x.c !== id); if (chat === id) openChat(null); else draw(); };
@@ -362,7 +385,7 @@ async function recording(f, src) {
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) recording(f, 'file'); };
 
 /* ---------- controls ---------- */
-function grow() { const t = $('text'); t.style.height = '44px'; t.style.height = Math.min(t.scrollHeight, 116) + 'px'; const has = !!t.value.trim(); $('send').disabled = !has; $('comp').classList.toggle('has', has); }
+hooks.grow = () => grow(); function grow() { const t = $('text'); t.style.height = '44px'; t.style.height = Math.min(t.scrollHeight, 116) + 'px'; const has = !!t.value.trim() || !!hooks.photos?.(true); $('send').disabled = !has; $('comp').classList.toggle('has', has); }
 $('text').oninput = grow;
 $('text').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('comp').requestSubmit(); } };
 $('comp').onsubmit = e => { e.preventDefault(); const t = $('text').value; $('text').value = ''; grow(); add(t, 'typed'); };

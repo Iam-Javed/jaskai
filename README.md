@@ -2,7 +2,7 @@
 
 Ask by voice, recording or text and get a short, direct answer on screen. Also has live meeting captions in simple English, and practice for US and UK accents.
 
-**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Release:** JaskAi 3
+**Live app:** https://jaskai.vercel.app (free trial, then an account) · **Release:** JaskAi 4
 
 ## What it does
 
@@ -11,6 +11,18 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 | **Ask** | Tap once and speak. It stops 2 seconds after the voice ends and prints the answer. You can also type, or upload a recording to have every question in it answered |
 | **Meeting** | Live captions of a call, the meaning in simple English, idioms explained, and reply ideas based only on your own notes |
 | **Practice** | Speaks scrum or DevOps interview lines in a US or UK voice, scores your reply and brings weak topics back |
+
+**Photos:** add up to 3 photos, or take one, and ask about them: a question paper, a bill, an error screen, a plant. They are made smaller on the device, which also removes their location data, and are kept only in your browser. Google's free AI looks at them; in a private chat an open model on Groq does. JaskAi does not say who a person in a photo is.
+
+**Deep research:** in the + menu. It plans, searches the web several times, reads the best pages, looks for what is missing and writes a report with numbered sources. 5 a day (`RESEARCH_RUNS`).
+
+**Assistants:** a mock interviewer, a patient teacher, an English partner, a mail writer and a code reviewer, or your own with a name and instructions. They work in chats and voice calls and follow your account.
+
+**Apps:** "make a tic tac toe game" gives a page that opens in the chat, in a sealed frame without network, and can be saved as a file. Answers can also hold tables and small charts, be read aloud, and be saved for Word.
+
+**Temporary chat:** not saved in the browser, the log or the memory. The AI services still read it to answer.
+
+**It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and prepares the update. Nothing goes live until the super admin taps Release, and the newest update can be taken back. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.
 
 **Links:** paste a link in a question and JaskAi reads it first. Web pages, files, commits, pull requests and whole repositories on GitHub, GitLab and Bitbucket work when they are public. A repository is fetched into memory, kept for 10 minutes and never saved. For long content it reads the parts closest to the question.
 

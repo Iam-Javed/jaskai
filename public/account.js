@@ -4,6 +4,8 @@ import { $, el, hooks, opt, save, cfg, KEY, post, connect, boot, forget, say, th
 import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
 import './apps.js';
+import './tools.js';
+import { improve, wishFor } from './improve.js';
 import './agent.js';
 import './song.js';
 import './voice.js';
@@ -114,7 +116,7 @@ async function leave() { try { await auth({ do: 'logout' }); } catch {} store.de
 
 /* ---------- settings follow the account ---------- */
 let sent = '', later = 0;
-const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak }); };
+const shape = () => { const { prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak, bots } = opt; return JSON.stringify({ prov, len, lang, hear, terms, name, notes, pType, pAcc, pRate, mode, auto, web, weak, bots }); };
 hooks.onSave = () => { if (!cfg?.user || cfg.user.guest || !sent || shape() === sent) return; clearTimeout(later); later = setTimeout(() => { const s = shape(); post('auth', { do: 'prefs', prefs: JSON.parse(s) }).then(() => { sent = s; }, () => {}); }, 2500); };
 
 /* ---------- account section in Settings ---------- */
@@ -149,7 +151,7 @@ function people() {
 }
 $('afind').oninput = () => data && people();
 $('anav').onclick = e => { const p = e.target.dataset.p; if (!p) return; page = p; if (data) people(); render(); show('detail'); };
-const render = () => ({ overview, logs, user, learning })[page]().catch(fail);
+const render = () => ({ overview, logs, user, learning, improve: () => improve({ A, adm, head, btn, section, toggle, on: () => page === 'improve' && document.body.dataset.mode === 'admin' }) })[page]().catch(fail);
 
 function numbers(v, edit, saveIt, admin) { // the limit boxes
   const w = el('div', 'nums'), ins = {}; for (const [k, t] of [['ai', 'AI requests a day'], ['voice', 'Voice requests a day'], ['image', 'Pictures a day'], ...(admin ? [] : [['call', 'Voice calls and songs a day']])]) { const l = el('label', '', t), i = ins[k] = el('input'); i.type = 'number'; i.min = 0; i.max = k === 'image' ? 200 : 5000; i.step = 1; i.inputMode = 'numeric'; i.value = v[k]; i.disabled = !edit; i.onchange = () => { const n = { ...v, ...Object.fromEntries(Object.entries(ins).map(([k, i]) => [k, +i.value])) }; if (Object.values(ins).every(i => i.value !== '' && i.checkValidity())) saveIt(n); }; l.append(i); w.append(l); } return w;
@@ -161,7 +163,7 @@ const section = (t, ...c) => { const s = el('section', 'sec'); s.append(el('h3',
 async function learning() {
   const err = el('p', 'bad', ''), wrap = el('div'), own = el('form', 'ruleform'), inp = own.appendChild(el('input')); err.setAttribute('role', 'status'); inp.placeholder = 'Teach a rule for everyone'; inp.setAttribute('aria-label', inp.placeholder); inp.maxLength = 240; own.append(el('button', 'btn', 'Teach'));
   const run = async b => { err.textContent = ''; try { draw(await adm(b)); return true; } catch (e) { err.textContent = e.message; } }; own.onsubmit = async e => { e.preventDefault(); if (inp.value.trim() && await run({ do: 'rule', text: inp.value })) inp.value = ''; };
-  const draw = d => { if (page !== 'learning') return; const rules = d.notes.filter(x => x.rule), fresh = d.notes.filter(x => !x.rule), row = x => { const r = el('div', 'row'); r.append(el('p', '', x.t), el('small', '', [x.kind === 'wish' ? 'Wish' : x.kind === 'wrong' ? 'Problem' : 'Your rule', x.n > 1 ? `${x.n} times` : '', when(x.at)].filter(Boolean).join(' · '))); if (x.q) r.append(el('p', 'q', x.q)); const w = r.appendChild(el('div', 'two2')); w.append(x.rule ? btn('Stop using', () => run({ do: 'rule', id: x.id, on: false })) : btn('Make it a rule', () => run({ do: 'rule', id: x.id, on: true })), sure('Delete', 'Tap again to delete', () => run({ do: 'drop', id: x.id }))); return r; };
+  const draw = d => { if (page !== 'learning') return; const rules = d.notes.filter(x => x.rule), fresh = d.notes.filter(x => !x.rule), row = x => { const r = el('div', 'row'); r.append(el('p', '', x.t), el('small', '', [x.kind === 'wish' ? 'Wish' : x.kind === 'wrong' ? 'Problem' : 'Your rule', x.n > 1 ? `${x.n} times` : '', when(x.at)].filter(Boolean).join(' · '))); if (x.q) r.append(el('p', 'q', x.q)); const w = r.appendChild(el('div', 'two2')); w.append(x.rule ? btn('Stop using', () => run({ do: 'rule', id: x.id, on: false })) : btn('Make it a rule', () => run({ do: 'rule', id: x.id, on: true })), ...(x.rule ? [] : [btn('Build this', () => { wishFor(x.t); page = 'improve'; people(); render(); })]), sure('Delete', 'Tap again to delete', () => run({ do: 'drop', id: x.id }))); return r; };
     const list = l => { const b = el('div', 'rows'); b.append(...l.map(row)); if (!l.length) b.append(el('p', 'dim', 'Nothing yet.')); return b; }, copyAll = btn('Copy for development', async b => { try { await navigator.clipboard.writeText('What people want from JaskAi:\n' + fresh.map(x => `- [${x.kind === 'wish' ? 'wish' : 'problem'}${x.n > 1 ? `, ${x.n} times` : ''}] ${x.t}`).join('\n')); b.textContent = 'Copied'; } catch { b.textContent = 'Blocked'; } setTimeout(() => { b.textContent = 'Copy for development'; }, 1500); });
     wrap.replaceChildren(section(`Rules in use (${rules.length} of 25)`, el('p', 'dim', 'Every answer and voice call follows these.'), own, list(rules)), section('What people want', el('p', 'dim', `Collected from chats and thumbs, without names. Thumbs up ${d.good}, thumbs down ${d.bad}.`), ...(fresh.length ? [copyAll] : []), list(fresh))); };
   A.replaceChildren(head('Learning', 'What JaskAi learned from its users'), err, wrap); draw(await adm({ do: 'learning' }));

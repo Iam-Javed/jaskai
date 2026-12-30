@@ -1,0 +1,55 @@
+# JaskAi improves itself: see lib/build.mjs and scripts/improve.mjs. It looks for work every 10 minutes and usually finds none.
+name: Improve JaskAi
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: improve
+  cancel-in-progress: false
+jobs:
+  improve:
+    if: github.repository == 'Iam-Javed/jaskai' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Look for work
+        id: job
+        run: node scripts/improve.mjs next
+      - name: Prepare the sealed box
+        if: steps.job.outputs.kind == 'build'
+        run: |
+          npm ci --ignore-scripts
+          docker pull -q node:24-slim && docker pull -q mongo:8
+          docker network create --internal jaskai-box
+          docker run -d --name jaskai-mongo --network jaskai-box mongo:8
+          sleep 8
+      - name: Write and test the update
+        if: steps.job.outputs.kind == 'build'
+        run: node scripts/improve.mjs build
+      - name: Hand it in
+        if: steps.job.outputs.kind == 'build'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/improve.mjs push
+      - name: Release
+        if: steps.job.outputs.kind == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/improve.mjs release
+      - name: Take the last update back
+        if: steps.job.outputs.kind == 'undo'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/improve.mjs undo

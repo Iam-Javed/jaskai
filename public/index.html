@@ -52,7 +52,7 @@
 
 <section class="qs m-admin" aria-label="People">
   <div class="head"><h2>Admin</h2></div>
-  <div class="anav" id="anav"><button data-p="overview">Overview</button><button data-p="logs">Activity</button><button data-p="learning">Learning</button></div>
+  <div class="anav" id="anav"><button data-p="overview">Overview</button><button data-p="logs">Activity</button><button data-p="learning">Learning</button><button data-p="improve">Improve</button></div>
   <input id="afind" type="search" placeholder="Search people" aria-label="Search people">
   <ol id="people"></ol>
 </section>
@@ -71,16 +71,24 @@
   <p id="hear" role="status"></p>
   <div class="two m-meet" id="mctl"><button type="button" class="mic" id="tab"><i></i><span>Caption a meeting tab</span></button><button type="button" class="btn" id="room">Use microphone</button></div>
   <button type="button" class="btn m-prac" id="next">Next line</button>
+  <div class="chips m-ask"><button type="button" class="chip" id="botOn" title="Stop using this assistant" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c.6-4 4-6 8-6s7.400 2 8 6"/></svg><span></span><i aria-hidden="true">×</i></button>
+  <button type="button" class="chip" id="tempOn" title="Leave the temporary chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2"/></svg>Temporary chat<i aria-hidden="true">×</i></button>
+  <button type="button" class="chip" id="resOn" title="Switch Deep research off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21M7.500 10.500h6M10.500 7.500v6"/></svg>Deep research<i aria-hidden="true">×</i></button></div>
+  <div class="m-ask" id="shots" aria-label="Photos to send" hidden></div>
   <button type="button" class="chip m-ask" id="deepOn" title="Switch Deep thinking off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg>Deep thinking<i aria-hidden="true">×</i></button>
   <button type="button" class="chip m-ask" id="agentOn" title="Switch Agent off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg>Agent<i aria-hidden="true">×</i></button>
   <div class="field nomeet">
     <div id="plus" role="menu" hidden>
+      <button type="button" role="menuitem" id="pPhoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7z"/></svg><span>Photo or camera<small>Google’s free AI looks at it</small></span></button>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pRes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21M7.500 10.500h6M10.500 7.500v6"/></svg><span>Deep research<small>Reads many pages, writes a report</small></span></button>
+      <button type="button" role="menuitem" id="pBots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c.6-4 4-6 8-6s7.400 2 8 6"/></svg><span>Assistants<small>Interviewer, teacher or your own</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pDeep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg><span>Deep thinking<small>Slower, solved twice and checked</small></span></button>
       <button type="button" role="menuitem" id="pSong"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.500v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg><span>Name a song<small>Listens to the music around you</small></span></button>
       <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, text or code</small></span></button>
       <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
       <button type="button" role="menuitem" id="pRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg><span>Upload a recording<small>Every question in it is answered</small></span></button>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pTemp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2"/></svg><span>Temporary chat<small>Nothing of it is saved</small></span></button>
     </div>
     <button type="button" class="round m-ask" id="up" aria-label="Add files or switch on Agent" title="Add files or switch on Agent" aria-haspopup="menu" aria-controls="plus" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <textarea id="text" rows="1" aria-label="Type a question" placeholder="Ask anything"></textarea>
@@ -89,6 +97,7 @@
     <button class="round go" id="send" aria-label="Ask" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
+  <input type="file" id="photoFile" accept="image/*" multiple hidden>
   <input type="file" id="docFile" accept=".pdf,.docx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
 </form>
 
@@ -143,6 +152,19 @@
   <div class="head"><h2 id="aboutV">JaskAi</h2><button class="link" id="aboutX">Done</button></div>
   <ul id="aboutL"></ul>
   <p class="fine">JaskAi is the app. The AI models are made by other companies, and JaskAi picks one for each question. The one that answered is named under the answer.</p>
+</dialog>
+
+<dialog id="bots" class="sheet" aria-label="Assistants">
+  <div class="grab"></div>
+  <div class="head"><h2>Assistants</h2><button class="link" id="botX">Done</button></div>
+  <p class="fine">Pick who you want to talk with. It works in chats and in voice calls.</p>
+  <div id="botList"></div>
+  <form id="botForm"><h3 id="botHead">Make your own</h3><input id="botName" maxlength="40" placeholder="Name, such as Maths teacher" aria-label="Name" required autocomplete="off"><textarea id="botHow" rows="4" maxlength="2000" placeholder="How should it help you? For example: teach me class 10 maths step by step, ask me a question after each topic, answer in Telugu and English." aria-label="How it should help you" required></textarea><p class="bad" id="botErr" role="status"></p><button class="btn green-btn">Save</button></form>
+</dialog>
+
+<dialog id="stage" aria-label="App preview">
+  <div class="head"><h2>Preview</h2><button type="button" class="btn" id="stSave">Save</button><button type="button" class="btn" id="stAgain">Restart</button><button type="button" class="btn green-btn" id="stX">Close</button></div>
+  <div id="stBox"></div>
 </dialog>
 
 <dialog id="docs" class="sheet" aria-label="My documents">
