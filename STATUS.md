@@ -1,6 +1,6 @@
 # What works, and how we know
 
-Audit of 31 December 2026, version 4.8.0. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
+Audit of 31 December 2026, version 4.8.1. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
 
 | Area | State | Evidence and limits |
 |---|---|---|
