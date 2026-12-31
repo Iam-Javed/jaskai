@@ -34,7 +34,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Temporary chat:** not saved in the browser, the log or the memory. The AI services still read it to answer.
 
-**It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and opens the page in a real browser. Updates of the page then go live by themselves; changes to server code wait for the super admin's tap. After a release the live app is checked, and a bad update is taken back at once. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.
+**It improves itself:** the super admin writes a wish under Admin, Improve, or lets JaskAi pick one small improvement a day. A worker on GitHub Actions writes the code with the free Gemini model, runs all tests in a container without internet or keys, and opens the page in a real browser. Every update then waits for the super admin's tap. Under Admin, Improve, updates of the page can be allowed to go live by themselves; changes to server code always wait. After a release the live app is checked, and a bad update is taken back at once. It cannot change sign-in, privileges, the database, the portfolio part, its own rules or the existing tests. Details: `lib/build.mjs` and `scripts/improve.mjs`.
 
 **Links:** paste a link in a question and JaskAi reads it first. Web pages, files, commits, pull requests and whole repositories on GitHub, GitLab and Bitbucket work when they are public. A repository is fetched into memory, kept for 10 minutes and never saved. For long content it reads the parts closest to the question.
 
@@ -64,7 +64,13 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Learning:** JaskAi remembers what a signed-in person tells it about themselves and how they like their answers, in every later chat and call. They can see, add, delete or switch it off in Settings. Passwords, codes, long numbers and private chats are never learned from. Wishes, complaints and thumbs down reach the super admin under Admin, Learning, without names; one tap turns a note into a rule for everyone. The AI models themselves are not retrained.
 
-**Deep thinking:** in the + menu. Two models solve the question separately, then the answer is written after comparing and checking both. Slower, and better for hard questions.
+**Thinking:** pick Quick, Balanced or Deep in the + menu. *Balanced* sends questions with sums or logic to the best model and has a calculator work out every sum again; only a wrong one costs a second AI call. *Deep* solves the question with two models, compares them, has a second model look for mistakes, and corrects them before you see the answer. Under the answer, *Checked* says what was checked and what is not certain. Figures and links that are in none of the sources are named. The checks are code (`lib/check.mjs`), not another AI's opinion.
+
+**Team:** in the + menu. Nine roles work on one goal: planner, research, coding, analysis, security, testing, review, documentation and a coordinator. Tasks that need nothing run side by side. Security uses fixed rules, sums are worked out again by code, and the review is done by another AI model than the writer when one is free. Tests of JavaScript run in your own browser, in the sealed frame. 5 runs a day (`TEAM_RUNS`). It needs the "Agent and documents" privilege and is not available in private chats. Details: `lib/team.mjs`.
+
+**Projects:** give a project its own notes. They are used only in chats of that project. Everything JaskAi remembers can be changed, deleted or saved as a file.
+
+**What works and what does not yet:** [STATUS.md](STATUS.md)
 
 **Code:** coding questions go to the strongest free model first. Code blocks have Copy, and JavaScript and web pages have Run: they run in a sealed frame with no network, no storage and no access to the app.
 

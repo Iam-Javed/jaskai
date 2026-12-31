@@ -1,0 +1,28 @@
+# What works, and how we know
+
+Audit of 31 December 2026, branch `v5-phase1` (4.6.0). The live app is 4.5.1. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
+
+| Area | State | Evidence and limits |
+|---|---|---|
+| Chat, search in chats, rename, branch, continue | Works | Tests, in daily use. No folders or archive yet |
+| Quick, Balanced and Deep thinking | Works on this branch | `test/v5.test.mjs`, browser. Balanced checks only sums it can read; Deep uses 4 to 5 AI calls, 40 a day |
+| Checks of sums, figures, links and source numbers | Works on this branch | Code, not AI. It cannot judge opinions or facts that have no source |
+| Team of nine roles | Works on this branch | Each role is tested with a planted fault. 5 runs a day, up to about 3 minutes, not in private chats |
+| Agent with tools | Works | `test/agent.test.mjs`. It reads and prepares, never sends or deletes |
+| Memory: see, change, delete, save, per project | Works on this branch | Tests, browser. Encrypted. 120 notes, 10 projects |
+| Deep research with numbered sources | Works | Tests. Needs Tavily's free plan; 5 a day. No saved research sessions yet |
+| Documents: PDF, Word, Excel, text, code | Works | Tests. No PowerPoint, no comparing of two documents |
+| Photos | Works, depends on others | Google's or Groq's free plan looks at them |
+| Voice, dictation, captions, translation in chat | Works, depends on others | Google, Groq and the browser. No open speech model of JaskAi's own |
+| AI on this device | Partly tested | The 0.8B model ran in one desktop browser at about 10 tokens a second. Phones, Safari, WebGPU and the 2B model are not tested |
+| Run written code | Partly | JavaScript and web pages, sealed. Python and others are shown, not run |
+| Coding workspace, app builder with several files | Not built | Phase 2 |
+| API and data tools | Partly | Charts and spreadsheets are read. No API tester |
+| Workflows | Not built | Phase 4 |
+| Self-improvement | Works, never released one yet | From 4.6.0 every update waits for the super admin, unless "Release by itself" is switched on |
+| Evaluation | Partly | 15 fixed tasks by command line (`npm run eval`). No history in the app |
+| Offline | Works | Saved chats, sums, date, and AI on this device |
+| Accessibility | Partly | Labels, keyboard and reduced motion are there. No full audit with a screen reader |
+| iPhone, iPad and real Android phones | Not tested by us | Only phone-sized browser windows |
+
+Not possible for free: always-on, powerful AI of its own. The best answers come from free plans of other companies, with daily limits.

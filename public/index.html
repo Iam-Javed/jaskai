@@ -74,16 +74,21 @@
   <div class="chips m-ask"><button type="button" class="chip" id="botOn" title="Stop using this assistant" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c.6-4 4-6 8-6s7.400 2 8 6"/></svg><span></span><i aria-hidden="true">×</i></button>
   <button type="button" class="chip" id="tempOn" title="Leave the temporary chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2"/></svg>Temporary chat<i aria-hidden="true">×</i></button>
   <button type="button" class="chip" id="resOn" title="Switch Deep research off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21M7.500 10.500h6M10.500 7.500v6"/></svg>Deep research<i aria-hidden="true">×</i></button></div>
+  <button type="button" class="chip m-ask" id="projOn" title="Leave the project" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4zM8 13h8"/></svg><span></span><i aria-hidden="true">×</i></button>
+  <button type="button" class="chip m-ask" id="teamOn" title="Switch the team off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c.4-3 2.800-5 6-5s5.600 2 6 5M16 5.500a3 3 0 0 1 0 5M17.500 14.500c2 .6 3.200 2.200 3.500 4.500"/></svg>Team<i aria-hidden="true">×</i></button>
+  <button type="button" class="chip m-ask" id="quickOn" title="Back to Balanced" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>Quick<i aria-hidden="true">×</i></button>
   <div class="m-ask" id="shots" aria-label="Photos to send" hidden></div>
   <button type="button" class="chip m-ask" id="deepOn" title="Switch Deep thinking off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg>Deep thinking<i aria-hidden="true">×</i></button>
   <button type="button" class="chip m-ask" id="agentOn" title="Switch Agent off" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg>Agent<i aria-hidden="true">×</i></button>
   <div class="field nomeet">
     <div id="plus" role="menu" hidden>
+      <div id="think" role="group" aria-label="Thinking"><button type="button" role="menuitemradio" data-v="quick" aria-checked="false">Quick<small>Fastest</small></button><button type="button" role="menuitemradio" data-v="mid" aria-checked="true">Balanced<small>Checks sums</small></button><button type="button" role="menuitemradio" data-v="deep" aria-checked="false">Deep<small>Solved twice</small></button></div>
       <button type="button" role="menuitem" id="pPhoto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.500 3.500 0 1 1 0 7 3.500 3.500 0 0 1 0-7z"/></svg><span>Photo or camera<small>An outside AI service looks at it</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pRes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13zM15.500 15.500L21 21M7.500 10.500h6M10.500 7.500v6"/></svg><span>Deep research<small>Reads many pages, writes a report</small></span></button>
       <button type="button" role="menuitem" id="pBots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21c.6-4 4-6 8-6s7.400 2 8 6"/></svg><span>Assistants<small>Interviewer, teacher or your own</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
-      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pDeep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg><span>Deep thinking<small>Slower, solved twice and checked</small></span></button>
+      <button type="button" role="menuitemcheckbox" aria-checked="false" id="pTeam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c.4-3 2.800-5 6-5s5.600 2 6 5M16 5.500a3 3 0 0 1 0 5M17.500 14.500c2 .6 3.200 2.200 3.500 4.500"/></svg><span>Team<small>Several AI roles plan, build, check</small></span></button>
+      <button type="button" role="menuitem" id="pProj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4zM8 13h8"/></svg><span>Project<small>Notes that only its chats use</small></span></button>
       <button type="button" role="menuitem" id="pSong"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.500v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg><span>Name a song<small>Listens to the music around you</small></span></button>
       <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, Excel, text or code</small></span></button>
       <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
@@ -146,8 +151,12 @@
   <div class="head"><h2>What JaskAi remembers</h2><button class="link" id="memX">Done</button></div>
   <label class="group"><span>Learn from what I say<small>About me and how I like answers. Only my answers use it. Private chats are never learned from</small></span><input type="checkbox" class="sw" id="memOn"></label>
   <p class="bad" id="memErr" role="status"></p>
+  <label class="group"><span>Project<small>Its notes are used only in chats of that project</small></span><select id="memProj" aria-label="Project"></select></label>
+  <form id="memNew" hidden><input id="memName" placeholder="Name of the project" aria-label="Name of the project" maxlength="40" autocomplete="off"><button class="btn">Open</button></form>
+  <button type="button" class="btn green-btn" id="memUse" hidden></button>
   <ul id="memList"></ul>
   <form id="memForm"><input id="memText" placeholder="Remember that…" aria-label="Something to remember" maxlength="200" autocomplete="off"><button class="btn">Add</button></form>
+  <button type="button" class="btn" id="memSave">Save as a file</button>
   <button type="button" class="btn danger" id="memClear">Forget everything</button>
 </dialog>
 

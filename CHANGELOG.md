@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.6.0 | Quick, Balanced and Deep thinking. A calculator works out the sums of an answer again, another AI model looks for mistakes in Deep, and figures that are in no source are named. Team: nine roles plan, search, write, test and review one goal. Memory can be changed, saved as a file and kept per project. Every update that JaskAi writes for itself now waits for the super admin |
 | 4.5.1 | A better speed guess for devices without WebGPU, from a real measurement |
 | 4.5.0 | AI on this device: anyone can download a small open model once, and their own phone or computer answers, free, private and without internet. JaskAi first shows the size, the memory it needs, how well the device fits and a speed guess. No computer or server is needed from the owner. Paid AI services do nothing without a separate switch |
 | 4.4.0 | JaskAi can run on its own engine: an open-weight model on the owner’s own computer, with its state and speed in Admin, and an Independent mode in which no outside AI service is used. Answers that were cut off can go on, chats can be renamed, branched and saved as a file, and code has colours |

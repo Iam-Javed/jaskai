@@ -1,3 +1,4 @@
+import { readCheck, readTests, drawCheck } from './check.js';
 import { RATE, segmenter, openAudio, loadVoiceDetector } from './hear.js';
 import { watch } from './privacy.js';
 import { colour } from './paint.js';
@@ -7,7 +8,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, research: false, bot: '', bots: [], vg: 'female', pins: [], names: {}, fold: false, dev: '', devHas: [], devWhen: 'spare', devSpeed: {} };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, team: false, level: '', proj: '', deep: false, research: false, bot: '', bots: [], vg: 'female', pins: [], names: {}, fold: false, dev: '', devHas: [], devWhen: 'spare', devSpeed: {} };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -102,13 +103,13 @@ const thread = it => { const at = items.indexOf(it), past = (at < 0 ? items : it
 async function askNow(it, onText, signal, onImage, id, retry, alive) {
   const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > (net.slow ? 30_000 : 280_000)) past.splice(0, 2);
   const near = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine).slice(-2), seen = it.ph ? it : !it.res && !it.agent && !it.deep && it.q.length < 200 ? near.findLast(x => x.ph) : null, photos = seen ? await photosOf(seen) : undefined; // a photo stays in view for the next two questions
-  const r = await post('ask', { photos: photos?.length ? photos : undefined, bot: it.bot, temp: it.tmp || undefined, research: !it.more && it.res || undefined, once: id, retry, provider: opt.prov, full: opt.len === 'full', spoken: !it.more && it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: it.more ? [...past, { role: 'user', content: it.q }, { role: 'assistant', content: it.more.slice(-24_000) }, { role: 'user', content: GO_ON }] : [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: !it.more && it.agent || undefined, deep: !it.more && it.deep || undefined }, signal);
+  const r = await post('ask', { photos: photos?.length ? photos : undefined, bot: it.bot, temp: it.tmp || undefined, research: !it.more && it.res || undefined, once: id, retry, provider: opt.prov, full: opt.len === 'full', spoken: !it.more && it.src === 'mic', web: opt.web, today: new Date().toDateString(), messages: it.more ? [...past, { role: 'user', content: it.q }, { role: 'assistant', content: it.more.slice(-24_000) }, { role: 'user', content: GO_ON }] : [...past, { role: 'user', content: it.q }], private: (at < 0 ? items : items.slice(0, at)).some(x => x.c === mine && x.priv) || undefined, chat: chatText.get(mine), agent: !it.more && it.agent || undefined, team: !it.more && it.team || undefined, level: it.lv || undefined, project: it.pj || undefined, deep: !it.more && it.deep || undefined }, signal);
   let text = '', image = null, sources = [], cut = false, buf = '', done = false; const rd = r.body.getReader(), dec = new TextDecoder();
   for (;;) {
     let c; try { c = await rd.read(); } catch (e) { if (e.name === 'AbortError') throw e; mark(!navigator.onLine); throw lostError(); } alive(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) { it.begun = true; onText(text += m.text); } if (m.sources) sources = m.sources; if (Array.isArray(m.cites)) it.cites = m.cites.filter(s => /^https?:\/\//.test(s?.url)).slice(0, 14).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 120) })); if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) { it.begun = true; onText(text += m.text); } if (m.sources) sources = m.sources; if (Array.isArray(m.cites)) it.cites = m.cites.filter(s => /^https?:\/\//.test(s?.url)).slice(0, 14).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 120) })); if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (m.check) it.chk = readCheck(m.check); if (m.tests) { it.tests = readTests(m.tests); it.tres = null; } if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Object.assign(Error('The connection dropped before the answer finished.'), { lost: true });
@@ -129,18 +130,18 @@ export async function converse(q, onText, signal) {
 }
 // Starts the answer before the 2 s pause is over. Thrown away if the person goes on speaking.
 function prepare(q) {
-  if (busy || opt.agent || opt.deep || opt.research || temp || hooks.bot?.() || hooks.photos?.(true) || editing || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
+  if (busy || opt.agent || opt.team || opt.proj || opt.deep || opt.research || temp || hooks.bot?.() || hooks.photos?.(true) || editing || cfg?.user?.guest || items.some(x => x.st === 'wait')) return; drop(); // a guest's tries are counted, so nothing is started early
   const ac = new AbortController(), p = ready = { q, ac, text: '', show: null };
   p.it = { q, src: 'mic' }; p.done = answer(p.it, t => { p.text = t; p.show?.(t); }, ac.signal); p.done.catch(() => {});
 }
 function drop() { ready?.ac.abort(); ready = null; }
-let editing = ''; const extra = () => ({ ...(hooks.bot?.() && { bot: hooks.bot() }), ...(temp && { tmp: true }), ...(opt.research && allowed('ask') && !cfg?.user?.guest && { res: true }) });
+let editing = ''; const extra = () => ({ ...(opt.level === 'quick' && { lv: 'quick' }), ...(opt.proj && !cfg?.user?.guest && { pj: opt.proj }), ...(hooks.bot?.() && { bot: hooks.bot() }), ...(temp && { tmp: true }), ...(opt.research && allowed('ask') && !cfg?.user?.guest && { res: true }) });
 function add(q, src) { q = q.trim(); const ph = hooks.photos?.(); if (!q && ph) q = 'What is in this photo? Tell me what matters.'; if (!q) return; if (hooks.onText) return hooks.onText(q); if (!ph && (hooks.onSong?.(q) || hooks.onSing?.(q))) return; if (!allowed('ask')) { $('text').value = q; grow(); return say('Asking is locked for your account. The app owner can switch it on.', 1); }
   if (editing) { const i = items.findIndex(x => x.id === editing); editing = ''; if (i >= 0 && items[i].c === chat) { if (items.slice(i).some(x => x.c === chat && x.st === 'run')) ctl?.abort(); items = items.filter((x, k) => k < i || x.c !== chat); } }
-  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...extra(), ...(ph && { ph: ph.length }), ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; if (ph) keepPhotos(it, ph); items.push(it); hooks.onAsk?.(); draw(true); pump(); }
+  const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...extra(), ...(ph && { ph: ph.length }), ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.team && allowed('agent') && !cfg?.user?.guest && !ph && { team: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; if (ph) keepPhotos(it, ph); items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  const more = it.more || ''; delete it.begun; busy = true; Object.assign(it, { st: 'run', step: '', a: more, err: '', cut: false, ...(!more && { links: [], cites: null, btn: null, docs: null, by: '', tr: null, pic: '' }) }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  const more = it.more || ''; delete it.begun; busy = true; Object.assign(it, { st: 'run', step: '', a: more, err: '', cut: false, ...(!more && { links: [], cites: null, btn: null, docs: null, by: '', tr: null, chk: null, tests: null, tres: null, pic: '' }) }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.
@@ -191,8 +192,8 @@ function sites(links) { const m = new Map(); for (const x of links) try { const 
 export function saveFile(data, type, name) { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
 // Code: its language, Copy, and for JavaScript and web pages a Run button. It runs in a sealed frame that has no
 // network, no storage and no way to reach this app.
-function codeBox(box, lang) {
-  const w = box.appendChild(el('div', 'code')); w.dataset.lang = lang || ''; const h = w.appendChild(el('div', 'chead')), c = w.appendChild(el('pre')).appendChild(el('code')); h.append(el('span', '', lang || 'code')); const b = (t, f) => { const x = h.appendChild(el('button', '', t)); x.type = 'button'; x.onclick = () => f(x); return x; };
+function codeBox(box, lang, name) {
+  const w = box.appendChild(el('div', 'code')); w.dataset.lang = lang || ''; const h = w.appendChild(el('div', 'chead')), c = w.appendChild(el('pre')).appendChild(el('code')); h.append(el('span', '', name || lang || 'code')); const b = (t, f) => { const x = h.appendChild(el('button', '', t)); x.type = 'button'; x.onclick = () => f(x); return x; };
   if (/^(html|svg)$/.test(lang)) { b('Open', () => hooks.onOpen?.(c.textContent, lang)); b('Save', () => saveFile(c.textContent, lang === 'svg' ? 'image/svg+xml' : 'text/html', 'jaskai-app.' + lang)); }
   if (/^(js|javascript|html|svg)$/.test(lang)) b('Run', x => { const old = w.querySelector('iframe'); if (old) { old.remove(); x.textContent = 'Run'; return; } const f = el('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = 'Result'; f.src = '/run.html'; f.onload = () => f.contentWindow.postMessage({ kind: /html|svg/.test(lang) ? 'page' : 'js', code: c.textContent }, '*'); w.append(f); x.textContent = 'Close'; });
   b('Copy', async x => { try { await navigator.clipboard.writeText(c.textContent); x.textContent = 'Copied'; } catch { x.textContent = 'Blocked'; } setTimeout(() => { x.textContent = 'Copy'; }, 1500); }); return c;
@@ -205,7 +206,7 @@ function md(box, src) {
     if (chart) { if (/^\s*```/.test(l)) { drawChart(chart.box, chart.t); chart = null; } else chart.t += l; continue; } if (!pre && !meme && /^\s*```\s*chart\b/i.test(l)) { list = table = null; chart = { box: box.appendChild(el('figure', 'chart')), t: '' }; continue; }
     if (!pre && !meme && /^\s*\|.*\|\s*$/.test(l)) { const c = l.trim().slice(1, -1).split('|').map(x => x.trim()); list = null; if (c.every(x => /^:?-{2,}:?$/.test(x))) continue; const head = !table; table ??= box.appendChild(el('div', 'tbl')).appendChild(el('table')); const tr = table.appendChild(el('tr')); for (const x of c) inline(tr.appendChild(el(head ? 'th' : 'td')), x); continue; } if (l.trim()) table = null;
     if (meme) { if (/^\s*```/.test(l)) meme = null; else meme.line(l); continue; } if (!pre && /^\s*```\s*meme\b/i.test(l)) { list = null; meme = memeBox(box); continue; }
-    if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = codeBox(box, l.trim().slice(3).trim().toLowerCase().split(/\s/)[0]); } continue; }
+    if (/^\s*```/.test(l)) { if (pre) pre = null; else { list = null; pre = codeBox(box, l.trim().slice(3).trim().toLowerCase().split(/\s/)[0], /\bfile=([\w./-]{1,80})/.exec(l)?.[1]); } continue; }
     if (pre) { pre.append((pre.textContent ? '\n' : '') + l); continue; }
     const m = l.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.*)/);
     if (m) { const t = m[1] ? 'UL' : 'OL'; if (list?.tagName !== t) { list = box.appendChild(el(t)); if (m[2]) list.start = +m[2]; } inline(list.appendChild(el('li')), m[3]); continue; }
@@ -238,6 +239,7 @@ function fill(it) {
   if (it.st !== 'run') for (const c of b.querySelectorAll('.code pre code')) colour(c, c.closest('.code').dataset.lang); // coloured once the code is complete
   if (it.links?.length) { const s = b.appendChild(el('div', 'src cites')); s.setAttribute('aria-label', 'Sources'); for (const [site, x] of sites(it.links)) { const k = el('a', '', site); k.href = x.url; k.title = x.title || x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   if (it.cites?.length && it.st !== 'run') { const d = b.appendChild(el('details', 'cited')), o = el('ol'); d.append(el('summary', '', `${it.cites.length} sources`), o); for (const x of it.cites) { const k = o.appendChild(el('li')).appendChild(el('a', '', x.title)); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; } }
+  if (it.st === 'ok') drawCheck(it, b);
   if (it.docs?.length && it.st !== 'run') b.append(el('p', 'src', 'From your documents: ' + it.docs.join(', ')));
   if (it.btn?.length && it.st !== 'run') { const s = b.appendChild(el('div', 'go2')); for (const x of it.btn) { const k = el('a', 'btn', x.label); k.href = x.url; k.target = '_blank'; k.rel = 'noopener noreferrer'; s.append(k); } }
   const act = a.appendChild(el('div', 'act')), bt = (t, f) => { const x = el('button', '', t); x.type = 'button'; x.onclick = () => f(x); act.append(x); };
@@ -253,6 +255,7 @@ function fill(it) {
   if (it.st === 'ok' || it.st === 'err') bt(it.st === 'ok' ? 'Ask again' : 'Retry', () => { it.st = 'wait'; delete it.more; it.a = it.err = it.pic = ''; pics.delete(it.id); it.links = []; draw(); pump(); });
   if (it.st === 'ok' && it.by) { const x = act.appendChild(el('button', 'by', it.by)); x.type = 'button'; x.title = 'The AI model that wrote this answer'; x.onclick = about; }
 }
+hooks.repaint = it => paint(it);
 function paint(it) { const s = near(); if (arts.has(it.id)) fill(it); if (s) toEnd(); }
 let first = true, wantedText = '';
 const still = () => lessMotion.matches ? 0 : 160;
