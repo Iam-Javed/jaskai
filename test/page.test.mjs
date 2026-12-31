@@ -9,7 +9,7 @@ const names = s => { const out = new Set(); for (const m of s.matchAll(/export (
 test('every script can be read, and everything it imports exists', () => {
   for (const f of files) {
     execFileSync(process.execPath, ['--check', fileURLToPath(new URL(f, dir))]);
-    for (const m of text[f].matchAll(/import \{([^}]+)\} from '\.\/([\w.-]+)'/g)) { assert.ok(text[m[2]], `${f} imports ${m[2]}, which is missing`); const has = names(text[m[2]]); for (const x of m[1].split(',').map(x => x.trim().split(/ as /)[0]).filter(Boolean)) assert.ok(has.has(x) || new RegExp(`export (?:const|let) [^\\n]*(?<![\\w$.])${x.replace('$', '\\$')} = `).test(text[m[2]]), `${f} imports ${x} from ${m[2]}, which does not export it`); }
+    for (const m of text[f].matchAll(/^import \{([^}]+)\} from '\.\/([\w.-]+)'/gm)) { assert.ok(text[m[2]], `${f} imports ${m[2]}, which is missing`); const has = names(text[m[2]]); for (const x of m[1].split(',').map(x => x.trim().split(/ as /)[0]).filter(Boolean)) assert.ok(has.has(x) || new RegExp(`export (?:const|let) [^\\n]*(?<![\\w$.])${x.replace('$', '\\$')} = `).test(text[m[2]]), `${f} imports ${x} from ${m[2]}, which does not export it`); }
   }
 });
 test('nothing of app.js is used without importing it', () => {

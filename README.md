@@ -68,6 +68,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Team:** in the + menu. Nine roles work on one goal: planner, research, coding, analysis, security, testing, review, documentation and a coordinator. Tasks that need nothing run side by side. Security uses fixed rules, sums are worked out again by code, and the review is done by another AI model than the writer when one is free. Tests of JavaScript run in your own browser, in the sealed frame. 5 runs a day (`TEAM_RUNS`). It needs the "Agent and documents" privilege and is not available in private chats. Details: `lib/team.mjs`.
 
+**Code:** in the menu. A workspace for projects of several files, on a phone or a computer. Write, search in all files, open and save a zip, and press Run: web pages and JavaScript run in the sealed frame, which has no network, no storage and no way into the app. Say what you want, and JaskAi shows its changes line by line; nothing changes until you accept, and everything can be undone. Its changes are first checked for syntax and unsafe code. Tests are lines such as `await check('adds', () => add(1, 2) === 3)` in a file named `*.test.js`. Projects are kept only in your browser. When you ask JaskAi, the files that matter go to the AI service that answers; `.env` files and keys are never opened. Editing and running need no account. Details: `public/project.js`, `lib/work.mjs`.
+
 **Projects:** give a project its own notes. They are used only in chats of that project. Everything JaskAi remembers can be changed, deleted or saved as a file.
 
 **What works and what does not yet:** [STATUS.md](STATUS.md)

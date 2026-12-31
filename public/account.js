@@ -9,6 +9,7 @@ import './device.js';
 import { openKeys } from './keys.js';
 import { improve, wishFor } from './improve.js';
 import './agent.js';
+import './code.js';
 import './song.js';
 import './voice.js';
 import { openMemory } from './memory.js';
