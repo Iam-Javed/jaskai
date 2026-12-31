@@ -38,6 +38,8 @@ async function answer(it, messages, onText, signal, step) {
     if (!net.lost && DOCS.test(it.q) && allowed('agent') && !cfg?.user?.guest) try { step('Looking in your documents…'); const r = await (await post('connect', { do: 'passages', q: it.q.slice(0, 1000) }, signal)).json(); facts = r.text; docs = r.docs; } catch (e) { signal.throwIfAborted(); }
     step('Thinking on this device…'); const ctx = device.phone ? 2048 : 4096, max = opt.len === 'full' ? 800 : 450, sys = PROMPT(opt.len === 'full', it.bot, facts.slice(0, 2600)), list = [{ role: 'system', content: sys }, ...fit(messages, ctx - max - size(sys) - 80)]; let text = '';
     const r = await send('ask', { messages: list, max }, o => { if (o.text) onText(text += o.text); }); signal.throwIfAborted(); if (r.speed) { opt.devSpeed = { ...opt.devSpeed, [m.id]: +r.speed.toFixed(1) }; save(); } it.by = 'Jask Pocket, on this device'; if (docs.length) it.docs = docs; return { text, image: null, sources: [], cut: r.cut };
+  } catch (e) { // browsers delete big files when space is short. Nothing is sent online unless the person asks for it: they may have chosen this for privacy.
+    if (!/not on this device/i.test(e.message)) throw e; opt.devHas = (opt.devHas || []).filter(x => x !== m.id); if (opt.dev === m.id) opt.dev = opt.devHas[0] || ''; save(); throw Error('Your browser deleted the AI model from this device to free space, so this question was not sent anywhere. Tap Retry to get the answer online, or download the model again under Settings, AI on this device.');
   } finally { signal.removeEventListener('abort', off); }
 }
 const plain = it => !it.res && !it.agent && !it.ph;
