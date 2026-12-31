@@ -1,6 +1,6 @@
 {
   "name": "jaskai",
-  "version": "4.3.0",
+  "version": "4.4.0",
   "release": "4",
   "private": true,
   "type": "module",
@@ -9,7 +9,8 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env dev.mjs",
-    "test": "node --test"
+    "test": "node --test",
+    "eval": "node scripts/eval.mjs"
   },
   "dependencies": {
     "@vercel/functions": "^4.0.8",

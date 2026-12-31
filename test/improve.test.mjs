@@ -55,4 +55,8 @@ test('from wish to release', { skip }, async t => {
     const a = await make('lib/core.mjs'); assert.equal(a.r.alone, false); assert.equal((await work({ do: 'next', only: 'release' })).j.kind, 'none'); await send(A.admin, { do: 'decide', id: a.id, what: 'drop' }, boss); const b = await make('public/app.css'); assert.equal(b.r.alone, true); assert.equal((await work({ do: 'next', only: 'release' })).j.id, b.id); await work({ do: 'moved', id: b.id, why: 'It was taken back by itself' }); assert.equal((await send(A.admin, { do: 'builds' }, boss)).j.builds[0].state, 'failed');
   });
   await t.test('one own idea a day, when it is switched on', async () => { await send(A.admin, { do: 'self', on: true }, boss); const j = (await work({ do: 'next' })).j; assert.equal(j.kind, 'build'); assert.match(j.wish, /one small improvement/); assert.ok(j.before.includes('Copy a chat (taken back)')); await work({ do: 'failed', id: j.id, why: 'busy' }); assert.equal((await work({ do: 'next' })).j.kind, 'none'); assert.equal((await send(A.admin, { do: 'builds' }, boss)).j.builds[0].why, 'busy'); });
+  await t.test('a job whose machine was taken away is tried again, twice at most', async () => {
+    const c = await D.col('builds'), id = (await send(A.admin, { do: 'build', wish: 'A wish that loses its machine' }, boss)).j.builds[0].id, lose = () => c.updateOne({ _id: id }, { $set: { upd: new Date(Date.now() - 3_600_000) } });
+    assert.equal((await work({ do: 'next' })).j.id, id); for (let i = 0; i < 2; i++) { await lose(); const j = (await work({ do: 'next' })).j; assert.deepEqual([j.kind, j.id], ['build', id]); } await lose(); assert.equal((await work({ do: 'next' })).j.kind, 'none'); assert.equal((await c.findOne({ _id: id })).state, 'failed');
+  });
 });

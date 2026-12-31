@@ -1,5 +1,5 @@
 // Photos, assistants, temporary chats, the big preview for apps, reading aloud and saving an answer.
-import { $, el, cfg, opt, save, allowed, hooks, say, saveFile, openChat, isTemp, setTemp } from './app.js';
+import { $, el, cfg, opt, save, allowed, hooks, say, saveFile, saveChat, openChat, isTemp, setTemp } from './app.js';
 import { closeMenu } from './side.js';
 const guest = why => { if (!cfg?.user?.guest) return false; hooks.onTrial?.(why); return true; }, shut = () => hooks.closePlus?.();
 
@@ -41,7 +41,7 @@ $('botOn').onclick = () => choose('');
 
 /* ---------- a temporary chat ---------- */
 const TEMP = 'Temporary chat: it is not saved here or on the server, and nothing is remembered. The AI services still read it to answer.';
-$('pTemp').onclick = () => { shut(); if (isTemp()) return openChat(null); openChat(null); setTemp(true); chips(); say(TEMP); $('text').focus({ preventScroll: true }); }; $('tempOn').onclick = () => openChat(null);
+$('pTemp').onclick = () => { shut(); if (isTemp()) return openChat(null); openChat(null); setTemp(true); chips(); say(TEMP); $('text').focus({ preventScroll: true }); }; $('tempOn').onclick = () => openChat(null); $('pSave').onclick = () => { shut(); saveChat(); };
 function chips() { const b = !cfg?.user?.guest && now(); $('botOn').hidden = !b; if (b) $('botOn').querySelector('span').textContent = b.name; $('tempOn').hidden = !isTemp(); $('pTemp').setAttribute('aria-checked', isTemp()); } hooks.onChat = chips; const use = hooks.onUse; hooks.onUse = c => { use?.(c); chips(); }; chips();
 
 /* ---------- apps and pages in a big preview. Sealed: no network, no storage, no way back into JaskAi ---------- */

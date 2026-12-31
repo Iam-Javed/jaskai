@@ -1,0 +1,10 @@
+// Excel workbooks as text.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { read } from '../lib/know.mjs';
+const zip = files => { const all = [], dir = []; let at = 0; for (const [n, t] of Object.entries(files)) { const N = Buffer.from(n), D = Buffer.from(t), h = Buffer.alloc(30), c = Buffer.alloc(46); h.writeUInt32LE(0x04034b50); h.writeUInt32LE(D.length, 18); h.writeUInt32LE(D.length, 22); h.writeUInt16LE(N.length, 26); c.writeUInt32LE(0x02014b50); c.writeUInt32LE(D.length, 20); c.writeUInt32LE(D.length, 24); c.writeUInt16LE(N.length, 28); c.writeUInt32LE(at, 42); all.push(h, N, D); dir.push(c, N); at += 30 + N.length + D.length; } const d = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50); e.writeUInt16LE(Object.keys(files).length, 10); e.writeUInt32LE(d.length, 12); e.writeUInt32LE(at, 16); return Buffer.concat([...all, d, e]); };
+test('an Excel workbook is read sheet by sheet, with dates and empty cells', async () => {
+  const t = await read('bills.xlsx', zip({ 'xl/workbook.xml': '<workbook><sheets><sheet name="Bills &amp; more" sheetId="1" r:id="r1"/></sheets></workbook>', 'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>', 'xl/sharedStrings.xml': '<sst><si><t>Rent &lt;PG&gt;</t></si><si><r><t>నమ</t></r><r><t>స్తే</t></r></si></sst>', 'xl/styles.xml': '<styleSheet><cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>',
+    'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="C1" t="n"><v>7500.5</v></c><c r="D1" s="1"><v>46357</v></c><c r="E1" t="b"><v>1</v></c></row><row r="2"/><row r="3"><c r="B3" t="s"><v>1</v></c><c r="C3"><f>C1*2</f><v>15001</v></c><c r="D3" s="1"/></row></sheetData></worksheet>' }));
+  assert.equal(t, '[sheet Bills & more]\nRent <PG> |  | 7500.5 | 2026-12-01 | yes\n | నమస్తే | 15001'); await assert.rejects(read('a.xlsx', Buffer.from('not a workbook at all, really not one')), /could not be read/);
+});

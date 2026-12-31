@@ -1,0 +1,24 @@
+# Jask Engine and Ollama in Docker. Both start again by themselves after a restart of the computer.
+#   docker compose -f engine/compose.yml up -d
+# With an NVIDIA card, take the comment signs off the "deploy" part.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes: [models:/root/.ollama]
+    # deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+  engine:
+    image: node:24-alpine
+    restart: unless-stopped
+    depends_on: [ollama]
+    command: node /app/jask-engine.mjs serve
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      HOST: 0.0.0.0
+      JASK_ENGINE_AUTO: "1"
+      JASK_ENGINE_FILE: /data/engine.json
+    ports: ["127.0.0.1:4141:4141"]
+    volumes: ["./jask-engine.mjs:/app/jask-engine.mjs:ro", "data:/data"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+volumes: { models: {}, data: {} }

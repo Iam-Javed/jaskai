@@ -22,6 +22,10 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Jask engine:** answers come from Jask Prime (best), Jask Swift (quickest), Jask Voice, Jask Vision and Jask Max. This is JaskAi's own system for picking a model for each question; it is built on models from other AI companies, which are listed in the app under Settings, *Where your data goes*.
 
+**Its own engine:** JaskAi can also run on an open-weight model on your own computer (Ollama and Qwen3.5), with the roles Jask Core, Reason, Code and Vision. Admin shows its state, speed and line, and an Independent mode uses no outside AI service at all. Setup: [engine/README.md](engine/README.md). Costs of every part: [engine/ZERO-COST.md](engine/ZERO-COST.md). Test it with `npm run eval engine`.
+
+**Chats** can be renamed, pinned, searched, branched from any answer and saved as a file. An answer that was stopped or cut off goes on with *Continue*.
+
 **When a free limit is used up:** the next free service answers: Gemini, Groq, then free models on Vercel's AI Gateway (no key needed), OpenRouter, Mistral and Cloudflare if their keys are set. Private chats stay with Groq.
 
 **API tokens:** people with the "API tokens" privilege make tokens (`jsk_…`) in Settings and use JaskAi from their own programs: `POST /v1/chat/completions` with `jask-swift-4` or `jask-prime-4`, streamed or not. Only a fingerprint of a token is stored. The keys of the services behind it never leave the server. 20 requests a minute, and each counts towards the person's daily limit.
@@ -66,7 +70,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Agent:** switch it on in the + menu and give a goal instead of a question. The AI plans, uses one tool after another (web search, links, weather, calculator, your documents, Jira, Bitbucket, Calendar), looks at each result and goes on until the goal is reached, with every step shown. It reads and prepares; it never sends, deletes or changes anything. Once it has opened something private, it stops using Google's free AI and the web for the rest of that run. Needs the "Agent and documents" privilege, 15 runs a day.
 
-**Documents (RAG):** add PDF, Word, text or code files (25 files of 4 MB each). They are cut into passages, and an embedding model inside this app turns each into numbers that stand for its meaning. A question then finds the passages that fit by meaning and by words, and the answer names the document. Text is stored encrypted.
+**Documents (RAG):** add PDF, Word, Excel, text or code files (25 files of 4 MB each). They are cut into passages, and an embedding model inside this app turns each into numbers that stand for its meaning. A question then finds the passages that fit by meaning and by words, and the answer names the document. Text is stored encrypted.
 
 **Long chats:** the newest messages are sent whole, and older ones only if they belong to the question, so a long chat fits the context window of a free model.
 

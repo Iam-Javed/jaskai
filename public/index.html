@@ -85,9 +85,10 @@
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pAgent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M8 6h8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4zM9.500 11.500v1.500M14.500 11.500v1.500"/></svg><span>Agent<small>Plans and works through a goal</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pDeep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2V16h5v-.1c0-.8.4-1.500 1-2A6 6 0 0 0 12 3z"/></svg><span>Deep thinking<small>Slower, solved twice and checked</small></span></button>
       <button type="button" role="menuitem" id="pSong"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.500v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg><span>Name a song<small>Listens to the music around you</small></span></button>
-      <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, text or code</small></span></button>
+      <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, Excel, text or code</small></span></button>
       <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
       <button type="button" role="menuitem" id="pRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg><span>Upload a recording<small>Every question in it is answered</small></span></button>
+      <button type="button" role="menuitem" id="pSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/></svg><span>Save this chat<small>As a file you can open anywhere</small></span></button>
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pTemp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4l3 2"/></svg><span>Temporary chat<small>Nothing of it is saved</small></span></button>
     </div>
     <button type="button" class="round m-ask" id="up" aria-label="Add files or switch on Agent" title="Add files or switch on Agent" aria-haspopup="menu" aria-controls="plus" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -98,7 +99,7 @@
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
   <input type="file" id="photoFile" accept="image/*" multiple hidden>
-  <input type="file" id="docFile" accept=".pdf,.docx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
+  <input type="file" id="docFile" accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
 </form>
 
 <div id="pull" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/></svg></div>
@@ -153,7 +154,7 @@
   <div class="grab"></div>
   <div class="head"><h2 id="aboutV">JaskAi</h2><button class="link" id="aboutX">Done</button></div>
   <ul id="aboutL"></ul>
-  <p class="fine">Jask is JaskAi’s own engine. It is built on models from other AI companies and picks one for each question. <button type="button" class="link" id="dataAbout">Where your data goes</button></p>
+  <p class="fine"><span id="aboutHow">Jask is JaskAi’s own engine. It is built on models from other AI companies and picks one for each question.</span> <button type="button" class="link" id="dataAbout">Where your data goes</button></p>
 </dialog>
 
 <dialog id="bots" class="sheet" aria-label="Assistants">
@@ -173,7 +174,7 @@
   <div class="grab"></div>
   <div class="head"><h2>Where your data goes</h2><button class="link" id="dataX">Done</button></div>
   <p class="fine">JaskAi sends only what is needed for an answer. These companies receive it:</p>
-  <ul class="datal"><li><b>Google (Gemini, free plan)</b> gets questions, photos, voice questions and voice calls. Google may use them to improve its products, and people there may read them.</li><li><b>Groq</b> gets private chats, documents, connected apps, meetings and practice, and answers when the first service is busy.</li><li><b>Vercel AI Gateway</b> and the companies that run its free models, such as NVIDIA, get normal questions when the first two are busy. OpenRouter, Mistral and Cloudflare do too if the app owner has added them. Some free plans may learn from what they get. Private chats never go there.</li><li><b>Apps you connect</b>, such as Notion, get what JaskAi searches for in them.</li><li><b>OpenAI or Anthropic</b> only if the app owner has switched them on for you.</li><li><b>Tavily and Wikipedia</b> get the search words when something is looked up.</li><li><b>Cloudflare or Pollinations.ai</b> get the description when you ask for a picture.</li><li><b>MongoDB Atlas and Vercel</b> store and run the app.</li></ul>
+  <ul class="datal"><li><b>JaskAi’s own engine</b>, if the app owner runs one: an open-weight model on the owner’s own computer. It can get questions, photos and private chats. In Independent mode it is the only AI that gets anything.</li><li><b>Google (Gemini, free plan)</b> gets questions, photos, voice questions and voice calls. Google may use them to improve its products, and people there may read them.</li><li><b>Groq</b> gets private chats, documents, connected apps, meetings and practice, and answers when the first service is busy.</li><li><b>Vercel AI Gateway</b> and the companies that run its free models, such as NVIDIA, get normal questions when the first two are busy. OpenRouter, Mistral and Cloudflare do too if the app owner has added them. Some free plans may learn from what they get. Private chats never go there.</li><li><b>Apps you connect</b>, such as Notion, get what JaskAi searches for in them.</li><li><b>OpenAI or Anthropic</b> only if the app owner has switched them on for you.</li><li><b>Tavily and Wikipedia</b> get the search words when something is looked up.</li><li><b>Cloudflare or Pollinations.ai</b> get the description when you ask for a picture.</li><li><b>MongoDB Atlas and Vercel</b> store and run the app.</li></ul>
   <p class="fine">Leave out passwords and client data. A temporary chat is not saved by JaskAi, but these services still read it to answer.</p>
 </dialog>
 
