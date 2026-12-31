@@ -70,6 +70,12 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Code:** in the menu. A workspace for projects of several files, on a phone or a computer. Write, search in all files, open and save a zip, and press Run: web pages and JavaScript run in the sealed frame, which has no network, no storage and no way into the app. Say what you want, and JaskAi shows its changes line by line; nothing changes until you accept, and everything can be undone. Its changes are first checked for syntax and unsafe code. Tests are lines such as `await check('adds', () => add(1, 2) === 3)` in a file named `*.test.js`. Projects are kept only in your browser. When you ask JaskAi, the files that matter go to the AI service that answers; `.env` files and keys are never opened. Editing and running need no account. Details: `public/project.js`, `lib/work.mjs`.
 
+**Tasks:** in the menu. A question that JaskAi asks by itself: every day, Monday to Friday or once a week, in the morning, at midday, in the evening or at night. The results wait in the app, with a number in the menu. It looks things up and writes; it never sends, buys or deletes anything. 3 for each person and 60 in all; deep research at most weekly. A task pauses after 7 results that nobody opened. The free plan of Vercel wakes the app four times a day, at any minute of the hour, so times are approximate. A call from outside can only start what is due anyway. Details: `lib/jobs.mjs`.
+
+**GitHub in Code:** the menu of Code has *Open from GitHub*. It reads a public repository, a file or a pull request, leaves out `.env` files and keys, and never writes to GitHub. For a pull request the review question is filled in for you.
+
+**Compare documents:** in My documents. Code finds the differences first, statement by statement, and the AI then explains what matters. Only the owner of both files can compare them.
+
 **Projects:** give a project its own notes. They are used only in chats of that project. Everything JaskAi remembers can be changed, deleted or saved as a file.
 
 **What works and what does not yet:** [STATUS.md](STATUS.md)

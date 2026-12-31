@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.8.0 | Tasks: JaskAi asks a question for you every day or week and keeps the results. Code opens public GitHub repositories and reviews pull requests. Deep research holds cited statements against the text of their sources and names those it could not find there. Two documents can be compared, and PowerPoint files can be read, speaker notes included |
 | 4.7.0 | Code: a workspace for projects of several files, on phone and computer. Editor with colours, search in all files, zip in and out, running of web pages and JavaScript in a sealed frame, tests, and JaskAi as a programmer whose changes are shown line by line before you accept them, with undo. Calculations now say what each line is |
 | 4.6.1 | When the browser has deleted the model on the device, JaskAi says so and Retry answers online. Before, every question failed |
 | 4.6.0 | Quick, Balanced and Deep thinking. A calculator works out the sums of an answer again, another AI model looks for mistakes in Deep, and figures that are in no source are named. Team: nine roles plan, search, write, test and review one goal. Memory can be changed, saved as a file and kept per project. Every update that JaskAi writes for itself now waits for the super admin |

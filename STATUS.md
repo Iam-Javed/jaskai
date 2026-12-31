@@ -1,6 +1,6 @@
 # What works, and how we know
 
-Audit of 31 December 2026, version 4.7.0. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
+Audit of 31 December 2026, version 4.8.0. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
 
 | Area | State | Evidence and limits |
 |---|---|---|
@@ -10,8 +10,11 @@ Audit of 31 December 2026, version 4.7.0. "Tested" means automated tests with pr
 | Team of nine roles | Works | Each role is tested with a planted fault. 5 runs a day, up to about 3 minutes, not in private chats |
 | Agent with tools | Works | `test/agent.test.mjs`. It reads and prepares, never sends or deletes |
 | Memory: see, change, delete, save, per project | Works | Tests, browser. Encrypted. 120 notes, 10 projects |
-| Deep research with numbered sources | Works | Tests. Needs Tavily's free plan; 5 a day. No saved research sessions yet |
-| Documents: PDF, Word, Excel, text, code | Works | Tests. No PowerPoint, no comparing of two documents |
+| Deep research with numbered sources | Works | Tests. Cited statements are held against their sources by a second AI call; a planted false one is caught in a test with a pretend AI. The judge can also be wrong. Needs Tavily's free plan; 5 a day. No saved research sessions yet |
+| Documents: PDF, Word, Excel, PowerPoint, text, code | Works | Tests. Pictures inside slides are not read |
+| Compare two documents | Works | `test/execute.test.mjs`, browser. Finds changed, added and missing statements. Tables and layout are compared only as text |
+| Scheduled tasks | Works in tests | `test/execute.test.mjs`, browser. Four times of day, up to an hour late. It reads and writes, it cannot send |
+| GitHub in Code: repository, file, pull request | Works in tests | Public ones only, read only |
 | Photos | Works, depends on others | Google's or Groq's free plan looks at them |
 | Voice, dictation, captions, translation in chat | Works, depends on others | Google, Groq and the browser. No open speech model of JaskAi's own |
 | AI on this device | Partly tested | The 0.8B model ran in one desktop browser at about 10 tokens a second. Phones, Safari, WebGPU and the 2B model are not tested |
@@ -19,7 +22,7 @@ Audit of 31 December 2026, version 4.7.0. "Tested" means automated tests with pr
 | Coding workspace: files, editor, search, run, tests, AI changes with review and undo, zip | Works | `test/work.test.mjs`, browser at phone and desktop size with a pretend AI. Web pages and JavaScript run. TypeScript, React, Python and others can be written and changed, not run. No code completion, no Git connection. Projects live only in the browser |
 | App builder | Partly | Several files from one wish, with preview. Backends and databases are written, not run |
 | API and data tools | Partly | Charts and spreadsheets are read. No API tester |
-| Workflows | Not built | Phase 4 |
+| Workflows | Partly | Scheduled questions and research. No builder with several steps |
 | Self-improvement | Works, never released one yet | From 4.6.0 every update waits for the super admin, unless "Release by itself" is switched on |
 | Evaluation | Partly | 15 fixed tasks by command line (`npm run eval`). No history in the app |
 | Spare AI services | Partly | Google and Groq work. Vercel's gateway refuses without a payment card, so it is no spare here. OpenRouter, Mistral and Cloudflare work only once their free keys are set |

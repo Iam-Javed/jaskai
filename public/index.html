@@ -28,6 +28,7 @@
   <button class="srow" id="newChat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-6M18 3.500l2.500 2.500L12 14.500l-3.500 1 1-3.500z"/></svg><span>New chat</span></button>
   <nav id="modes" aria-label="Sections"><button data-v="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg><span>Ask</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="meet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg><span>Meeting</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="prac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h3v6H5a1 1 0 0 1-1-1zM20 13h-3v6h2a1 1 0 0 0 1-1z"/></svg><span>Practice</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button><button data-v="admin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/></svg><span>Admin</span><i class="lock"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"/></svg></i></button></nav>
   <button class="srow" id="openWork"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg><span>Code</span></button>
+  <button class="srow" id="openTasks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 8v4.500l3 2"/></svg><span>Tasks</span><i class="newn" id="tNew" aria-label="new results" hidden></i></button>
   <button class="srow" id="openApps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></svg><span>Connectors</span></button>
   <div class="head"><h2>Chats</h2><button class="link" id="clear" hidden>Clear all</button></div>
   <input id="find" type="search" placeholder="Search chats" aria-label="Search chats" hidden>
@@ -91,7 +92,7 @@
       <button type="button" role="menuitemcheckbox" aria-checked="false" id="pTeam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c.4-3 2.800-5 6-5s5.600 2 6 5M16 5.500a3 3 0 0 1 0 5M17.500 14.500c2 .6 3.200 2.200 3.500 4.500"/></svg><span>Team<small>Several AI roles plan, build, check</small></span></button>
       <button type="button" role="menuitem" id="pProj"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4zM8 13h8"/></svg><span>Project<small>Notes that only its chats use</small></span></button>
       <button type="button" role="menuitem" id="pSong"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2.500v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM20 15.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0z"/></svg><span>Name a song<small>Listens to the music around you</small></span></button>
-      <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, Excel, text or code</small></span></button>
+      <button type="button" role="menuitem" id="pDoc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M13 12v6M10 15h6"/></svg><span>Add a document<small>PDF, Word, Excel, PowerPoint, text</small></span></button>
       <button type="button" role="menuitem" id="pDocs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6l2 2h8v11H4z"/></svg><span>My documents<small>See or remove them</small></span></button>
       <button type="button" role="menuitem" id="pRec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h2M8 8v8M12 5v14M16 8v8M20 11v2"/></svg><span>Upload a recording<small>Every question in it is answered</small></span></button>
       <button type="button" role="menuitem" id="pSave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11.500l4 4 4-4M5 19.500h14"/></svg><span>Save this chat<small>As a file you can open anywhere</small></span></button>
@@ -105,7 +106,7 @@
   </div>
   <input type="file" id="file" accept="audio/*,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.flac" hidden>
   <input type="file" id="photoFile" accept="image/*" multiple hidden>
-  <input type="file" id="docFile" accept=".pdf,.docx,.xlsx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
+  <input type="file" id="docFile" accept=".pdf,.docx,.xlsx,.pptx,.txt,.md,.csv,.tsv,.json,.yml,.yaml,.log,.xml,.html,.js,.ts,.py,.java,.go,.sh,.tf,.sql,.ini,.conf,.properties" hidden>
 </form>
 
 <div id="pull" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 3v5h-5"/></svg></div>
@@ -224,6 +225,17 @@
   <div id="keyList"></div>
   <form id="keyForm"><input id="keyName" maxlength="40" placeholder="Name, such as My website" aria-label="Name of the new token" autocomplete="off"><button class="btn green-btn">Make a token</button></form>
   <details class="cited"><summary>How to use it</summary><pre id="keyHow"></pre></details>
+</dialog>
+
+<dialog id="tasks" class="sheet" aria-label="Scheduled tasks">
+  <div class="grab"></div>
+  <div class="head"><h2>Scheduled tasks</h2><button class="link" id="tX">Done</button></div>
+  <p class="fine">JaskAi asks by itself and keeps the result for you. It looks things up and writes. It never sends, buys or deletes anything. Each run counts as one of your AI requests.</p>
+  <p class="bad" id="tErr" role="status"></p>
+  <div id="tList"></div>
+  <form id="tForm"><textarea id="tText" rows="3" maxlength="1500" placeholder="What should JaskAi find out?" aria-label="What should JaskAi find out"></textarea>
+    <div class="tsel"><select id="tKind" aria-label="Kind"><option value="ask">Question</option><option value="research">Deep research</option></select><select id="tDays" aria-label="How often"><option value="daily">Every day</option><option value="weekdays">Monday to Friday</option><option value="weekly">Once a week</option></select><select id="tDow" aria-label="Day" hidden><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select><select id="tSlot" aria-label="Time"><option value="morning">Morning, about 7</option><option value="midday">Midday, about 1</option><option value="evening">Evening, about 6</option><option value="night">Night, about 9</option></select></div>
+    <button class="btn green-btn" id="tGo">Save the task</button></form>
 </dialog>
 
 <dialog id="docs" class="sheet" aria-label="My documents">

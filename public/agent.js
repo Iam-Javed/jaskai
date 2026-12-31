@@ -1,5 +1,5 @@
 // The + menu: Agent mode, the person's own documents, and recordings.
-import { $, el, cfg, opt, save, post, api, allowed, hooks, say } from './app.js';
+import { $, el, cfg, opt, save, post, api, allowed, hooks, say, askWith } from './app.js';
 import { closeMenu } from './side.js';
 import { openMemory } from './memory.js';
 const menu = $('plus'), up = $('up'), box = $('docs'), list = $('docList'), tell = (t, good) => { $('docErr').textContent = t; $('docErr').className = good ? 'good' : 'bad'; };
@@ -21,15 +21,16 @@ $('pDoc').onclick = () => { show(false); if (may()) $('docFile').click(); }; $('
 hooks.onMode = paintMode; new MutationObserver(paintMode).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); paintMode();
 
 /* ---------- documents ---------- */
-let docs = [], busy = false;
+let docs = [], busy = false, first = '';
 const call = async b => { const r = await (await post('connect', b)).json(); docs = r.docs; return r; };
 function draw() {
   list.replaceChildren(...docs.map(d => { const row = el('div', 'app'), line = row.appendChild(el('div', 'line')), t = line.appendChild(el('span')), x = el('button', 'btn danger', 'Remove'); x.type = 'button'; t.append(el('b', '', d.name), el('small', d.done < d.n ? 'off' : 'on', d.done < d.n ? busy ? `Reading ${Math.round(d.done / d.n * 100)}%` : 'Not finished' : 'Ready'));
     x.onclick = async () => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = 'Tap again'; setTimeout(() => { delete x.dataset.sure; x.textContent = 'Remove'; }, 3000); return; } x.disabled = true; try { await call({ do: 'undoc', id: d.id }); draw(); } catch (e) { tell(e.message); x.disabled = false; } };
+    if (docs.length > 1) { const c = el('button', 'btn', first === d.id ? 'Chosen' : first ? 'Compare with this' : 'Compare'); c.type = 'button'; c.setAttribute('aria-pressed', first === d.id); c.onclick = () => { if (first === d.id) { first = ''; tell(''); return draw(); } if (!first) { first = d.id; tell(`Now choose what to compare ${d.name} with.`, true); return draw(); } const a = docs.find(x => x.id === first); first = ''; box.close(); if (a) askWith(`Compare “${a.name}” with “${d.name}”. What is different, and what matters?`, { cmp: [a.id, d.id] }); }; line.append(c); }
     if (d.done < d.n && !busy) { const go = el('button', 'btn', 'Continue'); go.type = 'button'; go.onclick = () => learn(d.id, d.name); line.append(go); } line.append(x); return row; }));
   if (!docs.length) list.append(el('p', 'fine', 'No documents yet.'));
 }
-async function openDocs() { closeMenu(); tell(''); draw(); if (!box.open) box.showModal(); try { await call({ do: 'docs' }); draw(); } catch (e) { tell(e.message); } }
+async function openDocs() { closeMenu(); first = ''; tell(''); draw(); if (!box.open) box.showModal(); try { await call({ do: 'docs' }); draw(); } catch (e) { tell(e.message); } }
 async function learn(id, name) { // the server reads a few pieces at a time
   if (busy) return; busy = true; try { for (let p = { n: 1, done: 0 }, i = 0; p.done < p.n && i < 40; i++) { p = (await call({ do: 'index', id })).progress; const t = `Reading ${name}: ${Math.round(p.done / p.n * 100)}%`; if (box.open) { tell(t, true); draw(); } else say(t); } const t = `${name} is ready. Ask me anything about it.`; if (box.open) tell(t, true); say(box.open ? '' : t); } catch (e) { if (box.open) tell(e.message); else say(e.message, 1); } finally { busy = false; if (box.open) draw(); }
 }
