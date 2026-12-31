@@ -21,6 +21,7 @@ Audit of 31 December 2026, branch `v5-phase1` (4.6.0). The live app is 4.5.1. "T
 | Workflows | Not built | Phase 4 |
 | Self-improvement | Works, never released one yet | From 4.6.0 every update waits for the super admin, unless "Release by itself" is switched on |
 | Evaluation | Partly | 15 fixed tasks by command line (`npm run eval`). No history in the app |
+| Spare AI services | Partly | Google and Groq work. Vercel's gateway refuses without a payment card, so it is no spare here. OpenRouter, Mistral and Cloudflare work only once their free keys are set |
 | Offline | Works | Saved chats, sums, date, and AI on this device |
 | Accessibility | Partly | Labels, keyboard and reduced motion are there. No full audit with a screen reader |
 | iPhone, iPad and real Android phones | Not tested by us | Only phone-sized browser windows |

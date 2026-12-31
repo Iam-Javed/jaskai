@@ -28,7 +28,7 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Chats** can be renamed, pinned, searched, branched from any answer and saved as a file. An answer that was stopped or cut off goes on with *Continue*.
 
-**When a free limit is used up:** the next free service answers: Gemini, Groq, then free models on Vercel's AI Gateway (no key needed), OpenRouter, Mistral and Cloudflare if their keys are set. Private chats stay with Groq.
+**When a free limit is used up:** the next free service answers: Gemini, Groq, then free models on Vercel's AI Gateway (Vercel asks for a payment card on file, so without one this step is skipped), OpenRouter, Mistral and Cloudflare if their keys are set. Private chats stay with Groq.
 
 **API tokens:** people with the "API tokens" privilege make tokens (`jsk_…`) in Settings and use JaskAi from their own programs: `POST /v1/chat/completions` with `jask-swift-4` or `jask-prime-4`, streamed or not. Only a fingerprint of a token is stored. The keys of the services behind it never leave the server. 20 requests a minute, and each counts towards the person's daily limit.
 

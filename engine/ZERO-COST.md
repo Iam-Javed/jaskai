@@ -9,7 +9,7 @@ Checked on 31 December 2026. Rule: nothing here may start to charge by itself. F
 | GitHub | Code and the self-improvement worker | ₹0 for a public repository | It waits | Not needed to answer |
 | Gemini free plan | Main answers, photos, voice | ₹0 as long as billing is off | The next service answers | Own engine (no voice) |
 | Groq free plan | Private chats, spoken words, second answers | ₹0 | The next service answers | Own engine and own Whisper |
-| Vercel AI Gateway, free models | Spare | ₹0 as long as no credits are bought | The next service answers | Not needed |
+| Vercel AI Gateway, free models | Spare, off without a payment card (Vercel answered 403 on 31 December 2026) | ₹0, not used | The next service answers | Not needed |
 | OpenRouter, Mistral, Cloudflare | More spares, only if a key is set | ₹0 without a card | The next service answers | Not needed |
 | MiniLM (Jask Embed) | Searches documents | ₹0, runs inside the app | None | Already our own |
 | AI on this device: wllama and Qwen3.5 in the browser | Answers on the person's own device, also offline | ₹0. Hugging Face serves the file, the person's own data and battery are used | None | Online AI |
