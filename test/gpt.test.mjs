@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 for (const k of ['ANTHROPIC_API_KEY', 'MONGODB_URI', 'OPENAI_MODEL', 'VERCEL', 'TRANSCRIBE_API_KEY']) delete process.env[k];
-Object.assign(process.env, { OPENAI_API_KEY: 'test', GROQ_API_KEY: 'test', APP_PASSCODE: 'x' });
+Object.assign(process.env, { ALLOW_PAID_AI: 'yes', OPENAI_API_KEY: 'test', GROQ_API_KEY: 'test', APP_PASSCODE: 'x' });
 const core = await import('../lib/core.mjs'), { can } = await import('../lib/auth.mjs');
 const req = b => new Request('http://x/', { method: 'POST', headers: { 'x-passcode': 'x' }, body: JSON.stringify(b) });
 test('GPT Instant answers with the current model, hearing stays free', async () => {

@@ -12,10 +12,13 @@ Checked on 31 December 2026. Rule: nothing here may start to charge by itself. F
 | Vercel AI Gateway, free models | Spare | ₹0 as long as no credits are bought | The next service answers | Not needed |
 | OpenRouter, Mistral, Cloudflare | More spares, only if a key is set | ₹0 without a card | The next service answers | Not needed |
 | MiniLM (Jask Embed) | Searches documents | ₹0, runs inside the app | None | Already our own |
-| Jask Engine: Ollama and Qwen3.5 | Own answers, photos, code, thinking | ₹0 and your electricity | People wait in line | Free services |
-| Tailscale Funnel | Reaches the engine from outside | ₹0, Personal plan, non-commercial | Slower | Another tunnel with HTTPS |
+| AI on this device: wllama and Qwen3.5 in the browser | Answers on the person's own device, also offline | ₹0. Hugging Face serves the file, the person's own data and battery are used | None | Online AI |
+| Optional, not needed: Jask Engine with Ollama | Own answers, photos, code, thinking | ₹0 and your electricity | People wait in line | Free services |
+| Optional: Tailscale Funnel | Reaches the engine from outside | ₹0, Personal plan, non-commercial | Slower | Another tunnel with HTTPS |
 | Tavily free plan, Wikipedia | Web search | ₹0 | Wikipedia only | Answers without live facts |
 
-**Would cost money, so it is not used:** GPU servers, Hugging Face Spaces with an own model (needs a paid plan to create), OpenAI and Anthropic APIs (off unless the owner sets a key), Vercel Pro, a larger database.
+**Would cost money, so it is not used:** GPU servers, Hugging Face Spaces with an own model (needs a paid plan to create), OpenAI and Anthropic APIs (a key does nothing without `ALLOW_PAID_AI=yes`), Vercel Pro, a larger database.
 
 **If JaskAi is sold or earns money,** Vercel Hobby and Tailscale Personal no longer fit: both are for non-commercial use.
+
+**What this cannot do.** Small models in a browser are not a replacement for the big online ones: they know less, make more mistakes, cannot look things up, and need a fairly new device. Free plans have daily limits. So JaskAi is neither unlimited nor always on, and does not say that it is.

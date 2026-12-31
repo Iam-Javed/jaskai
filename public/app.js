@@ -7,7 +7,7 @@ export const el = (t, c, s) => { const e = document.createElement(t); if (c) e.c
 const uid = (() => { try { return localStorage.getItem('jaskai-user') || ''; } catch { return ''; } })();
 export const KEY = 'voice-answers' + (uid && ':' + uid);
 export const hooks = { onText: null, hold: false, status: '', onConfig: null, onOut: null, onSave: null }; // set by modes.js
-const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, research: false, bot: '', bots: [], vg: 'female', pins: [], names: {}, fold: false };
+const DEF = { mode: 'ask', name: '', notes: '', pType: 'scrum', pAcc: 'en-US', pRate: '0.9', weak: {}, hear: 'ai', terms: '', prov: '', len: 'short', lang: 'auto', auto: true, web: true, cover: false, agent: false, deep: false, research: false, bot: '', bots: [], vg: 'female', pins: [], names: {}, fold: false, dev: '', devHas: [], devWhen: 'spare', devSpeed: {} };
 
 /* ---------- saved on this device ---------- */
 let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
@@ -31,7 +31,7 @@ export const say = (t, bad) => { if (!t && down) { t = down; bad = 1; } $('hear'
 export async function api(path, init = {}) {
   let r; try { r = await fetch('/api/' + path, { ...init, headers: { ...init.headers, 'x-passcode': encodeURIComponent(code) } }); } catch (e) { if (isLost(e)) { mark(true); throw lostError(); } throw e; } mark(false);
   if (r.ok) return r;
-  const j = await r.json().catch(() => ({})), e = Error(j.error || 'The server returned ' + r.status); if (j.paused) pause(true); if (j.signin) hooks.onTrial?.(e.message);
+  const j = await r.json().catch(() => ({})), e = Object.assign(Error(j.error || 'The server returned ' + r.status), { status: r.status }); if (j.paused) pause(true); if (j.signin) hooks.onTrial?.(e.message);
   if (r.status === 401 && path !== 'auth') { if (cfg?.accounts) hooks.onOut?.(); else lock(code ? e.message : ''); }
   throw e;
 }
@@ -90,12 +90,15 @@ export function shareChat(name, text) { openChat(null); const id = Date.now() + 
 // Without a network the question waits and is asked again by itself. Asking again is not counted twice.
 const answer = (it, onText, signal, onImage) => { const id = it.id || Date.now() + '-' + Math.random().toString(36).slice(2, 8); let known = ''; return steady(go => known ? { text: known, image: null, sources: [], cut: false } : askOnce(it, onText, signal, onImage, id, go > 0), { signal, onHold: () => { known = solve(it.q); if (known) { it.by = 'Worked out on this device'; return true; } it.hold = true; it.step = GONE + ' This question is safe and goes out by itself when the network is back.'; const o = remembered(it.q, items.filter(x => x !== it)); it.old = o ? { q: o.q, a: o.a } : null; paint(it); save(); }, onBack: () => { it.hold = false; it.old = null; it.step = known ? '' : 'The network is back. Asking again…'; paint(it); } }); };
 async function askOnce(it, onText, outer, onImage, id, retry) {
-  const ac = new AbortController(), signal = ac.signal, stop = () => ac.abort(), cutOff = lost => lost && ac.abort(); if (outer.aborted) stop(); outer.addEventListener('abort', stop); let quiet = 0; const alive = () => { clearTimeout(quiet); quiet = setTimeout(stop, 75_000); }; alive(); offs.add(cutOff);
-  try { return await askNow(it, onText, signal, onImage, id, retry, alive); } catch (e) { if (outer.aborted) throw e; if (isLost(e) || signal.aborted) { if (!net.lost && signal.aborted) throw Error('The answer took too long. Tap Retry.'); throw lostError(); } throw e; } finally { clearTimeout(quiet); offs.delete(cutOff); outer.removeEventListener('abort', stop); }
+  const ac = new AbortController(), signal = ac.signal, stop = () => ac.abort(), cutOff = lost => lost && !it.dev && ac.abort(); if (outer.aborted) stop(); outer.addEventListener('abort', stop); let quiet = 0; const alive = () => { clearTimeout(quiet); quiet = setTimeout(stop, 75_000); }; alive(); offs.add(cutOff);
+  const here = async () => { it.dev = true; const t = setInterval(alive, 20_000); try { return await hooks.device.answer(it, thread(it), onText, signal, s => { if (it.st === 'run') { it.step = s; paint(it); } }); } finally { clearInterval(t); delete it.dev; } };
+  try { if (hooks.device?.first(it)) return await here(); return await askNow(it, onText, signal, onImage, id, retry, alive); } catch (e) { if (outer.aborted) throw e; if (!e.signin && !it.begun && hooks.device?.spare(it, isLost(e) || (signal.aborted && net.lost) ? { lost: true } : e) && !signal.aborted) return await here(); if (isLost(e) || signal.aborted) { if (!net.lost && signal.aborted) throw Error('The answer took too long. Tap Retry.'); throw lostError(); } throw e; } finally { clearTimeout(quiet); offs.delete(cutOff); outer.removeEventListener('abort', stop); }
 }
 const offs = new Set(); onNet(lost => { for (const f of offs) f(lost); });
 // An answer that was cut off or stopped goes on where it ended: the part that is there travels along and the rest is added to it.
 const GO_ON = 'Go on exactly where your last answer stopped. Do not repeat anything, do not start again and add no introduction. If a code block was open, continue inside it.';
+// The chat up to this question, for a model on this device.
+const thread = it => { const at = items.indexOf(it), past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === (it.c || chat) && x.st === 'ok').slice(-12).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); return it.more ? [...past, { role: 'user', content: it.q }, { role: 'assistant', content: it.more.slice(-3000) }, { role: 'user', content: GO_ON }] : [...past, { role: 'user', content: it.q }]; };
 async function askNow(it, onText, signal, onImage, id, retry, alive) {
   const at = items.indexOf(it), mine = it.c || chat, past = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine && x.st === 'ok').slice(cfg?.user?.guest ? -8 : -150).flatMap(x => [{ role: 'user', content: x.q }, { role: 'assistant', content: x.a }]); while (past.length && past.reduce((n, x) => n + x.content.length, 0) > (net.slow ? 30_000 : 280_000)) past.splice(0, 2);
   const near = (at < 0 ? items : items.slice(0, at)).filter(x => x.c === mine).slice(-2), seen = it.ph ? it : !it.res && !it.agent && !it.deep && it.q.length < 200 ? near.findLast(x => x.ph) : null, photos = seen ? await photosOf(seen) : undefined; // a photo stays in view for the next two questions
@@ -105,7 +108,7 @@ async function askNow(it, onText, signal, onImage, id, retry, alive) {
     let c; try { c = await rd.read(); } catch (e) { if (e.name === 'AbortError') throw e; mark(!navigator.onLine); throw lostError(); } alive(); if (c.done) break; buf += dec.decode(c.value, { stream: true }); let n;
     while ((n = buf.indexOf('\n')) >= 0) {
       const m = JSON.parse(buf.slice(0, n)); buf = buf.slice(n + 1);
-      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) onText(text += m.text); if (m.sources) sources = m.sources; if (Array.isArray(m.cites)) it.cites = m.cites.filter(s => /^https?:\/\//.test(s?.url)).slice(0, 14).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 120) })); if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
+      if (m.error) throw Error(m.error); if (m.step && it.st === 'run') { it.step = m.step; paint(it); } if (m.image && /^image\/(png|jpeg|webp)$/.test(m.image.type)) { image = { src: `data:${m.image.type};base64,${m.image.data}`, alt: String(m.image.alt || 'Picture') }; onImage?.(image); } if (m.text) { it.begun = true; onText(text += m.text); } if (m.sources) sources = m.sources; if (Array.isArray(m.cites)) it.cites = m.cites.filter(s => /^https?:\/\//.test(s?.url)).slice(0, 14).map(s => ({ url: s.url, title: String(s.title || s.url).slice(0, 120) })); if (m.private) it.priv = true; if (typeof m.by === 'string') it.by = m.by.slice(0, 40); if (m.trace) trace(it, m.trace); if (Array.isArray(m.docs)) it.docs = m.docs.slice(0, 6).map(String); if (Array.isArray(m.buttons)) it.btn = m.buttons.filter(b => /^https:\/\/(wa\.me|calendar\.google\.com)\//.test(b?.url)).slice(0, 3).map(b => ({ label: String(b.label).slice(0, 40), url: b.url })); if (m.cut) cut = true; if (m.done) done = true;
     }
   }
   if (!done) throw Object.assign(Error('The connection dropped before the answer finished.'), { lost: true });
@@ -137,7 +140,7 @@ function add(q, src) { q = q.trim(); const ph = hooks.photos?.(); if (!q && ph) 
   const id = Date.now() + '-' + Math.random().toString(36).slice(2, 8), it = { id, c: chat ??= id, q, src, st: 'wait', a: '', ...extra(), ...(ph && { ph: ph.length }), ...(opt.agent && allowed('agent') && !cfg?.user?.guest && { agent: true }), ...(opt.deep && !cfg?.user?.guest && { deep: true }) }; if (ph) keepPhotos(it, ph); items.push(it); hooks.onAsk?.(); draw(true); pump(); }
 async function pump() {
   if (busy || !allowed('ask')) return; if (!cfg) { if (down) { down = ''; connect(); } return; } const it = items.find(x => x.st === 'wait'); if (!it) return;
-  const more = it.more || ''; busy = true; Object.assign(it, { st: 'run', step: '', a: more, err: '', cut: false, ...(!more && { links: [], cites: null, btn: null, docs: null, by: '', tr: null, pic: '' }) }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
+  const more = it.more || ''; delete it.begun; busy = true; Object.assign(it, { st: 'run', step: '', a: more, err: '', cut: false, ...(!more && { links: [], cites: null, btn: null, docs: null, by: '', tr: null, pic: '' }) }); const early = ready?.q === it.q && it.src === 'mic' ? ready : null; if (early) ready = null; else drop();
   const ac = ctl = early?.ac || new AbortController(); draw();
   let goal = '', queued = false; const frame = () => new Promise(requestAnimationFrame);
   // Text arrives in bursts. Each frame shows a share of what is waiting, so it flows and still keeps up.

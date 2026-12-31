@@ -22,7 +22,9 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **Jask engine:** answers come from Jask Prime (best), Jask Swift (quickest), Jask Voice, Jask Vision and Jask Max. This is JaskAi's own system for picking a model for each question; it is built on models from other AI companies, which are listed in the app under Settings, *Where your data goes*.
 
-**Its own engine:** JaskAi can also run on an open-weight model on your own computer (Ollama and Qwen3.5), with the roles Jask Core, Reason, Code and Vision. Admin shows its state, speed and line, and an Independent mode uses no outside AI service at all. Setup: [engine/README.md](engine/README.md). Costs of every part: [engine/ZERO-COST.md](engine/ZERO-COST.md). Test it with `npm run eval engine`.
+**AI on this device:** in Settings. A person picks a small open model (Qwen3.5 0.8B, 533 MB, or 2B, 1.28 GB), sees what it needs and whether their device fits, and downloads it once from Hugging Face. Then their own browser answers, on WebGPU where there is one, otherwise slowly on the processor: as a spare when there is no internet or the free limits are used up, or always. It is much weaker than the online AI and says so. The model runs in a frame of its own whose rules let it reach only the download site, not JaskAi's server. Built on [wllama](https://github.com/ngxson/wllama) (MIT), kept in `public/local`.
+
+**An own engine on a computer (optional, nothing depends on it):** JaskAi can also run on an open-weight model on your own computer (Ollama and Qwen3.5), with the roles Jask Core, Reason, Code and Vision. Admin shows its state, speed and line, and an Independent mode uses no outside AI service at all. Setup: [engine/README.md](engine/README.md). Costs of every part: [engine/ZERO-COST.md](engine/ZERO-COST.md). Test it with `npm run eval engine`.
 
 **Chats** can be renamed, pinned, searched, branched from any answer and saved as a file. An answer that was stopped or cut off goes on with *Continue*.
 
@@ -181,8 +183,8 @@ Set these in Vercel under **Settings > Environment Variables**, then redeploy. N
 | `APP_PASSCODE` | Yes | Setup code for creating the super admin with a password |
 | `GROQ_API_KEY` | One of these | Answers, recordings and captions. Has a free plan with daily limits, no web search |
 | `GEMINI_API_KEY` | One of these | Free answers from Google Gemini, no card needed. Google may use text sent to its free plan, so recordings, Meeting and Practice go to another service when one is set up |
-| `ANTHROPIC_API_KEY` | One of these | Answers from Claude, with web search |
-| `OPENAI_API_KEY` | One of these | Answers from GPT Instant (`chat-latest`), with web search. Paid. Recordings and captions too, when there is no Groq key |
+| `ANTHROPIC_API_KEY` | No | Paid answers from Claude. Does nothing without `ALLOW_PAID_AI=yes` |
+| `OPENAI_API_KEY` | No | Paid answers from GPT. Does nothing without `ALLOW_PAID_AI=yes` |
 | `TAVILY_API_KEY` | No, but recommended | Web search for live data. Free key from tavily.com, 1,000 searches a month. Without it, a small shared allowance is used |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | For pictures | Draws pictures with Cloudflare Workers AI (free daily amount). Without them, Pollinations.ai is tried, which often refuses hosted apps |
 | `RAILRADAR_API_KEY` | No | Live Indian train status. Free key from railradar.in, about 500 requests a month |

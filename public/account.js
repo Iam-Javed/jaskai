@@ -5,6 +5,7 @@ import { mode, TABS } from './modes.js';
 import { festive, welcome } from './festive.js';
 import './apps.js';
 import './tools.js';
+import './device.js';
 import { openKeys } from './keys.js';
 import { improve, wishFor } from './improve.js';
 import './agent.js';
@@ -174,7 +175,7 @@ const MODE = { spare: ['Spare', 'It answers only when all free services are busy
 function engineBox() {
   const box = section('JaskAi’s own engine'), body = box.appendChild(el('div')), err = box.appendChild(el('p', 'bad', '')); err.setAttribute('role', 'status'); const one = (n, v) => { const d = el('div'); d.append(el('b', '', v), el('span', '', n)); return d; }, sec = ms => ms == null ? 'none yet' : (ms / 1000).toFixed(1) + ' s';
   const draw = o => {
-    if (!o.set) return body.replaceChildren(el('p', 'dim', 'Not connected. Start the engine on a computer of yours, then add JASK_ENGINE_URL and JASK_ENGINE_KEY in Vercel. The steps are in engine/README.md. Until then the free services answer as before.'));
+    if (!o.set) return box.remove(); // an own computer is optional: without one there is nothing to show
     const parts = [el('p', o.on ? 'dim' : 'bad', o.on ? 'Running.' : 'Not running. ' + o.why)]; if (o.state) { const s = o.state, g = el('div', 'engine'), have = Object.entries(s.roles); g.append(one('Model', [...new Set(have.map(x => x[1]))].join(', ')), one('Roles ready', have.map(x => x[0]).join(', ')), one('Working now, waiting', `${s.active}, ${s.waiting}`), one('First word, middle value', sec(s.first)), one('Speed', s.speed == null ? 'none yet' : s.speed.toFixed(1) + ' tokens/s'), one('Way there and back', s.trip + ' ms'), one('Answered, failed', `${s.done}, ${s.failed}`), one('Processor', `${s.cpu}% of ${s.cores}`), one('Memory in use', `${(s.ram.total - s.ram.free).toFixed(1)} of ${s.ram.total.toFixed(1)} GB`), ...(s.gpu ? [one('Graphics card', `${s.gpu.load}%, ${s.gpu.used.toFixed(1)} of ${s.gpu.total.toFixed(1)} GB`)] : [])); parts.push(g); }
     const seg = el('div', 'seg'); for (const [k, [n]] of Object.entries(MODE)) { const b = k === 'only' && o.mode !== 'only' ? sure(n, 'Tap again to switch', () => set(k)) : btn(n, () => set(k), ''); b.className = ''; b.setAttribute('aria-pressed', o.mode === k); seg.append(b); } parts.push(seg, el('p', 'dim', MODE[o.mode][1]), btn('Check again', () => set())); body.replaceChildren(...parts);
   }, set = async mode => { err.textContent = ''; try { draw(await adm({ do: 'engine', mode })); } catch (e) { err.textContent = e.message; } }; body.append(el('p', 'dim', 'Checking…')); set(); return box;

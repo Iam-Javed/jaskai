@@ -6,7 +6,7 @@ let reply = '**Yes.** Done.', status = 200;
 const srv = http.createServer((q, r) => { q.resume(); r.writeHead(status); if (status !== 200) return r.end('{}');
   for (const e of [{ type: 'content_block_delta', delta: { type: 'text_delta', text: reply } }, { type: 'message_stop' }]) r.write(`data: ${JSON.stringify(e)}\n\n`); r.end(); });
 await new Promise(f => srv.listen(0, f)); test.after(() => srv.close());
-Object.assign(process.env, { ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${srv.address().port}`, APP_PASSCODE: 'open sesame', GROQ_API_KEY: 'test' }); delete process.env.OPENAI_API_KEY;
+Object.assign(process.env, { ALLOW_PAID_AI: 'yes', ANTHROPIC_API_KEY: 'test', ANTHROPIC_BASE_URL: `http://127.0.0.1:${srv.address().port}`, APP_PASSCODE: 'open sesame', GROQ_API_KEY: 'test' }); delete process.env.OPENAI_API_KEY;
 const core = await import('../lib/core.mjs');
 const req = (b, code = 'open sesame') => new Request('http://x/', { method: 'POST', headers: { 'x-passcode': encodeURIComponent(code) }, body: JSON.stringify(b) });
 const q = { messages: [{ role: 'user', content: 'hi?' }] };

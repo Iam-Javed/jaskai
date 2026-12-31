@@ -1,4 +1,6 @@
-# Jask Engine
+# Jask Engine (optional)
+
+> Nothing in JaskAi needs this. It is only for somebody who already has a computer to spare. The way without any computer or server is *AI on this device* in Settings.
 
 JaskAi's own inference: an open-weight model on **your own computer**, behind a small gateway (`jask-engine.mjs`, one file, no packages). No API key of another company, no server to rent, no bill. JaskAi did not train the model; it runs it.
 
