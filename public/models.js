@@ -12,7 +12,7 @@ export function verdict(m, d) {
   if (d.mem && d.mem < m.mem) return { ok: false, tone: 'no', text: `This device has about ${d.mem} GB of memory. It would probably stop in the middle.` };
   if (!d.gpu && m.id !== 'light') return { ok: false, tone: 'no', text: 'Needs WebGPU, which this browser does not offer. On the processor alone it would be too slow.' };
   if (d.gpu && d.buffer && d.buffer < 256 * MB) return { ok: m.id === 'light', tone: m.id === 'light' ? 'slow' : 'no', text: 'The graphics chip gives a browser too little memory for this model.' };
-  if (!d.gpu) return { ok: true, tone: 'slow', text: 'Works, but slowly: there is no WebGPU here, so only the processor is used.', speed: d.phone ? '1 to 3' : '2 to 6' };
+  if (!d.gpu) return { ok: true, tone: 'slow', text: 'Works, but slowly: there is no WebGPU here, so only the processor is used.', speed: d.phone ? '1 to 5' : '3 to 12' };
   if (d.phone) return m.id === 'light' ? { ok: true, tone: 'fair', text: 'Should work on a newer phone. It uses battery and warms the phone.', speed: '5 to 20' } : { ok: true, tone: 'slow', text: 'Only for strong phones. The page may close if memory runs out.', speed: '2 to 10' };
   return { ok: true, tone: 'good', text: 'Should work well here.', speed: m.id === 'light' ? '20 to 80' : '8 to 40' };
 }
