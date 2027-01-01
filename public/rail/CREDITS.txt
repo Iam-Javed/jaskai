@@ -1,0 +1,31 @@
+JaskAi Trains: where the data comes from
+========================================
+The program (rail.js, trains.js, ride.js, gl.js) is JaskAi's own. The idea of this page follows TrainRadar by Sarthak Aggarwal
+(https://trainradar.co.in, https://github.com/CodeSarthak/trainradar). Its name, logo, pictures and 3D models are not used here.
+
+services.bin, alignments.bin   Railway databases prepared by TrainRadar, unchanged, timetable of 20 December 2026.
+  Stations and tracks: (c) OpenStreetMap contributors, via Geofabrik. Open Database License 1.0.
+    https://www.openstreetmap.org/copyright   https://opendatacommons.org/licenses/odbl/1-0/
+    You may copy, share and change these two files under the same licence.
+  Timetable and usual delays: pjay-in, Indian Railways Delays (archive of the National Train Enquiry System), CC BY 4.0.
+    https://huggingface.co/datasets/pjay-in/indian-railways-delays   https://creativecommons.org/licenses/by/4.0/
+  City trains: India GTFS by reclaim.city (https://github.com/reclaimchennai/India_GTFS). Mumbai (c) 2026 Amogh Lele, MIT licence, below.
+    Chennai suburban and MRTS: ODbL. Western Railway, Mumbai suburban timetables.
+  Station references: DataMeet Railways and India Geodata (CC0).
+land-*.bin   Heights around five scenic places, from Terrain Tiles (Mapzen, SRTM, GMTED2010, ETOPO1; courtesy of the U.S. Geological
+  Survey and NOAA). https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+coast.bin    Coast lines from Natural Earth (public domain). The map draws coast and railways only. It shows no borders.
+Live positions   Loko, https://loko.devh.in , asked by your browser when you open the page. Not stored.
+
+Not an official service of Indian Railways. Check https://enquiry.indianrail.gov.in before you travel.
+
+----------------------------------------------------------------
+MIT License
+
+Copyright (c) 2026 Amogh Lele
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the " Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next paragraph) shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

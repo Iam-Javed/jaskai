@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trains · JaskAi</title>
+<meta name="description" content="Trains of India on one map: near you, station boards, and rides in 3D.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="icon" href="/icon-192.png?v=4">
+<link rel="stylesheet" href="/rail/trains.css">
+</head>
+<body>
+<canvas id="map" tabindex="0" role="application" aria-label="Map of trains in India. Drag to move, pinch or scroll to zoom."></canvas>
+<header>
+  <a class="round" href="/" aria-label="Back to JaskAi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <form id="find" role="search"><input id="q" type="search" placeholder="Train, number or station" aria-label="Search a train or a station" autocomplete="off" enterkeyhint="search"></form>
+  <button class="round" id="when" aria-label="Map time" title="Map time"><b id="time">--:--</b></button>
+</header>
+<div id="kinds" role="group" aria-label="Kinds of train"></div>
+<div id="zoom"><button class="round" id="zin" aria-label="Zoom in">+</button><button class="round" id="zout" aria-label="Zoom out">−</button><button class="round" id="all" aria-label="Show all of India" title="Show all of India"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
+<section id="sheet" data-h="half" aria-label="Details">
+  <button id="grip" aria-label="Make the panel larger or smaller"><i></i></button>
+  <nav id="tabs" aria-label="Sections"><button data-t="explore">Explore</button><button data-t="near">Near me</button><button data-t="between">Journey</button><button data-t="saved">Saved</button></nav>
+  <div id="body" aria-live="polite"><p class="dim" id="load">Loading the timetable of India…</p></div>
+</section>
+<footer><span id="src">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</span><span id="loko" hidden><a href="https://loko.devh.in" target="_blank" rel="noopener">Train data by Loko</a></span><a href="/rail/CREDITS.txt" target="_blank" rel="noopener">Credits</a></footer>
+<dialog id="clockBox"><h2>Map time</h2><p class="dim">See where trains should be at another moment. Live reports are used only for now.</p><input type="datetime-local" id="pickTime" aria-label="Day and time in India"><div class="row"><button class="btn main" id="timeGo">Show</button><button class="btn" id="timeNow">Back to now</button></div></dialog>
+<div id="ride" hidden>
+  <canvas id="scene" aria-label="Train in 3D"></canvas>
+  <div id="pane" hidden aria-hidden="true"></div>
+  <div class="rtop"><button class="round" id="rOut" aria-label="Leave the ride"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div id="rName"></div><button class="round" id="rSun" aria-label="Day or night" title="Day or night"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></div>
+  <div id="hud"><div class="line"><b id="rSpeed"></b><span id="rNext"></span><button class="btn" id="rPlay" aria-label="Pause">Pause</button><button class="btn" id="rRate" aria-label="Speed of time">1×</button></div><div id="views" role="group" aria-label="Views"></div><p class="dim">The track, bridges and tunnels are mapped. Train, trees and houses are drawn. Position and speed are estimates. © OpenStreetMap contributors<span id="rCredit"></span><span id="rLoko" hidden>. <a href="https://loko.devh.in" target="_blank" rel="noopener">Train data by Loko</a></span></p></div>
+</div>
+<script type="module" src="/rail/trains.js"></script>
+</body>
+</html>

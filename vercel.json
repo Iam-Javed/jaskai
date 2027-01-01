@@ -30,6 +30,15 @@
   },
   "headers": [
     {
+      "source": "/rail/(.*)\\.bin",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=2592000"
+        }
+      ]
+    },
+    {
       "source": "/local/(.*)",
       "headers": [
         {
@@ -103,7 +112,44 @@
       ]
     },
     {
-      "source": "/((?!run\\.html|local\\.html).*)",
+      "source": "/trains.html",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://lokox.devh.in; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), microphone=(), camera=(), display-capture=(), payment=(), usb=()"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        },
+        {
+          "key": "Origin-Agent-Cluster",
+          "value": "?1"
+        }
+      ]
+    },
+    {
+      "source": "/((?!run\\.html|local\\.html|trains\\.html).*)",
       "headers": [
         {
           "key": "Content-Security-Policy",

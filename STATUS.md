@@ -1,6 +1,6 @@
 # What works, and how we know
 
-Audit of 31 December 2026, version 4.8.1. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
+Audit of 1 January 2027, version 4.9.0. "Tested" means automated tests with pretend AI services, plus a real browser where noted. It does not mean that every AI answer is right.
 
 | Area | State | Evidence and limits |
 |---|---|---|
@@ -23,6 +23,7 @@ Audit of 31 December 2026, version 4.8.1. "Tested" means automated tests with pr
 | App builder | Partly | Several files from one wish, with preview. Backends and databases are written, not run |
 | API and data tools | Partly | Charts and spreadsheets are read. No API tester |
 | Workflows | Partly | Scheduled questions and research. No builder with several steps |
+| Trains: map, near me, boards, journeys, 3D ride | Works | `test/rail.test.mjs`, browser at phone and desktop size. Times are estimates unless a live report is shown. Timetable of 20 December 2026, renewed by hand. Free terms of Loko are for lookups by people; ask them before a commercial launch |
 | Self-improvement | Works, never released one yet | From 4.6.0 every update waits for the super admin, unless "Release by itself" is switched on |
 | Evaluation | Partly | 15 fixed tasks by command line (`npm run eval`). No history in the app |
 | Spare AI services | Partly | Google and Groq work. Vercel's gateway refuses without a payment card, so it is no spare here. OpenRouter, Mistral and Cloudflare work only once their free keys are set |

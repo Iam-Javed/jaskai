@@ -14,7 +14,7 @@ test('a long chat is cut to what the model can read, and the question stays', ()
   const got = fit(chat, 1200); assert.equal(got.at(-1).content, 'The last one?'); assert.equal(got[0].role, 'user'); assert.ok(got.reduce((n, m) => n + size(m.content), 0) <= 1200); assert.equal(got.length % 2, 1); const big = fit([{ role: 'user', content: 'తెలుగు '.repeat(3000) }], 900); assert.equal(big.length, 1); assert.ok(size(big[0].content) <= 920);
 });
 test('the frame of the model reaches the download site and nothing else, and the app itself cannot reach that site', () => {
-  const h = JSON.parse(text('vercel.json')).headers, csp = s => h.find(x => x.source === s).headers.find(x => x.key === 'Content-Security-Policy').value, frame = csp('/local.html'), app = csp('/((?!run\\.html|local\\.html).*)');
+  const h = JSON.parse(text('vercel.json')).headers, csp = s => h.find(x => x.source === s).headers.find(x => x.key === 'Content-Security-Policy').value, frame = csp('/local.html'), app = csp('/((?!run\\.html|local\\.html|trains\\.html).*)');
   assert.match(frame, /default-src 'none'/); assert.deepEqual(/connect-src ([^;]+)/.exec(frame)[1].split(' ').sort(), ['blob:', 'https://*.hf.co', 'https://*.huggingface.co', 'https://huggingface.co']); assert.match(frame, /frame-ancestors 'self'/); assert.doesNotMatch(app, /hugging|hf\.co/); assert.doesNotMatch(frame + app, /'unsafe-eval'/);
 });
 test('a paid AI key alone does nothing', async () => {

@@ -4,6 +4,7 @@ Uses [semantic versioning](https://semver.org): fixes change the last number, fe
 
 | Version | What changed |
 |---|---|
+| 4.9.0 | Trains: every train of India on one map, which one just passed you, station boards, direct trains between two places, and a ride in 3D with seven views. Live reports correct the positions where there are any |
 | 4.8.1 | Open from GitHub reads repositories of up to 60 MB zipped. The limit was 25 MB, too small for JaskAi itself |
 | 4.8.0 | Tasks: JaskAi asks a question for you every day or week and keeps the results. Code opens public GitHub repositories and reviews pull requests. Deep research holds cited statements against the text of their sources and names those it could not find there. Two documents can be compared, and PowerPoint files can be read, speaker notes included |
 | 4.7.0 | Code: a workspace for projects of several files, on phone and computer. Editor with colours, search in all files, zip in and out, running of web pages and JavaScript in a sealed frame, tests, and JaskAi as a programmer whose changes are shown line by line before you accept them, with undo. Calculations now say what each line is |

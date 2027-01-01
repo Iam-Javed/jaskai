@@ -74,6 +74,8 @@ Ask by voice, recording or text and get a short, direct answer on screen. Also h
 
 **GitHub in Code:** the menu of Code has *Open from GitHub*. It reads a public repository, a file or a pull request, leaves out `.env` files and keys, and never writes to GitHub. For a pull request the review question is filled in for you.
 
+**Trains:** in the menu, or `/trains.html`. All trains of India on one map, trains near you, station boards, direct trains between two places, and a 3D ride beside or inside a train (chase, front, window, side, orbit, aerial, map). Positions come from the timetable and the usual delay of each train; your browser asks [Loko](https://loko.devh.in) for live reports while the page is open and uses only those that fit the track and the clock. Your location stays on your device. It is not an official railway service and shows no platforms, seats or fares. The page costs no AI requests, and only this page may ask for your location or reach Loko. The idea follows [TrainRadar](https://trainradar.co.in) by Sarthak Aggarwal; the program here is JaskAi's own. Data and licences: `public/rail/CREDITS.txt`.
+
 **Compare documents:** in My documents. Code finds the differences first, statement by statement, and the AI then explains what matters. Only the owner of both files can compare them.
 
 **Projects:** give a project its own notes. They are used only in chats of that project. Everything JaskAi remembers can be changed, deleted or saved as a file.
